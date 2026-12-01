@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminPinModal } from './components/AdminPinModal';
 import { ChangelogModal } from './components/ChangelogModal';
 import { FilterPage } from './components/FilterPage';
@@ -24,6 +24,7 @@ import {
   createCategory,
   createTransaction,
   ensureSeededData,
+  generateTransactionId,
   softDeleteTransaction,
   subscribeCategories,
   subscribeTransactions,
@@ -42,6 +43,7 @@ import type {
 } from './types/kas';
 import { sha256Hex } from './utils/crypto';
 import {
+  buildWIBTimestamp,
   getCurrentWIBMonthYear,
   getMonthRangeWIB,
   getWIBComponents,
@@ -58,7 +60,12 @@ const ADMIN_UNLOCK_STORAGE_KEY = 'kas_grup_c_admin_unlocked_v1';
 
 function readPersistedAdminState(): boolean {
   try {
-    return localStorage.getItem(ADMIN_UNLOCK_STORAGE_KEY) === ADMIN_HASH;
+    const stored = localStorage.getItem(ADMIN_UNLOCK_STORAGE_KEY);
+    if (stored === ADMIN_HASH) return true;
+    if (stored !== null) {
+      localStorage.removeItem(ADMIN_UNLOCK_STORAGE_KEY);
+    }
+    return false;
   } catch {
     return false;
   }
@@ -69,10 +76,16 @@ export default function App() {
   const { updateState, dismissOptionalUpdate, applyUpdate } =
     useAppUpdate(showToast);
 
-  // Data state
+  // Data state + optimistic overlay keyed by transaction ID
   const [transactions, setTransactions] = useState<TransactionItem[]>([]);
+  const [optimisticTxMap, setOptimisticTxMap] = useState<
+    Record<string, TransactionItem>
+  >({});
   const [categories, setCategories] = useState<CategoryItem[]>(DEFAULT_CATEGORIES);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Smooth auto-scroll target set strictly on user add/edit action
+  const pendingScrollTxIdRef = useRef<string | null>(null);
 
   // Month navigation (anchored to +07:00)
   const currentWIB = useMemo(() => getCurrentWIBMonthYear(), []);
@@ -133,6 +146,28 @@ export default function App() {
         (items) => {
           if (!active) return;
           setTransactions(items);
+          setOptimisticTxMap((prev) => {
+            const entries = Object.entries(prev);
+            if (entries.length === 0) return prev;
+            const snapshotById = new Map(items.map((item) => [item.id, item]));
+            const next: Record<string, TransactionItem> = {};
+            let changed = false;
+            for (const [id, optTx] of entries) {
+              const snap = snapshotById.get(id);
+              if (optTx.isDeleted) {
+                if (snap) {
+                  next[id] = optTx;
+                } else {
+                  changed = true;
+                }
+              } else if (!snap || (snap.updatedAt || '') < (optTx.updatedAt || '')) {
+                next[id] = optTx;
+              } else {
+                changed = true;
+              }
+            }
+            return changed ? next : prev;
+          });
           setIsLoading(false);
         },
         () => {
@@ -166,6 +201,22 @@ export default function App() {
     };
   }, [showToast]);
 
+  // Deduplicated transactions merged with optimistic local writes (prevents double-counting)
+  const mergedTransactions = useMemo(() => {
+    const map = new Map<string, TransactionItem>();
+    for (const tx of transactions) {
+      map.set(tx.id, tx);
+    }
+    for (const [id, optTx] of Object.entries(optimisticTxMap)) {
+      if (optTx.isDeleted) {
+        map.delete(id);
+      } else {
+        map.set(id, optTx);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.timestampMs - a.timestampMs);
+  }, [transactions, optimisticTxMap]);
+
   // Month switcher handlers
   const handlePrevMonth = () => {
     if (selectedMonth === 0) {
@@ -194,7 +245,7 @@ export default function App() {
     let expense = 0;
     const inMonth: TransactionItem[] = [];
 
-    for (const tx of transactions) {
+    for (const tx of mergedTransactions) {
       if (tx.isDeleted === true) continue;
 
       if (tx.timestampMs < startMs) {
@@ -220,7 +271,7 @@ export default function App() {
       monthTransactions: inMonth,
       monthlySummary: summary,
     };
-  }, [transactions, selectedYear, selectedMonth]);
+  }, [mergedTransactions, selectedYear, selectedMonth]);
 
   const hasDateFilter =
     (dateFilter.mode === 'single' && Boolean(dateFilter.singleDate)) ||
@@ -234,7 +285,7 @@ export default function App() {
   // When a custom date/range filter is active, evaluate across all active transactions
   const filteredTransactions = useMemo(() => {
     const base = hasDateFilter
-      ? transactions.filter((tx) => tx.isDeleted !== true)
+      ? mergedTransactions.filter((tx) => tx.isDeleted !== true)
       : monthTransactions;
 
     return base.filter((tx) => {
@@ -258,7 +309,31 @@ export default function App() {
 
       return true;
     });
-  }, [transactions, monthTransactions, typeFilter, categoryFilter, dateFilter, hasDateFilter]);
+  }, [
+    mergedTransactions,
+    monthTransactions,
+    typeFilter,
+    categoryFilter,
+    dateFilter,
+    hasDateFilter,
+  ]);
+
+  // Smooth scroll ONLY after explicit user add/edit action finishes & modal closes
+  useEffect(() => {
+    const targetId = pendingScrollTxIdRef.current;
+    if (!targetId || txModalOpen || isSearchOpen || isFilterOpen) return;
+
+    const exists = filteredTransactions.some((tx) => tx.id === targetId);
+    pendingScrollTxIdRef.current = null;
+    if (!exists) return;
+
+    const frame = requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-tx-id="${targetId}"]`);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [filteredTransactions, txModalOpen, isSearchOpen, isFilterOpen]);
 
   const filteredSummary = useMemo<FilteredSummary>(() => {
     let income = 0;
@@ -334,17 +409,64 @@ export default function App() {
     timeStr: string;
   }) => {
     const hash = verifiedAdminHash || ADMIN_HASH;
+    const isEdit = txModalMode === 'edit' && Boolean(activeTransaction);
+    const targetId =
+      isEdit && activeTransaction ? activeTransaction.id : generateTransactionId();
+    const { dateISO, timestampMs } = buildWIBTimestamp(
+      payload.dateStr,
+      payload.timeStr
+    );
+    const nowISO = new Date().toISOString();
+
+    const optimisticTx: TransactionItem = {
+      id: targetId,
+      type: payload.type,
+      amount: Math.round(payload.amount),
+      category: payload.category,
+      account: payload.account,
+      note: payload.note.trim(),
+      description: (payload.description ?? '').trim(),
+      dateISO,
+      timestampMs,
+      isDeleted: false,
+      deletedAt: null,
+      createdAt:
+        isEdit && activeTransaction?.createdAt ? activeTransaction.createdAt : nowISO,
+      updatedAt: nowISO,
+      adminHash: hash,
+      manuallyEdited: isEdit ? true : undefined,
+    };
+
+    setOptimisticTxMap((prev) => ({ ...prev, [targetId]: optimisticTx }));
+
     try {
-      if (txModalMode === 'edit' && activeTransaction) {
+      if (isEdit && activeTransaction) {
         await updateTransaction(activeTransaction.id, payload, hash);
         showToast('success', 'Transaksi diperbarui');
       } else {
-        await createTransaction(payload, hash);
+        await createTransaction({ ...payload, clientId: targetId }, hash);
         showToast('success', 'Transaksi tersimpan');
       }
+
+      // Align month view to saved transaction date when date filter is inactive
+      if (!hasDateFilter) {
+        const savedParts = getWIBComponents(timestampMs);
+        setSelectedYear(savedParts.year);
+        setSelectedMonth(savedParts.monthIndex);
+      }
+
+      pendingScrollTxIdRef.current = targetId;
       setTxModalOpen(false);
       setActiveTransaction(null);
     } catch (err) {
+      // Rollback optimistic insert/edit if write fails
+      setOptimisticTxMap((prev) => {
+        if (!(targetId in prev)) return prev;
+        const next = { ...prev };
+        delete next[targetId];
+        return next;
+      });
+      pendingScrollTxIdRef.current = null;
       showToast(
         'error',
         'Gagal menyimpan transaksi',
@@ -355,12 +477,28 @@ export default function App() {
 
   const handleSoftDelete = async (id: string) => {
     const hash = verifiedAdminHash || ADMIN_HASH;
+    const target = mergedTransactions.find((tx) => tx.id === id);
+    const nowISO = new Date().toISOString();
+
+    if (target) {
+      setOptimisticTxMap((prev) => ({
+        ...prev,
+        [id]: { ...target, isDeleted: true, deletedAt: nowISO, updatedAt: nowISO },
+      }));
+    }
+
     try {
       await softDeleteTransaction(id, hash);
       setTxModalOpen(false);
       setActiveTransaction(null);
       showToast('success', 'Transaksi dihapus', 'Data disaring dari daftar dan saldo.');
     } catch (err) {
+      setOptimisticTxMap((prev) => {
+        if (!(id in prev)) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      });
       showToast(
         'error',
         'Gagal menghapus transaksi',
@@ -418,7 +556,7 @@ export default function App() {
         onSecretAdminTrigger={handleSecretAdminTrigger}
       />
 
-      <main className="flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-24">
+      <main className="flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-5">
         {/* Saat halaman pencarian atau filter aktif, sembunyikan kartu saldo & switcher bulan */}
         {!isSearchOpen && !isFilterOpen && (
           <>
@@ -433,6 +571,8 @@ export default function App() {
                   onOpenMonthPicker={() => setIsMonthPickerOpen(true)}
                   summary={monthlySummary}
                   hasActiveFilter={hasActiveFilter}
+                  typeFilter={typeFilter}
+                  categoryFilter={categoryFilter}
                   dateFilter={dateFilter}
                   filteredSummary={filteredSummary}
                   onResetFilters={handleResetFilters}
@@ -452,6 +592,23 @@ export default function App() {
                 />
               </div>
             </div>
+
+            {/* Sticky Floating Admin Add Button positioned strictly above Footer border */}
+            {isAdmin && (
+              <div
+                className="sticky z-30 mt-5 flex justify-end pointer-events-none"
+                style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
+              >
+                <button
+                  type="button"
+                  onClick={handleOpenCreateModal}
+                  aria-label="Tambah transaksi baru"
+                  className="pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-300/75 bg-sky-500 text-[#090a0b] shadow-2xl shadow-sky-500/30 hover:bg-sky-400 active:scale-95 transition-all"
+                >
+                  <PlusIcon className="w-6 h-6" />
+                </button>
+              </div>
+            )}
           </>
         )}
       </main>
@@ -470,32 +627,19 @@ export default function App() {
             type="button"
             onClick={() => setIsChangelogOpen(true)}
             aria-label={`Riwayat pembaruan versi ${APP_VERSION}`}
-            className="inline-flex items-center justify-center rounded-full border border-[#1e2329] bg-[#14171b] px-3 py-1 text-[11px] font-medium text-[#9ca3af] hover:text-[#f4f6f8] hover:border-[#2a313a] tabular-nums transition-colors"
+            className="inline-flex items-center justify-center rounded-full border border-[#1e2329] bg-[#14171b] px-3 py-1 text-xs font-medium text-[#9ca3af] hover:text-[#f4f6f8] hover:border-[#2a313a] tabular-nums transition-colors"
           >
             v{APP_VERSION}
           </button>
         </div>
       </footer>
 
-      {/* Floating Admin Add Button in Mobile Thumb Zone (Solid Blue Fill) */}
-      {isAdmin && !isSearchOpen && !isFilterOpen && (
-        <button
-          type="button"
-          onClick={handleOpenCreateModal}
-          aria-label="Tambah transaksi baru"
-          style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
-          className="fixed right-4 sm:right-6 z-30 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-300/75 bg-sky-500 text-[#090a0b] shadow-2xl shadow-sky-500/30 hover:bg-sky-400 active:scale-95 transition-all"
-        >
-          <PlusIcon className="w-6 h-6" />
-        </button>
-      )}
-
       {/* Full Page Views */}
       <SearchPage
         isOpen={isSearchOpen}
         query={searchQuery}
         onQueryChange={setSearchQuery}
-        transactions={transactions}
+        transactions={mergedTransactions}
         categories={categories}
         onSelectTransaction={(tx) => {
           handleSelectTransaction(tx);

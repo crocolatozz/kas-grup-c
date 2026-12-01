@@ -183,4 +183,13 @@ export function formatLongDateWithDayID(dateStr: string): string {
   return hari ? `${hari}, ${dd} ${bulan} ${year}` : `${dd} ${bulan} ${year}`;
 }
 
+/**
+ * Shifts a YYYY-MM-DD date string by deltaDays anchored to +07:00 noon (no UTC/DST drift).
+ */
+export function shiftWIBDateStr(dateStr: string, deltaDays: number): string {
+  const { timestampMs } = buildWIBTimestamp(dateStr, '12:00');
+  const nextMs = timestampMs + deltaDays * 24 * 60 * 60 * 1000;
+  return getWIBComponents(nextMs).dateStr;
+}
+
 export { BULAN_SINGKAT_ID };

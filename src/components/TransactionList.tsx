@@ -109,45 +109,43 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   if (groupedDays.length === 0) {
     return (
       <div className="rounded-2xl border border-[#1e2329] bg-[#111316] px-5 py-12 text-center">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#1e2329] bg-[#16191d] text-[#9ca3af]">
-          <svg
-            className="w-6 h-6"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <rect x="4" y="4" width="16" height="16" rx="3" />
-            <path d="M8 9h8M8 13h5" />
-          </svg>
-        </div>
-        <h3 className="mt-4 text-sm font-semibold text-[#f4f6f8]">
+        <svg
+          className="mx-auto w-10 h-10 text-[#9ca3af]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="4" y="4" width="16" height="16" rx="3" />
+          <path d="M8 9h8M8 13h5" />
+        </svg>
+        <h3 className="mt-4 text-[15px] font-semibold text-[#f4f6f8]">
           {hasActiveFilter
             ? 'Tidak ada transaksi yang cocok'
             : 'Belum ada transaksi di bulan ini'}
         </h3>
-        <p className="mt-1.5 text-xs text-[#9ca3af] max-w-xs mx-auto leading-relaxed">
+        <p className="mt-1.5 text-[13px] text-[#9ca3af] max-w-xs mx-auto leading-relaxed">
           {hasActiveFilter
-            ? 'Coba ubah kata kunci pencarian atau reset filter tipe dan kategori.'
+            ? 'Coba ubah kriteria atau reset filter yang sedang aktif.'
             : 'Gunakan tombol bulan di atas untuk menelusuri riwayat kas periode sebelumnya.'}
         </p>
         {hasActiveFilter && onResetFilter && (
           <button
             type="button"
             onClick={onResetFilter}
-            className="mt-5 inline-flex h-10 items-center justify-center rounded-xl border border-sky-400/40 bg-sky-400/10 px-4 text-xs font-medium text-sky-300 hover:bg-sky-400/15 transition-colors"
+            className="mt-5 inline-flex h-10 items-center justify-center rounded-xl border border-rose-400/45 bg-rose-500/12 px-4 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 transition-colors"
           >
-            Reset Filter & Pencarian
+            Reset Filter
           </button>
         )}
         {!hasActiveFilter && isAdmin && onQuickAdd && (
           <button
             type="button"
             onClick={onQuickAdd}
-            className="mt-5 inline-flex h-10 items-center gap-1.5 justify-center rounded-xl border border-sky-400/40 bg-sky-400/10 px-4 text-xs font-medium text-sky-300 hover:bg-sky-400/15 transition-colors"
+            className="mt-5 inline-flex h-10 items-center gap-1.5 justify-center rounded-xl border border-sky-400/40 bg-sky-400/10 px-4 text-[13px] font-medium text-sky-300 hover:bg-sky-400/15 transition-colors"
           >
             <PlusIcon className="w-4 h-4" />
             <span>Tambah Transaksi</span>
@@ -166,8 +164,10 @@ export const TransactionList: React.FC<TransactionListProps> = ({
         >
           {/* Daily Group Header */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#15181c] border-b border-[#1e2329]">
-            <h2 className="text-xs font-semibold text-[#d1d5db]">{group.headerLabel}</h2>
-            <div className="flex items-center gap-3 text-[11px] font-medium tabular-nums">
+            <h2 className="text-[13px] font-semibold text-[#d1d5db] tabular-nums">
+              {group.headerLabel}
+            </h2>
+            <div className="flex items-center gap-3 text-xs font-medium tabular-nums">
               {group.dayIncome > 0 && (
                 <span className="text-emerald-400">
                   +{formatRupiah(group.dayIncome).replace('Rp ', '')}
@@ -192,38 +192,39 @@ export const TransactionList: React.FC<TransactionListProps> = ({
               return (
                 <button
                   key={tx.id}
+                  data-tx-id={tx.id}
                   type="button"
                   onClick={() => onSelectTransaction(tx)}
-                  className="w-full text-left px-4 py-3.5 flex items-center gap-3 hover:bg-white/[0.025] active:bg-white/[0.04] transition-colors focus-visible:outline-none focus-visible:bg-white/[0.04]"
+                  className="w-full text-left px-4 py-3.5 flex items-center gap-3.5 hover:bg-white/[0.025] active:bg-white/[0.04] transition-colors focus-visible:outline-none focus-visible:bg-white/[0.04]"
                 >
                   <CategoryIcon icon={appearance.icon} color={appearance.color} />
 
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-[#f4f6f8] truncate">
+                      <span className="text-[15px] font-semibold text-[#f4f6f8] truncate">
                         {tx.category}
                       </span>
                     </div>
 
                     {tx.note && (
-                      <p className="mt-0.5 text-xs text-[#9ca3af] truncate">{tx.note}</p>
+                      <p className="mt-0.5 text-[13px] text-[#9ca3af] truncate">{tx.note}</p>
                     )}
 
                     {tx.description && (
-                      <p className="mt-0.5 text-[11px] text-[#6b7280] truncate">
+                      <p className="mt-0.5 text-xs text-[#6b7280] truncate">
                         {tx.description}
                       </p>
                     )}
 
-                    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#6b7280]">
-                      <AccountIcon account={tx.account} className="w-3 h-3 shrink-0" />
+                    <div className="mt-1 flex items-center gap-1.5 text-xs text-[#6b7280]">
+                      <AccountIcon account={tx.account} className="w-3.5 h-3.5 shrink-0" />
                       <span>{tx.account}</span>
                     </div>
                   </div>
 
                   <div className="shrink-0 text-right">
                     <span
-                      className={`text-sm font-semibold tabular-nums ${
+                      className={`text-[15px] font-semibold tabular-nums ${
                         tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
                       }`}
                     >

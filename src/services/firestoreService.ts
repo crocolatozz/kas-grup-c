@@ -442,7 +442,12 @@ export function subscribeCategories(
   );
 }
 
+export function generateTransactionId(): string {
+  return `tx-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
 export interface TransactionInput {
+  clientId?: string;
   type: TransactionType;
   amount: number;
   category: string;
@@ -450,7 +455,7 @@ export interface TransactionInput {
   note: string;
   description?: string;
   dateStr: string; // YYYY-MM-DD
-  timeStr: string; // HH:mm
+  timeStr: string; // HH:mm or HH:mm:ss
 }
 
 export async function createTransaction(
@@ -459,7 +464,7 @@ export async function createTransaction(
 ): Promise<TransactionItem> {
   const { dateISO, timestampMs } = buildWIBTimestamp(input.dateStr, input.timeStr);
   const nowISO = new Date().toISOString();
-  const id = `tx-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const id = input.clientId || generateTransactionId();
 
   const payload: TransactionItem = {
     id,

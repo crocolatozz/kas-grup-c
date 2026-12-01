@@ -40,9 +40,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
     >
       <div className="w-full max-w-sm max-h-[85dvh] flex flex-col rounded-2xl border border-[#1e2329] bg-[#111316] p-5 shadow-2xl overflow-hidden">
         <div className="flex items-start gap-3 shrink-0">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-sky-400/35 bg-sky-400/10 text-sky-300">
-            <RefreshIcon className="w-5 h-5" />
-          </span>
+          <RefreshIcon className="w-6 h-6 text-sky-300 shrink-0 mt-0.5" />
           <div>
             <h2 id="update-modal-title" className="text-base font-semibold text-[#f4f6f8]">
               {isForced ? 'Pembaruan Wajib Tersedia' : 'Pembaruan Aplikasi Tersedia'}
@@ -55,7 +53,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
 
         {/* Scrollable Bullet List */}
         <div className="mt-4 max-h-48 overflow-y-auto rounded-xl border border-[#1e2329] bg-[#090a0b] p-3.5">
-          <ul className="space-y-2 text-xs sm:text-sm text-[#d1d5db] leading-relaxed list-disc pl-4">
+          <ul className="space-y-2 text-[13px] sm:text-sm text-[#d1d5db] leading-relaxed list-disc pl-4">
             {bulletItems.map((item, idx) => (
               <li key={idx}>{item}</li>
             ))}

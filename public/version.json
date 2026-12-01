@@ -1,16 +1,17 @@
 {
-  "version": "1.2.2",
-  "latestVersion": "1.2.2",
+  "version": "1.2.3",
+  "latestVersion": "1.2.3",
   "minRequiredVersion": "1.0.0",
   "updateMode": "optional",
   "updateType": "Bug Fix",
-  "releasedAt": "2026-12-01T22:00:00+07:00",
-  "notes": "Perbaikan bug v1.2.2: resolusi konflik esbuild vs vite 8.4.0, unlock Admin permanen ala Developer Mode tanpa gembok header, tombol floating + biru solid, pembersihan tombol loncat bulan & titik biru Month Picker, serta penghapusan jam UI dan standarisasi format tanggal DD/MM/YYYY.",
+  "releasedAt": "2026-12-01T23:30:00+07:00",
+  "notes": "Perbaikan bug & penyempurnaan UI v1.2.3: ikon SVG standalone tanpa frame + ikon label form, stepper tanggal < / >, nominal dinamis emerald/rose, FAB + di atas footer, desain ulang kartu hasil filter, skala font minimal 12px & anti-seleksi teks UI, serta state optimistik aman dan package-lock.json deterministik.",
   "changes": [
-    "Resolusi konflik peer dependency esbuild (^0.27.0) dengan vite@8.4.0 dan pengaman npm install --legacy-peer-deps di CI GitHub Actions.",
-    "Unlock Mode Admin disimpan permanen di localStorage setelah PIN benar, menghapus ikon gembok di header dan menonaktifkan tap 5x judul.",
-    "Tombol floating + diubah ke warna biru solid kontras tinggi, tombol chevron ganda loncat bulan dihapus, dan titik biru pada Month Picker dihapus.",
-    "Seluruh tampilan jam dihilangkan dari UI sambil tetap menjaga timestamp penuh di balik layar untuk akurasi urutan.",
-    "Format tanggal singkat diseragamkan ke DD/MM/YYYY dan field tanggal di modal Tambah Transaksi memakai format tanggal panjang."
+    "Ikon SVG berdiri sendiri tanpa kotak/frame luar yang proporsional serta penambahan ikon SVG pada seluruh 6 label form TransactionModal.",
+    "Stepper tanggal (< / >) berbasis WIB +07:00 tanpa dropdown chevron pada modal Tambah/Edit Transaksi.",
+    "Label Nominal dinamis berwarna hijau (Pemasukan) / merah (Pengeluaran) dengan placeholder 0 abu-abu.",
+    "Tombol floating + diposisikan tepat di atas garis batas footer dan safe-area iOS tanpa menutupi item transaksi.",
+    "Saat filter aktif, Month Switcher & Saldo Akhir disembunyikan dan kartu hasil filter menampilkan 2 baris kriteria + tombol Reset merah + 3 kolom metrik.",
+    "Skala font minimal 12px, anti-seleksi teks native app, state optimistik terdeduplikasi dengan rollback aman, smooth auto-scroll khusus aksi user, dan sinkronisasi package-lock.json + cache SW v1.2.3."
   ]
 }

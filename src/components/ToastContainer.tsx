@@ -7,51 +7,47 @@ interface ToastContainerProps {
   onDismiss: (id: string) => void;
 }
 
-const VARIANT_STYLES: Record<
-  ToastVariant,
-  { border: string; iconBg: string; iconColor: string }
-> = {
+const VARIANT_STYLES: Record<ToastVariant, { border: string; iconColor: string }> = {
   success: {
-    border: 'border-emerald-400/30',
-    iconBg: 'bg-emerald-400/15',
-    iconColor: 'text-emerald-300',
+    border: 'border-emerald-400/35',
+    iconColor: 'text-emerald-400',
   },
   info: {
-    border: 'border-sky-400/30',
-    iconBg: 'bg-sky-400/15',
-    iconColor: 'text-sky-300',
+    border: 'border-sky-400/35',
+    iconColor: 'text-sky-400',
   },
   warning: {
-    border: 'border-amber-400/30',
-    iconBg: 'bg-amber-400/15',
-    iconColor: 'text-amber-300',
+    border: 'border-amber-400/35',
+    iconColor: 'text-amber-400',
   },
   error: {
-    border: 'border-rose-400/30',
-    iconBg: 'bg-rose-400/15',
-    iconColor: 'text-rose-300',
+    border: 'border-rose-400/35',
+    iconColor: 'text-rose-400',
   },
 };
 
-const VariantSvg: React.FC<{ variant: ToastVariant }> = ({ variant }) => {
+const VariantSvg: React.FC<{ variant: ToastVariant; className?: string }> = ({
+  variant,
+  className = 'w-5 h-5',
+}) => {
   switch (variant) {
     case 'success':
       return (
-        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="m8.5 12.5 2.4 2.4 4.8-4.8" />
         </svg>
       );
     case 'warning':
       return (
-        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M12 4 3 19h18L12 4Z" />
           <path d="M12 10v4M12 17h.01" />
         </svg>
       );
     case 'error':
       return (
-        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="m15 9-6 6M9 9l6 6" />
         </svg>
@@ -59,7 +55,7 @@ const VariantSvg: React.FC<{ variant: ToastVariant }> = ({ variant }) => {
     case 'info':
     default:
       return (
-        <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="M12 11v5M12 8h.01" />
         </svg>
@@ -82,13 +78,12 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto animate-fade-in w-full max-w-md flex items-center gap-3 rounded-2xl border ${style.border} bg-[#111316]/95 backdrop-blur-md px-3.5 py-3 shadow-2xl shadow-black/60`}
+            className={`pointer-events-auto animate-fade-in w-full max-w-md flex items-center gap-3 rounded-2xl border ${style.border} bg-[#111316]/95 backdrop-blur-md px-4 py-3 shadow-2xl shadow-black/60`}
           >
-            <span
-              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${style.iconBg} ${style.iconColor}`}
-            >
-              <VariantSvg variant={toast.variant} />
-            </span>
+            <VariantSvg
+              variant={toast.variant}
+              className={`w-5 h-5 shrink-0 ${style.iconColor}`}
+            />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-[#f4f6f8] leading-snug">{toast.title}</p>
               {toast.description && (

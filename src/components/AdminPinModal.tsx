@@ -143,9 +143,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-4 pb-3.5 border-b border-[#1e2329]">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/30 bg-sky-400/10 text-sky-300">
-              <LockIcon className="w-4 h-4" />
-            </span>
+            <LockIcon className="w-5 h-5 text-sky-300 shrink-0" />
             <div>
               <h2 id="admin-pin-title" className="text-base font-semibold text-[#f4f6f8]">
                 Akses Mode Admin

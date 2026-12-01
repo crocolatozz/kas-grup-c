@@ -9,7 +9,7 @@ interface ChangelogModalProps {
 
 export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose }) => {
   const [openVersion, setOpenVersion] = useState<string>(
-    CHANGELOG_RELEASES[0]?.version ?? '1.2.2'
+    CHANGELOG_RELEASES[0]?.version ?? '1.2.3'
   );
 
   if (!isOpen) return null;
@@ -39,7 +39,7 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
             aria-label="Tutup riwayat pembaruan"
             className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
           >
-            <CloseIcon className="w-4 h-4" />
+            <CloseIcon className="w-5 h-5" />
           </button>
         </div>
 
@@ -79,7 +79,7 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
 
                 {isExpanded && (
                   <div className="px-4 pb-3.5 pt-1 border-t border-[#1e2329] animate-fade-in">
-                    <ul className="max-h-48 overflow-y-auto space-y-1.5 pr-1 text-xs text-[#d1d5db] leading-relaxed list-disc pl-4">
+                    <ul className="max-h-48 overflow-y-auto space-y-1.5 pr-1 text-[13px] text-[#d1d5db] leading-relaxed list-disc pl-4">
                       {release.items.map((item, idx) => (
                         <li key={idx}>{item}</li>
                       ))}

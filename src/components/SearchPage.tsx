@@ -139,14 +139,12 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         <div className="mx-auto max-w-3xl px-4 py-4">
           {!trimmedQuery ? (
             <div className="flex flex-col items-center justify-center text-center py-16 px-4">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-400/25 bg-sky-400/10 text-sky-300">
-                <SearchIcon className="w-7 h-7" />
-              </div>
+              <SearchIcon className="w-10 h-10 text-sky-300" />
               <p className="mt-4 text-base font-semibold text-[#f4f6f8]">
                 Telusuri seluruh riwayat kas
               </p>
-              <p className="mt-1.5 text-xs sm:text-sm text-[#9ca3af] max-w-sm leading-relaxed">
-                Ketik kata kunci catatan, keterangan, kategori, sumber dana (Tunai/Bank), atau nominal Rupiah lintas semua bulan.
+              <p className="mt-1.5 text-[13px] sm:text-sm text-[#9ca3af] max-w-sm leading-relaxed">
+                Ketik kata kunci catatan, kategori, sumber dana (Tunai/Bank), atau nominal Rupiah lintas semua bulan.
               </p>
             </div>
           ) : results.length === 0 ? (
@@ -154,13 +152,13 @@ export const SearchPage: React.FC<SearchPageProps> = ({
               <p className="text-sm font-medium text-[#f4f6f8]">
                 Tidak ada hasil untuk &ldquo;{trimmedQuery}&rdquo;
               </p>
-              <p className="mt-1 text-xs text-[#9ca3af]">
+              <p className="mt-1.5 text-xs sm:text-[13px] text-[#9ca3af]">
                 Coba gunakan kata kunci atau nominal yang berbeda.
               </p>
             </div>
           ) : (
             <div className="rounded-2xl border border-[#1e2329] bg-[#111316]/95 overflow-hidden divide-y divide-[#1e2329]">
-              <div className="px-4 py-2.5 bg-[#15181c] text-xs font-medium text-sky-300 tabular-nums">
+              <div className="px-4 py-2.5 bg-[#15181c] text-[13px] font-medium text-sky-300 tabular-nums">
                 Ditemukan {results.length} transaksi di seluruh riwayat
               </div>
               {results.map((tx) => {
@@ -175,38 +173,38 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                     key={tx.id}
                     type="button"
                     onClick={() => onSelectTransaction(tx)}
-                    className="w-full text-left px-4 py-3.5 flex items-center gap-3 hover:bg-white/[0.03] active:bg-white/[0.05] transition-colors"
+                    className="w-full text-left px-4 py-3.5 flex items-center gap-3.5 hover:bg-white/[0.03] active:bg-white/[0.05] transition-colors"
                   >
                     <CategoryIcon icon={appearance.icon} color={appearance.color} />
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-[#f4f6f8] truncate">
+                        <span className="text-[15px] font-semibold text-[#f4f6f8] truncate">
                           {tx.category}
                         </span>
                       </div>
 
                       {tx.note && (
-                        <p className="mt-0.5 text-xs text-[#d1d5db] truncate">{tx.note}</p>
+                        <p className="mt-0.5 text-[13px] text-[#d1d5db] truncate">{tx.note}</p>
                       )}
 
                       {tx.description && (
-                        <p className="mt-0.5 text-[11px] text-[#6b7280] truncate">
+                        <p className="mt-0.5 text-xs text-[#6b7280] truncate">
                           {tx.description}
                         </p>
                       )}
 
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#6b7280]">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#6b7280]">
                         <span className="tabular-nums">{formatShortDateID(dateStr)}</span>
                         <span aria-hidden="true">·</span>
-                        <AccountIcon account={tx.account} className="w-3 h-3 shrink-0" />
+                        <AccountIcon account={tx.account} className="w-3.5 h-3.5 shrink-0" />
                         <span>{tx.account}</span>
                       </div>
                     </div>
 
                     <div className="shrink-0 text-right">
                       <span
-                        className={`text-sm font-semibold tabular-nums ${
+                        className={`text-[15px] font-semibold tabular-nums ${
                           tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
                         }`}
                       >

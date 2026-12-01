@@ -14,14 +14,22 @@ import {
   getCurrentWIBDateTimeStrings,
   getWIBComponents,
   parseThousandInput,
+  shiftWIBDateStr,
 } from '../utils/formatters';
 import {
   AccountIcon,
-  ChevronDownIcon,
+  BanknoteIcon,
+  CalendarIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   CloseIcon,
   EditIcon,
+  NoteIcon,
   PlusIcon,
+  SwapArrowsIcon,
+  TagIcon,
   TrashIcon,
+  WalletIcon,
 } from './icons/AppIcons';
 import {
   CATEGORY_COLOR_MAP,
@@ -161,6 +169,15 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   const isDetail = mode === 'detail';
   const formattedLongDate = dateStr ? formatLongDateWithDayID(dateStr) : 'Pilih Tanggal';
+  const nominalAccentClass = type === 'income' ? 'text-emerald-400' : 'text-rose-400';
+
+  const handleStepDate = (e: React.MouseEvent, deltaDays: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const baseDate = dateStr || getCurrentWIBDateTimeStrings().dateStr;
+    setDateStr(shiftWIBDateStr(baseDate, deltaDays));
+    if (formError) setFormError('');
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -260,15 +277,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         </div>
 
         {/* Scrollable Content */}
-        <div
-          className="flex-1 overflow-y-auto px-5 pt-4 pb-5 space-y-5"
-        >
+        <div className="flex-1 overflow-y-auto px-5 pt-4 pb-5 space-y-5">
           {isDetail && transaction ? (
             <div className="space-y-4">
               {/* Hero Nominal Detail */}
               <div className="rounded-2xl border border-[#1e2329] bg-[#0e1013] p-4 text-center">
                 <span
-                  className={`text-xs font-medium ${
+                  className={`text-[13px] font-medium ${
                     transaction.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
                   }`}
                 >
@@ -281,14 +296,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 >
                   {formatRupiah(transaction.amount, transaction.type)}
                 </p>
-                <p className="mt-1.5 text-xs text-[#9ca3af]">
-                  {formattedLongDate}
-                </p>
+                <p className="mt-1.5 text-[13px] text-[#9ca3af]">{formattedLongDate}</p>
               </div>
 
               <div className="divide-y divide-[#1e2329] rounded-2xl border border-[#1e2329] bg-[#0e1013]">
                 <div className="flex items-center justify-between px-4 py-3">
-                  <span className="text-xs text-[#9ca3af]">Kategori</span>
+                  <span className="text-[13px] text-[#9ca3af]">Kategori</span>
                   <div className="flex items-center gap-2">
                     {(() => {
                       const found = categories.find(
@@ -305,31 +318,31 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         />
                       );
                     })()}
-                    <span className="text-sm font-medium text-[#f4f6f8]">
+                    <span className="text-[15px] font-medium text-[#f4f6f8]">
                       {transaction.category}
                     </span>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between px-4 py-3">
-                  <span className="text-xs text-[#9ca3af]">Sumber Dana</span>
-                  <div className="flex items-center gap-1.5 text-sm font-medium text-[#f4f6f8]">
+                  <span className="text-[13px] text-[#9ca3af]">Sumber Dana</span>
+                  <div className="flex items-center gap-1.5 text-[15px] font-medium text-[#f4f6f8]">
                     <AccountIcon account={transaction.account} className="w-4 h-4 text-sky-300" />
                     <span>{transaction.account}</span>
                   </div>
                 </div>
 
                 <div className="px-4 py-3">
-                  <span className="block text-xs text-[#9ca3af]">Catatan</span>
-                  <p className="mt-1 text-sm text-[#f4f6f8] leading-relaxed">
+                  <span className="block text-[13px] text-[#9ca3af]">Catatan</span>
+                  <p className="mt-1 text-[15px] text-[#f4f6f8] leading-relaxed">
                     {transaction.note || 'Tidak ada catatan'}
                   </p>
                 </div>
 
                 {transaction.description && (
                   <div className="px-4 py-3">
-                    <span className="block text-xs text-[#9ca3af]">Keterangan</span>
-                    <p className="mt-1 text-sm text-[#d1d5db] leading-relaxed">
+                    <span className="block text-[13px] text-[#9ca3af]">Keterangan</span>
+                    <p className="mt-1 text-[15px] text-[#d1d5db] leading-relaxed">
                       {transaction.description}
                     </p>
                   </div>
@@ -359,7 +372,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
               {isAdmin && confirmDeleteOpen && (
                 <div className="animate-fade-in rounded-2xl border border-rose-400/35 bg-rose-400/10 p-4 space-y-3">
-                  <p className="text-xs font-medium text-rose-200 leading-relaxed">
+                  <p className="text-[13px] font-medium text-rose-200 leading-relaxed">
                     Hapus transaksi ini? Data akan ditandai terhapus (soft-delete) dan saldo otomatis diperbarui.
                   </p>
                   <div className="grid grid-cols-2 gap-2.5">
@@ -367,7 +380,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       type="button"
                       onClick={() => setConfirmDeleteOpen(false)}
                       disabled={isDeleting}
-                      className="h-10 rounded-xl border border-[#1e2329] bg-[#111316] text-xs font-medium text-[#d1d5db] hover:bg-white/5"
+                      className="h-10 rounded-xl border border-[#1e2329] bg-[#111316] text-[13px] font-medium text-[#d1d5db] hover:bg-white/5"
                     >
                       Batal
                     </button>
@@ -375,7 +388,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       type="button"
                       onClick={() => void handleConfirmDelete()}
                       disabled={isDeleting}
-                      className="h-10 rounded-xl border border-rose-400/50 bg-rose-500/20 text-xs font-semibold text-rose-200 hover:bg-rose-500/30 disabled:opacity-50"
+                      className="h-10 rounded-xl border border-rose-400/50 bg-rose-500/20 text-[13px] font-semibold text-rose-200 hover:bg-rose-500/30 disabled:opacity-50"
                     >
                       {isDeleting ? 'Menghapus...' : 'Ya, Hapus'}
                     </button>
@@ -385,10 +398,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             </div>
           ) : (
             <form id="tx-form" onSubmit={handleSubmit} className="space-y-4">
-              {/* Tipe Transaksi (Label di atas) */}
+              {/* Tipe Transaksi */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#d1d5db]">
-                  Tipe Transaksi
+                <label className="flex items-center gap-2 text-[13px] font-medium text-[#d1d5db]">
+                  <SwapArrowsIcon className="w-4 h-4 text-sky-300 shrink-0" />
+                  <span>Tipe Transaksi</span>
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -416,70 +430,95 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
               </div>
 
-              {/* Tanggal full-width dengan format tanggal panjang (jam disimpan otomatis di balik layar) */}
+              {/* Tanggal dengan stepper < / > dan tap area native date picker di tengah */}
               <div className="space-y-1.5">
                 <label
                   htmlFor="tx-date"
-                  className="block text-xs font-medium text-[#d1d5db]"
+                  className="flex items-center gap-2 text-[13px] font-medium text-[#d1d5db]"
                 >
-                  Tanggal
+                  <CalendarIcon className="w-4 h-4 text-sky-300 shrink-0" />
+                  <span>Tanggal</span>
                 </label>
-                <div className="relative flex items-center justify-between h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3.5 pr-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
-                  <span
-                    className={`text-sm truncate ${
-                      dateStr ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
-                    }`}
+                <div className="flex items-center h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] px-1 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
+                  <button
+                    type="button"
+                    onClick={(e) => handleStepDate(e, -1)}
+                    aria-label="Tanggal sebelumnya"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
                   >
-                    {formattedLongDate}
-                  </span>
-                  <ChevronDownIcon className="w-4 h-4 text-sky-300 shrink-0" />
-                  <input
-                    id="tx-date"
-                    type="date"
-                    value={dateStr}
-                    onChange={(e) => setDateStr(e.target.value)}
-                    onClick={(e) => {
-                      try {
-                        e.currentTarget.showPicker?.();
-                      } catch {
-                        // Ignore unsupported showPicker
-                      }
-                    }}
-                    className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer"
-                  />
+                    <ChevronLeftIcon className="w-5 h-5" />
+                  </button>
+
+                  <div className="relative flex-1 h-full flex items-center justify-center px-2 min-w-0">
+                    <span
+                      className={`text-sm font-medium text-center truncate ${
+                        dateStr ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
+                      }`}
+                    >
+                      {formattedLongDate}
+                    </span>
+                    <input
+                      id="tx-date"
+                      type="date"
+                      value={dateStr}
+                      onChange={(e) => setDateStr(e.target.value)}
+                      onClick={(e) => {
+                        try {
+                          e.currentTarget.showPicker?.();
+                        } catch {
+                          // Ignore unsupported showPicker
+                        }
+                      }}
+                      className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => handleStepDate(e, 1)}
+                    aria-label="Tanggal berikutnya"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
+                  >
+                    <ChevronRightIcon className="w-5 h-5" />
+                  </button>
                 </div>
               </div>
 
-              {/* Nominal (Label di atas) */}
+              {/* Nominal (warna dinamis emerald/rose mengikuti tipe transaksi) */}
               <div className="space-y-1.5">
                 <label
                   htmlFor="tx-amount"
-                  className="block text-xs font-medium text-[#d1d5db]"
+                  className="flex items-center gap-2 text-[13px] font-medium text-[#d1d5db]"
                 >
-                  Nominal (Rp)
+                  <BanknoteIcon className="w-4 h-4 text-sky-300 shrink-0" />
+                  <span>Nominal</span>
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-[#9ca3af]">
+                  <span
+                    className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold transition-colors ${nominalAccentClass}`}
+                  >
                     Rp
                   </span>
                   <input
                     id="tx-amount"
                     type="text"
                     inputMode="numeric"
+                    placeholder="0"
                     value={amountInput}
                     onChange={(e) => {
                       setAmountInput(formatThousandInput(e.target.value));
                       if (formError) setFormError('');
                     }}
-                    className="w-full h-12 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-10 pr-4 text-base font-semibold text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+                    className={`w-full h-12 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-10 pr-4 text-base font-semibold tabular-nums placeholder:text-[#6b7280] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40 transition-colors ${nominalAccentClass}`}
                   />
                 </div>
               </div>
 
-              {/* Sumber Dana (Label di atas) */}
+              {/* Sumber Dana */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#d1d5db]">
-                  Sumber Dana
+                <label className="flex items-center gap-2 text-[13px] font-medium text-[#d1d5db]">
+                  <WalletIcon className="w-4 h-4 text-sky-300 shrink-0" />
+                  <span>Sumber Dana</span>
                 </label>
                 <div className="grid grid-cols-2 gap-2.5">
                   {(['Tunai', 'Bank'] as const).map((src) => {
@@ -506,10 +545,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
               </div>
 
-              {/* Kategori 2-kolom Grid (Label di atas) */}
+              {/* Kategori 2-kolom Grid (ikon standalone w-6 h-6) */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-medium text-[#d1d5db]">
-                  Kategori
+                <label className="flex items-center gap-2 text-[13px] font-medium text-[#d1d5db]">
+                  <TagIcon className="w-4 h-4 text-sky-300 shrink-0" />
+                  <span>Kategori</span>
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {categories.map((cat) => {
@@ -527,8 +567,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                             : 'border-[#1e2329] bg-[#090a0b] text-[#d1d5db] hover:border-[#2a313a]'
                         }`}
                       >
-                        <CategoryIcon icon={cat.icon} color={cat.color} size="sm" />
-                        <span className="text-xs sm:text-sm font-medium truncate">
+                        <CategoryIcon icon={cat.icon} color={cat.color} size="md" />
+                        <span className="text-[13px] sm:text-sm font-medium truncate">
                           {cat.name}
                         </span>
                       </button>
@@ -539,7 +579,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsAddingCategory((prev) => !prev)}
-                      className={`flex items-center justify-center gap-1.5 h-12 px-3 rounded-xl border border-dashed text-xs sm:text-sm font-medium transition-colors ${
+                      className={`flex items-center justify-center gap-1.5 h-12 px-3 rounded-xl border border-dashed text-[13px] sm:text-sm font-medium transition-colors ${
                         isAddingCategory
                           ? 'border-sky-400/60 bg-sky-400/10 text-sky-300'
                           : 'border-[#2a313a] bg-transparent text-[#9ca3af] hover:text-sky-300 hover:border-sky-400/40'
@@ -556,7 +596,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   <div className="animate-fade-in mt-2 rounded-2xl border border-sky-400/30 bg-[#0d1014] p-3.5 space-y-3">
                     {/* Pratinjau Kategori Real-Time */}
                     <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#1e2329]">
-                      <span className="text-[11px] font-medium text-[#9ca3af]">
+                      <span className="text-xs font-medium text-[#9ca3af]">
                         Pratinjau
                       </span>
                       <div
@@ -565,7 +605,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         }`}
                       >
                         <CategoryIcon icon={newCatIcon} color={newCatColor} size="sm" />
-                        <span className="text-xs font-medium truncate">
+                        <span className="text-[13px] font-medium truncate">
                           {newCatName.trim() || 'Kategori Baru'}
                         </span>
                       </div>
@@ -574,7 +614,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     <div className="space-y-1.5">
                       <label
                         htmlFor="new-cat-name"
-                        className="block text-xs font-medium text-[#d1d5db]"
+                        className="block text-[13px] font-medium text-[#d1d5db]"
                       >
                         Nama Kategori Baru
                       </label>
@@ -588,7 +628,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     </div>
 
                     <div className="space-y-1.5">
-                      <span className="block text-xs font-medium text-[#d1d5db]">
+                      <span className="block text-[13px] font-medium text-[#d1d5db]">
                         Pilih Ikon
                       </span>
                       <div className="flex flex-wrap gap-1.5">
@@ -602,13 +642,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                               type="button"
                               onClick={() => setNewCatIcon(preset.icon)}
                               title={preset.label}
-                              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+                              className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
                                 isSelectedIcon
                                   ? `${activePalette.border} ${activePalette.bg} ${activePalette.text}`
                                   : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-[#f4f6f8]'
                               }`}
                             >
-                              <CategoryGlyph icon={preset.icon} className="w-4 h-4" />
+                              <CategoryGlyph icon={preset.icon} className="w-5 h-5" />
                             </button>
                           );
                         })}
@@ -616,7 +656,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     </div>
 
                     <div className="space-y-1.5">
-                      <span className="block text-xs font-medium text-[#d1d5db]">
+                      <span className="block text-[13px] font-medium text-[#d1d5db]">
                         Pilih Warna
                       </span>
                       <div className="flex flex-wrap gap-2">
@@ -659,13 +699,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 )}
               </div>
 
-              {/* Catatan (Label di atas, input polos tanpa placeholder contoh) */}
+              {/* Catatan */}
               <div className="space-y-1.5">
                 <label
                   htmlFor="tx-note"
-                  className="block text-xs font-medium text-[#d1d5db]"
+                  className="flex items-center gap-2 text-[13px] font-medium text-[#d1d5db]"
                 >
-                  Catatan
+                  <NoteIcon className="w-4 h-4 text-sky-300 shrink-0" />
+                  <span>Catatan</span>
                 </label>
                 <input
                   id="tx-note"
@@ -676,7 +717,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 />
               </div>
 
-              {formError && <p className="text-xs text-rose-400">{formError}</p>}
+              {formError && <p className="text-[13px] text-rose-400">{formError}</p>}
 
               <div className="grid grid-cols-2 gap-2.5 pt-2">
                 <button

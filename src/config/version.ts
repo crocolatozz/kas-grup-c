@@ -1,5 +1,5 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.2.2';
+export const APP_VERSION = '1.2.3';
 export const APP_UPDATE_TYPE = 'Bug Fix';
 
 export interface ChangelogRelease {
@@ -10,6 +10,19 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.2.3',
+    type: 'Bug Fix',
+    date: '01 Des 2026',
+    items: [
+      'Ikon SVG berdiri sendiri tanpa kotak/frame luar yang proporsional (w-6 h-6 di daftar & grid kategori, w-5 h-5 di tombol/pratinjau/toast/header modal, w-10 h-10 di empty state) serta penambahan ikon SVG pada seluruh label form TransactionModal.',
+      'Stepper tanggal (< / >) berbasis zona waktu +07:00 tanpa chevron dropdown pada modal Tambah/Edit Transaksi dengan area tengah tetap membuka native date picker di iOS Safari & Android.',
+      'Penyederhanaan label Nominal (tanpa teks Rp) dengan pewarnaan dinamis emerald/rose pada prefiks Rp dan nominal mengikuti tipe transaksi serta placeholder 0 abu-abu netral.',
+      'Penempatan tombol floating + tepat di atas garis batas footer (position: sticky dengan safe-area-inset-bottom) agar tidak pernah menutupi footer maupun item transaksi.',
+      'Saat filter aktif, Month Switcher dan kartu Saldo Akhir disembunyikan dan digantikan kartu ringkasan filter 2 baris + tombol Reset merah + 3 kolom metrik sejajar (Masuk, Keluar, Selisih).',
+      'Audit skala font minimal 12px-13px dengan hierarki Saldo Akhir paling menonjol, penonaktifan blok teks UI agar terasa seperti aplikasi native, pembaruan state optimistik bebas duplikasi/rollback aman, smooth scroll hanya setelah simpan/edit transaksi, dan sinkronisasi package-lock.json + rotasi cache Service Worker kas-grup-c-v1.2.3.',
+    ],
+  },
   {
     version: '1.2.2',
     type: 'Bug Fix',

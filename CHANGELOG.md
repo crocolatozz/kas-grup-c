@@ -2,6 +2,15 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Bug Fix** (`1.x.x`).
 
+## [1.2.3] — 2026-12-01 (`Bug Fix`)
+
+### Diperbaiki & Diperbarui
+- **Ikon SVG Standalone & Ikon Label Form**: Menghapus seluruh bingkai/kotak pembungkus ikon SVG yang berdiri sendiri di daftar transaksi, grid kategori, pencarian, pratinjau kategori baru, detail, filter, empty state, header modal, dan Toast dengan proporsi seragam (`w-6 h-6`, `w-5 h-5`, `w-10 h-10`) serta menambahkan ikon SVG pada seluruh 6 label form `TransactionModal`.
+- **Stepper Tanggal `<` / `>` & Native Date Picker**: Mengganti chevron dropdown tanggal di `TransactionModal` dengan tombol penggeser hari `<` / `>` berbasis `+07:00` yang aman tanpa memicu picker/submit form, sambil mempertahankan area tengah untuk membuka native date picker di iOS Safari & Android.
+- **Input Nominal Dinamis & Label Ringkas**: Mengubah label menjadi `Nominal` dengan prefiks `Rp` dan angka yang berubah hijau (*emerald*) untuk Pemasukan dan merah (*rose*) untuk Pengeluaran, serta `placeholder="0"` abu-abu netral.
+- **FAB `+` di Atas Footer & Kartu Hasil Filter Baru**: Memposisikan tombol `+` biru solid dengan `position: sticky` tepat di atas garis batas footer, menyembunyikan Month Switcher serta `Saldo Akhir` saat filter aktif, dan merancang ulang kartu hasil filter dengan 2 baris kriteria + tombol `Reset` merah + 3 kolom metrik (`Masuk`, `Keluar`, `Selisih`).
+- **Tipografi Native, Optimistic State & Determinisme Lockfile**: Menaikkan font UI sub-12px ke minimal `12px–13px`, menonaktifkan seleksi teks UI (kecuali input/textarea), menambahkan *optimistic UI overlay* terdeduplikasi dengan *rollback* aman dan *smooth auto-scroll* khusus setelah simpan/edit transaksi, meregenerasi `package-lock.json` (`esbuild@^0.27.0` + `vite@8.4.0`), serta merotasi cache Service Worker ke `kas-grup-c-v1.2.3`.
+
 ## [1.2.2] — 2026-12-01 (`Bug Fix`)
 
 ### Diperbaiki & Diperbarui

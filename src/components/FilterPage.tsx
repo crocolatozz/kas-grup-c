@@ -125,7 +125,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
         <div className="mx-auto max-w-2xl px-4 py-5 space-y-6">
           {/* Tipe Transaksi */}
           <section className="rounded-2xl border border-[#1e2329] bg-[#111316] p-4 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#d1d5db]">
+            <div className="flex items-center gap-2 text-[13px] font-semibold text-[#d1d5db]">
               <SwapArrowsIcon className="w-4 h-4 text-sky-300 shrink-0" />
               <span>Tipe Transaksi</span>
             </div>
@@ -151,7 +151,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                     key={key}
                     type="button"
                     onClick={() => setDraftType(key)}
-                    className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
+                    className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border px-2 text-[13px] sm:text-sm font-medium transition-colors whitespace-nowrap ${
                       active
                         ? activeStyle
                         : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-[#f4f6f8]'
@@ -167,7 +167,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
 
           {/* Kategori dengan ikon & warna pil sesuai kategori */}
           <section className="rounded-2xl border border-[#1e2329] bg-[#111316] p-4 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#d1d5db]">
+            <div className="flex items-center gap-2 text-[13px] font-semibold text-[#d1d5db]">
               <TagIcon className="w-4 h-4 text-sky-300 shrink-0" />
               <span>Kategori</span>
             </div>
@@ -176,13 +176,13 @@ export const FilterPage: React.FC<FilterPageProps> = ({
               <button
                 type="button"
                 onClick={() => setDraftCategory('all')}
-                className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-[13px] sm:text-sm font-medium transition-colors whitespace-nowrap ${
                   draftCategory === 'all'
                     ? 'border-sky-400/60 bg-sky-400/15 text-sky-300'
                     : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-[#f4f6f8]'
                 }`}
               >
-                <GridIcon className="w-3.5 h-3.5 shrink-0" />
+                <GridIcon className="w-4 h-4 shrink-0" />
                 <span>Semua</span>
               </button>
 
@@ -194,11 +194,11 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                     key={cat.id}
                     type="button"
                     onClick={() => setDraftCategory(cat.name)}
-                    className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl border text-[13px] sm:text-sm font-medium transition-colors whitespace-nowrap ${
                       active ? palette.pillActive : palette.pillIdle
                     }`}
                   >
-                    <CategoryGlyph icon={cat.icon} className="w-4 h-4 shrink-0" />
+                    <CategoryGlyph icon={cat.icon} className="w-5 h-5 shrink-0" />
                     <span>{cat.name}</span>
                   </button>
                 );
@@ -208,7 +208,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
 
           {/* Filter Tanggal */}
           <section className="rounded-2xl border border-[#1e2329] bg-[#111316] p-4 space-y-3.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#d1d5db]">
+            <div className="flex items-center gap-2 text-[13px] font-semibold text-[#d1d5db]">
               <CalendarIcon className="w-4 h-4 text-sky-300 shrink-0" />
               <span>Filter Tanggal</span>
             </div>
@@ -227,7 +227,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                     key={key}
                     type="button"
                     onClick={() => setDraftDateMode(key)}
-                    className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${
+                    className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border px-2 text-[13px] sm:text-sm font-medium transition-colors whitespace-nowrap ${
                       active
                         ? 'border-sky-400/60 bg-sky-400/15 text-sky-300'
                         : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-[#f4f6f8]'
