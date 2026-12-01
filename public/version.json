@@ -1,16 +1,16 @@
 {
-  "version": "1.2.0",
-  "latestVersion": "1.2.0",
+  "version": "1.2.1",
+  "latestVersion": "1.2.1",
   "minRequiredVersion": "1.0.0",
   "updateMode": "optional",
-  "updateType": "Minor",
-  "releasedAt": "2026-12-01T19:30:00+07:00",
-  "notes": "Pembaruan v1.2.0: Ikon kantong uang Rp SVG Electric Cyan untuk seluruh aset PWA, halaman penuh Pencarian & Filter, pil bulat mengambang ke bulan berjalan, Custom Numeric Keypad Admin tanpa soft keyboard, serta workflow GitHub Pages.",
+  "updateType": "Bug Fix",
+  "releasedAt": "2026-12-01T21:00:00+07:00",
+  "notes": "Perbaikan bug v1.2.1: workflow GitHub Actions tanpa lockfile wajib, PIN Admin 6 digit dengan tombol gembok lock/unlock langsung di header, penataan ulang form transaksi beserta pratinjau warna kategori real-time, serta penyempurnaan keseimbangan visual dan scrollbar tersembunyi.",
   "changes": [
-    "Ikon kantong uang Rp vektor SVG baru bernuansa Electric Cyan untuk favicon, apple-touch-icon, manifest PWA, dan splash screen.",
-    "Switcher bulan dengan font lebih besar dan pil bulat mengambang (ikon saja) di bawah panah navigasi tanpa menggeser kartu saldo.",
-    "Halaman penuh (Full Page View) untuk Pencarian Lintas Riwayat dan Filter Transaksi dengan ikon SVG lengkap, tombol Reset merah, dan ikon input tanggal rata tengah.",
-    "Custom Numeric Keypad pada modal PIN Admin tanpa memunculkan soft keyboard HP, dilengkapi peek singkat dan masking ikon SVG.",
-    "Pil versi abu-abu ringkas di footer, header accordion changelog bersih tanpa tanda titik, dan GitHub Actions deploy ke GitHub Pages."
+    "Perbaikan workflow GitHub Pages agar build sukses menggunakan npm install tanpa mewajibkan package-lock.json.",
+    "Pembaruan PIN Admin menjadi 6 digit pada custom keypad serta tombol gembok SVG persisten di samping judul header untuk lock/unlock langsung tanpa tap 5x ulang.",
+    "Penghapusan strip Mode Admin Aktif di bawah header dan penyisahan tombol + mengambang di pojok kanan bawah.",
+    "Pemindahan Tanggal & Jam ke atas Nominal pada form transaksi, penghapusan field Keterangan, serta pratinjau warna ikon kategori baru secara real-time.",
+    "Perataan vertikal ikon Toast, penyelarasan ikon chevron input tanggal, posisi pil bulan berjalan, dan penyembunyian scrollbar untuk rasa native app."
   ]
 }

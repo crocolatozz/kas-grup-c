@@ -36,10 +36,10 @@ export const COLLECTIONS = {
 } as const;
 
 /**
- * SHA-256 hash untuk PIN Admin rahasia (`2170057`).
+ * SHA-256 hash untuk PIN Admin rahasia (`170057`).
  */
 export const ADMIN_HASH =
-  'd4fdc4eb5d38f2f92a899bc433a9686716ed8ce3b6fe224eafed9c693c81cbd6';
+  '77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da';
 
 export function isFirebaseConfigured(): boolean {
   return Boolean(

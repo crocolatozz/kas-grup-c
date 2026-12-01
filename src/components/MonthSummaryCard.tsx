@@ -86,8 +86,8 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
             onClick={onJumpToCurrentMonth}
             aria-label="Kembali ke bulan berjalan"
             title="Ke bulan berjalan"
-            className={`animate-fade-in absolute top-full mt-1.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-sky-400/45 bg-[#111316]/95 backdrop-blur-md text-sky-300 shadow-lg shadow-black/60 hover:bg-sky-400/15 active:scale-95 transition-all ${
-              isFutureMonth ? 'left-2.5' : 'right-2.5'
+            className={`animate-fade-in absolute top-full mt-1.5 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-sky-400/45 bg-[#111316]/95 backdrop-blur-md text-sky-300 shadow-lg shadow-black/60 hover:bg-sky-400/15 active:scale-95 transition-all ${
+              isFutureMonth ? 'left-3' : 'right-3'
             }`}
           >
             {isFutureMonth ? (

@@ -12,7 +12,7 @@ interface AdminPinModalProps {
   onVerifyPin: (pin: string) => Promise<boolean>;
 }
 
-const PIN_SLOTS = 7;
+const PIN_SLOTS = 6;
 const KEYPAD_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 
 export const AdminPinModal: React.FC<AdminPinModalProps> = ({
@@ -168,7 +168,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
           {/* PIN Indicator Slots (Brief Digit Peek -> SVG Mask Icon) */}
           <div className="space-y-2">
             <div
-              className="grid grid-cols-7 gap-1.5"
+              className="grid grid-cols-6 gap-2"
               aria-label={`PIN terisi ${pin.length} dari ${PIN_SLOTS} digit`}
             >
               {Array.from({ length: PIN_SLOTS }).map((_, idx) => {

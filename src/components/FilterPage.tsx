@@ -275,9 +275,9 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                       type="date"
                       value={draftStartDate}
                       onChange={(e) => setDraftStartDate(e.target.value)}
-                      className="date-input-custom w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-9 text-xs sm:text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+                      className="date-input-custom w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-10 text-xs sm:text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
                     />
-                    <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-300" />
+                    <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-300" />
                   </div>
                 </div>
                 <div className="min-w-0 space-y-1.5">
@@ -293,9 +293,9 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                       type="date"
                       value={draftEndDate}
                       onChange={(e) => setDraftEndDate(e.target.value)}
-                      className="date-input-custom w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-9 text-xs sm:text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+                      className="date-input-custom w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-10 text-xs sm:text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
                     />
-                    <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-300" />
+                    <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-300" />
                   </div>
                 </div>
               </div>

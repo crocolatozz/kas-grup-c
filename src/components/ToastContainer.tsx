@@ -82,17 +82,17 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto animate-fade-in w-full max-w-md flex items-start gap-3 rounded-2xl border ${style.border} bg-[#111316]/95 backdrop-blur-md px-3.5 py-3 shadow-2xl shadow-black/60`}
+            className={`pointer-events-auto animate-fade-in w-full max-w-md flex items-center gap-3 rounded-2xl border ${style.border} bg-[#111316]/95 backdrop-blur-md px-3.5 py-3 shadow-2xl shadow-black/60`}
           >
             <span
-              className={`mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${style.iconBg} ${style.iconColor}`}
+              className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${style.iconBg} ${style.iconColor}`}
             >
               <VariantSvg variant={toast.variant} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-[#f4f6f8] leading-snug">{toast.title}</p>
               {toast.description && (
-                <p className="mt-0.5 text-xs text-[#9ca3af] leading-relaxed">
+                <p className="mt-0.5 text-xs text-[#9ca3af] leading-snug">
                   {toast.description}
                 </p>
               )}
@@ -101,7 +101,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
               type="button"
               onClick={() => onDismiss(toast.id)}
               aria-label="Tutup notifikasi"
-              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#6b7280] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#6b7280] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
             >
               <CloseIcon className="w-4 h-4" />
             </button>

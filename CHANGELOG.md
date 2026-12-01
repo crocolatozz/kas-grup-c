@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Bug Fix** (`1.x.x`).
 
+## [1.2.1] — 2026-12-01 (`Bug Fix`)
+
+### Diperbaiki & Diperbarui
+- **GitHub Actions Workflow (`.github/workflows/deploy.yml`)**: Menghapus `cache: 'npm'` dan mengganti `npm ci` menjadi `npm install` agar deploy ke GitHub Pages berhasil tanpa mewajibkan `package-lock.json`.
+- **PIN Admin 6 Digit & Alur Lock/Unlock Header**: Memperbarui PIN Admin menjadi 6 digit (`170057` / `77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da`), menonaktifkan tap 5x judul setelah unlock pertama, menghapus strip Mode Admin Aktif di bawah header (menyisakan FAB `+` kanan bawah), serta menambahkan ikon gembok SVG persisten di kanan judul header untuk mengunci/membuka mode admin dengan transisi halus.
+- **Form Transaksi & Pratinjau Warna Kategori**: Memindahkan input `Tanggal` & `Jam (24 Jam)` ke atas `Nominal (Rp)`, menghapus kolom input `Keterangan`, serta menambahkan pratinjau ikon & warna kategori baru secara *real-time*.
+- **Keseimbangan Visual & Scrollbar Native**: Menyelaraskan ikon SVG Toast secara vertikal, merapikan posisi chevron input tanggal, menyelaraskan pil bulat bulan berjalan tepat di bawah panah navigasi, dan menyembunyikan scrollbar sambil mempertahankan scroll mulus.
+
 ## [1.2.0] — 2026-12-01 (`Minor`)
 
 ### Ditambahkan & Diperbarui

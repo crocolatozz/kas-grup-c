@@ -1,4 +1,4 @@
-# Kas Grup C (`v1.2.0`)
+# Kas Grup C (`v1.2.1`)
 
 Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan **Kas Grup C** bernuansa *native app* untuk iOS Safari dan desktop, menggunakan tema gelap **Carbon** (`#090a0b`) dengan aksen **Electric Cyan** (`#38bdf8`) yang terukur serta tipografi angka sejajar (`tabular-nums`).
 
@@ -6,8 +6,8 @@ Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan
 
 - **Real-time Firebase Firestore (`urea1b-project-database`)**:
   - Akses publik *read-only* tanpa login untuk seluruh anggota grup.
-  - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header dan **Custom Numeric Keypad** di layar (tanpa memunculkan *soft keyboard*, dengan *peek* angka singkat dan *masking* ikon SVG) untuk verifikasi PIN (`SHA-256 adminHash`).
-  - Operasi tulis aman (*create*, *update*, *soft-delete* `isDeleted: true`) dan penambahan kategori baru.
+  - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header dan **Custom Numeric Keypad 6 digit** di layar (tanpa memunculkan *soft keyboard*, dengan *peek* angka singkat dan *masking* ikon SVG) untuk verifikasi PIN (`SHA-256 adminHash`). Setelah *unlock* pertama, tap 5x pada judul dinonaktifkan dan muncul ikon **gembok SVG** persisten di kanan judul untuk *lock/unlock* langsung tanpa memasukkan PIN ulang.
+  - Operasi tulis aman (*create*, *update*, *soft-delete* `isDeleted: true`) dan penambahan kategori baru dengan pratinjau warna real-time.
 - **Auto-Seed & Upsert Idempoten 132 Transaksi Asli**:
   - Dokumen deterministik `mm-001` s/d `mm-132` (sumber `2026-12-01.xlsx` Money Manager) pada `kas_grup_c_transactions` dengan total pemasukan `Rp 81.768.801`, pengeluaran `Rp 62.138.801`, dan saldo akhir terverifikasi **`Rp 19.630.000`**.
   - 5 kategori bawaan dengan palet warna & ikon SVG khusus (`Kas` Hijau, `Konsumsi` Kuning, `Rekreasi` Ungu, `Transportasi` Biru, `Lainnya` Slate) pada `kas_grup_c_categories`.
@@ -61,7 +61,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isValidKasAdmin() {
-      return request.resource.data.adminHash == 'd4fdc4eb5d38f2f92a899bc433a9686716ed8ce3b6fe224eafed9c693c81cbd6';
+      return request.resource.data.adminHash == '77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da';
     }
 
     match /kas_grup_c_transactions/{docId} {
@@ -95,7 +95,7 @@ VITE_FIREBASE_APP_ID="..."
 ### Verifikasi & Auto-Seed 132 Data
 
 - Helper `verifySeedIntegrity()` pada `src/data/seedData.ts` memvalidasi jumlah tepat **132 baris** (`mm-001`..`mm-132`), pemasukan `Rp 81.768.801`, pengeluaran `Rp 62.138.801`, dan saldo akhir bersih **`Rp 19.630.000`**.
-- Fungsi `ensureSeededData()` otomatis memeriksa ID `mm-001`..`mm-132` secara idempoten, dan Mode Admin menyediakan tombol **Sinkronkan Seed** dengan konfirmasi kustom.
+- Fungsi `ensureSeededData()` otomatis memeriksa ID `mm-001`..`mm-132` secara idempoten saat aplikasi dijalankan.
 
 ## Pengembangan Lokal & Deploy GitHub Pages
 

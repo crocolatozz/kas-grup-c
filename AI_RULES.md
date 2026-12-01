@@ -43,7 +43,7 @@ Dokumen ini menjadi pedoman wajib bagi setiap pembaruan kode pada repositori **K
 - **Isolasi Koleksi**: Aplikasi terhubung ke project `urea1b-project-database` menggunakan dua koleksi khusus: `kas_grup_c_transactions` dan `kas_grup_c_categories`. Dilarang menyentuh atau mengubah koleksi maupun aturan `diloc_master_parameter`.
 - **Akses Publik vs Admin**:
   - Publik bersifat *read-only*.
-  - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header lalu validasi PIN `2170057` terhadap SHA-256 `adminHash` (`d4fdc4eb5d38f2f92a899bc433a9686716ed8ce3b6fe224eafed9c693c81cbd6`).
+  - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header lalu validasi PIN `170057` terhadap SHA-256 `adminHash` (`77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da`); setelah unlock pertama, tombol gembok SVG persisten di samping judul memungkinkan toggle kunci/buka langsung.
 - **Soft-Delete & Admin Hash**:
   - Seluruh operasi tulis (create, update, soft-delete, create category, dan auto-seed) wajib menyertakan `adminHash` yang valid.
   - Penghapusan transaksi wajib menggunakan *soft-delete* (`isDeleted: true`) dan seluruh daftar serta perhitungan saldo (termasuk carry-over `Saldo Lalu`) wajib menyaring dokumen `isDeleted === true`.

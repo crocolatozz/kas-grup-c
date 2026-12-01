@@ -17,6 +17,7 @@ import {
 } from '../utils/formatters';
 import {
   AccountIcon,
+  ChevronDownIcon,
   CloseIcon,
   EditIcon,
   PlusIcon,
@@ -412,6 +413,48 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
               </div>
 
+              {/* Tanggal & Jam terpisah (Label di atas) */}
+              <div className="space-y-1.5">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="min-w-0 space-y-1.5">
+                    <label
+                      htmlFor="tx-date"
+                      className="block text-xs font-medium text-[#d1d5db]"
+                    >
+                      Tanggal
+                    </label>
+                    <div className="relative flex items-center">
+                      <input
+                        id="tx-date"
+                        type="date"
+                        value={dateStr}
+                        onChange={(e) => setDateStr(e.target.value)}
+                        className="date-input-custom w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-10 text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+                      />
+                      <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-300" />
+                    </div>
+                  </div>
+                  <div className="min-w-0 space-y-1.5">
+                    <label
+                      htmlFor="tx-time"
+                      className="block text-xs font-medium text-[#d1d5db]"
+                    >
+                      Jam (24 Jam)
+                    </label>
+                    <input
+                      id="tx-time"
+                      type="time"
+                      value={timeStr}
+                      onChange={(e) => setTimeStr(e.target.value)}
+                      className="w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3 text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+                    />
+                  </div>
+                </div>
+                <p className="text-[11px] text-[#9ca3af] tabular-nums">
+                  Waktu tercatat: <span className="text-sky-300">{formattedPreviewDate}</span>
+                </p>
+              </div>
+
               {/* Nominal (Label di atas) */}
               <div className="space-y-1.5">
                 <label
@@ -436,45 +479,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     className="w-full h-12 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-10 pr-4 text-base font-semibold text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
                   />
                 </div>
-              </div>
-
-              {/* Tanggal & Jam terpisah (Label di atas) */}
-              <div className="space-y-1.5">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="tx-date"
-                      className="block text-xs font-medium text-[#d1d5db]"
-                    >
-                      Tanggal
-                    </label>
-                    <input
-                      id="tx-date"
-                      type="date"
-                      value={dateStr}
-                      onChange={(e) => setDateStr(e.target.value)}
-                      className="w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3 text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="tx-time"
-                      className="block text-xs font-medium text-[#d1d5db]"
-                    >
-                      Jam (24 Jam)
-                    </label>
-                    <input
-                      id="tx-time"
-                      type="time"
-                      value={timeStr}
-                      onChange={(e) => setTimeStr(e.target.value)}
-                      className="w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3 text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
-                    />
-                  </div>
-                </div>
-                <p className="text-[11px] text-[#9ca3af] tabular-nums">
-                  Waktu tercatat: <span className="text-sky-300">{formattedPreviewDate}</span>
-                </p>
               </div>
 
               {/* Sumber Dana (Label di atas) */}
@@ -555,6 +559,23 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 {/* Inline New Category Creator */}
                 {isAdmin && isAddingCategory && (
                   <div className="animate-fade-in mt-2 rounded-2xl border border-sky-400/30 bg-[#0d1014] p-3.5 space-y-3">
+                    {/* Pratinjau Kategori Real-Time */}
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#1e2329]">
+                      <span className="text-[11px] font-medium text-[#9ca3af]">
+                        Pratinjau
+                      </span>
+                      <div
+                        className={`inline-flex items-center gap-2 rounded-xl border px-2.5 py-1.5 max-w-[200px] ${
+                          (CATEGORY_COLOR_MAP[newCatColor] ?? CATEGORY_COLOR_MAP.slate).pillActive
+                        }`}
+                      >
+                        <CategoryIcon icon={newCatIcon} color={newCatColor} size="sm" />
+                        <span className="text-xs font-medium truncate">
+                          {newCatName.trim() || 'Kategori Baru'}
+                        </span>
+                      </div>
+                    </div>
+
                     <div className="space-y-1.5">
                       <label
                         htmlFor="new-cat-name"
@@ -576,21 +597,26 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         Pilih Ikon
                       </span>
                       <div className="flex flex-wrap gap-1.5">
-                        {PRESET_ICONS.map((preset) => (
-                          <button
-                            key={preset.icon}
-                            type="button"
-                            onClick={() => setNewCatIcon(preset.icon)}
-                            title={preset.label}
-                            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
-                              newCatIcon === preset.icon
-                                ? 'border-sky-400/60 bg-sky-400/15 text-sky-300'
-                                : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af]'
-                            }`}
-                          >
-                            <CategoryGlyph icon={preset.icon} className="w-4 h-4" />
-                          </button>
-                        ))}
+                        {PRESET_ICONS.map((preset) => {
+                          const activePalette =
+                            CATEGORY_COLOR_MAP[newCatColor] ?? CATEGORY_COLOR_MAP.slate;
+                          const isSelectedIcon = newCatIcon === preset.icon;
+                          return (
+                            <button
+                              key={preset.icon}
+                              type="button"
+                              onClick={() => setNewCatIcon(preset.icon)}
+                              title={preset.label}
+                              className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+                                isSelectedIcon
+                                  ? `${activePalette.border} ${activePalette.bg} ${activePalette.text}`
+                                  : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-[#f4f6f8]'
+                              }`}
+                            >
+                              <CategoryGlyph icon={preset.icon} className="w-4 h-4" />
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -651,23 +677,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3.5 text-sm text-[#f4f6f8] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
-                />
-              </div>
-
-              {/* Keterangan tambahan (Label di atas, input polos tanpa placeholder contoh) */}
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="tx-description"
-                  className="block text-xs font-medium text-[#d1d5db]"
-                >
-                  Keterangan
-                </label>
-                <input
-                  id="tx-description"
-                  type="text"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
                   className="w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3.5 text-sm text-[#f4f6f8] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
                 />
               </div>

@@ -1,6 +1,6 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.2.0';
-export const APP_UPDATE_TYPE = 'Minor';
+export const APP_VERSION = '1.2.1';
+export const APP_UPDATE_TYPE = 'Bug Fix';
 
 export interface ChangelogRelease {
   version: string;
@@ -10,6 +10,18 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.2.1',
+    type: 'Bug Fix',
+    date: '01 Des 2026',
+    items: [
+      'Perbaikan workflow GitHub Actions (.github/workflows/deploy.yml) agar dapat berjalan dengan npm install tanpa mewajibkan package-lock.json.',
+      'Pembaruan PIN Admin menjadi 6 digit (170057) dengan SHA-256 hash baru pada custom numeric keypad.',
+      'Alur unlock/lock Admin via ikon gembok SVG persisten di kanan judul header setelah unlock pertama (tap 5x judul dinonaktifkan setelah unlock) serta pembersihan strip Mode Admin Aktif.',
+      'Penyesuaian urutan form transaksi (Tanggal & Jam dipindah ke atas Nominal, kolom Keterangan dihapus) serta pratinjau ikon & warna kategori baru secara real-time.',
+      'Penyempurnaan keseimbangan visual: perataan vertikal ikon Toast, posisi chevron input tanggal lebih proporsional, posisi pil bulan berjalan presisi di bawah panah, dan penyembunyian scrollbar untuk rasa native app.',
+    ],
+  },
   {
     version: '1.2.0',
     type: 'Minor',

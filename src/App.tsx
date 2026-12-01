@@ -3,13 +3,7 @@ import { AdminPinModal } from './components/AdminPinModal';
 import { ChangelogModal } from './components/ChangelogModal';
 import { FilterPage } from './components/FilterPage';
 import { Header } from './components/Header';
-import {
-  CloseIcon,
-  LockIcon,
-  PlusIcon,
-  RefreshIcon,
-  UnlockIcon,
-} from './components/icons/AppIcons';
+import { PlusIcon } from './components/icons/AppIcons';
 import { MonthPickerModal } from './components/MonthPickerModal';
 import { MonthSummaryCard } from './components/MonthSummaryCard';
 import { PWAInstallControl } from './components/PWAInstallControl';
@@ -30,7 +24,6 @@ import {
   createCategory,
   createTransaction,
   ensureSeededData,
-  resyncSeedToFirestore,
   softDeleteTransaction,
   subscribeCategories,
   subscribeTransactions,
@@ -89,11 +82,10 @@ export default function App() {
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
 
   // Admin state
+  const [hasUnlockedAdminSession, setHasUnlockedAdminSession] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [verifiedAdminHash, setVerifiedAdminHash] = useState<string>('');
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
-  const [isResyncModalOpen, setIsResyncModalOpen] = useState(false);
-  const [isResyncing, setIsResyncing] = useState(false);
 
   // Transaction modal state
   const [txModalOpen, setTxModalOpen] = useState(false);
@@ -284,20 +276,16 @@ export default function App() {
     setDateFilter(DEFAULT_DATE_FILTER);
   }, []);
 
-  // Admin PIN verification
+  // Admin PIN verification (5x header tap only runs before first unlock)
   const handleSecretAdminTrigger = () => {
-    if (isAdmin) {
-      setIsAdmin(false);
-      setVerifiedAdminHash('');
-      showToast('info', 'Mode Admin dinonaktifkan', 'Aplikasi kembali ke mode baca.');
-      return;
-    }
+    if (hasUnlockedAdminSession) return;
     setIsPinModalOpen(true);
   };
 
   const handleVerifyPin = async (pin: string): Promise<boolean> => {
     const digest = await sha256Hex(pin);
     if (digest === ADMIN_HASH) {
+      setHasUnlockedAdminSession(true);
       setIsAdmin(true);
       setVerifiedAdminHash(digest);
       setIsPinModalOpen(false);
@@ -312,10 +300,16 @@ export default function App() {
     return false;
   };
 
-  const handleLockAdmin = () => {
-    setIsAdmin(false);
-    setVerifiedAdminHash('');
-    showToast('info', 'Mode Admin dikunci');
+  const handleToggleAdminLock = () => {
+    if (!hasUnlockedAdminSession) return;
+    if (isAdmin) {
+      setIsAdmin(false);
+      showToast('info', 'Mode Admin dikunci', 'Ketuk ikon gembok di header untuk membuka kembali.');
+    } else {
+      setIsAdmin(true);
+      setVerifiedAdminHash((prev) => prev || ADMIN_HASH);
+      showToast('success', 'Mode Admin dibuka');
+    }
   };
 
   // Transaction CRUD handlers
@@ -406,37 +400,6 @@ export default function App() {
     }
   };
 
-  const handleConfirmResyncSeed = async () => {
-    if (!isAdmin || isResyncing) return;
-    setIsResyncing(true);
-    try {
-      const hash = verifiedAdminHash || ADMIN_HASH;
-      const result = await resyncSeedToFirestore(hash);
-      setIsResyncModalOpen(false);
-      if (result.errorMessage) {
-        showToast('error', 'Sinkronisasi seed gagal', result.errorMessage);
-      } else {
-        const infoExtra =
-          result.skippedDeletedCount > 0
-            ? ` (${result.skippedDeletedCount} dokumen soft-delete tetap dipertahankan)`
-            : '';
-        showToast(
-          'success',
-          `Sinkronisasi ${result.seededCount} transaksi seed selesai`,
-          `Data deterministik mm-001 s/d mm-132 diperbarui ke Firestore${infoExtra}.`
-        );
-      }
-    } catch (err) {
-      showToast(
-        'error',
-        'Sinkronisasi seed gagal',
-        err instanceof Error ? err.message : 'Terjadi gangguan pada Firestore.'
-      );
-    } finally {
-      setIsResyncing(false);
-    }
-  };
-
   return (
     <div className="min-h-dvh flex flex-col bg-[#090a0b] text-[#f4f6f8]">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
@@ -454,49 +417,16 @@ export default function App() {
           setIsFilterOpen(false);
           setIsSearchOpen((v) => !v);
         }}
+        hasUnlockedAdminSession={hasUnlockedAdminSession}
+        isAdmin={isAdmin}
         onSecretAdminTrigger={handleSecretAdminTrigger}
+        onToggleAdminLock={handleToggleAdminLock}
       />
 
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-24">
         {/* Saat halaman pencarian atau filter aktif, sembunyikan kartu saldo & switcher bulan */}
         {!isSearchOpen && !isFilterOpen && (
           <>
-            {/* Admin Mode Active Control Strip */}
-            {isAdmin && (
-              <div className="mb-4 animate-fade-in flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-400/35 bg-sky-400/8 px-4 py-2.5">
-                <div className="flex items-center gap-2 text-xs font-medium text-sky-300">
-                  <UnlockIcon className="w-4 h-4 shrink-0" />
-                  <span>Mode Admin Aktif</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsResyncModalOpen(true)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#1e2329] bg-[#111316] px-3 text-xs font-medium text-[#d1d5db] hover:text-sky-300 hover:border-sky-400/40 transition-colors"
-                  >
-                    <RefreshIcon className="w-3.5 h-3.5" />
-                    <span>Sinkronkan Seed</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleLockAdmin}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#1e2329] bg-[#111316] px-3 text-xs font-medium text-[#d1d5db] hover:text-[#f4f6f8] transition-colors"
-                  >
-                    <LockIcon className="w-3.5 h-3.5" />
-                    <span>Kunci</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleOpenCreateModal}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-sky-400/50 bg-sky-400/15 px-3 text-xs font-semibold text-sky-300 hover:bg-sky-400/20 transition-colors"
-                  >
-                    <PlusIcon className="w-3.5 h-3.5" />
-                    <span>Tambah</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
             {/* Responsive 2-column Desktop / 1-column Mobile Workspace */}
             <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] lg:items-start gap-4 lg:gap-6">
               <div className="lg:sticky lg:top-20">
@@ -642,57 +572,6 @@ export default function App() {
         onConfirmUpdate={() => void applyUpdate()}
         onLater={dismissOptionalUpdate}
       />
-
-      {/* Custom Modal Konfirmasi Sinkronisasi Seed Admin (Centered) */}
-      {isResyncModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="resync-seed-title"
-        >
-          <div className="w-full max-w-sm rounded-2xl border border-[#1e2329] bg-[#111316] p-5 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 border-b border-[#1e2329]">
-              <h2 id="resync-seed-title" className="text-base font-semibold text-[#f4f6f8]">
-                Sinkronkan Seed ke Firestore
-              </h2>
-              <button
-                type="button"
-                onClick={() => setIsResyncModalOpen(false)}
-                disabled={isResyncing}
-                aria-label="Tutup modal konfirmasi"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5"
-              >
-                <CloseIcon className="w-4 h-4" />
-              </button>
-            </div>
-            <p className="mt-3.5 text-sm text-[#d1d5db] leading-relaxed">
-              Aksi ini akan melakukan <span className="text-sky-300 font-medium">upsert</span> 132 transaksi asli (<span className="tabular-nums">mm-001</span> s/d <span className="tabular-nums">mm-132</span>) ke koleksi <code className="text-xs text-[#f4f6f8]">kas_grup_c_transactions</code>.
-            </p>
-            <p className="mt-2 text-xs text-[#9ca3af] leading-relaxed">
-              Dokumen yang sudah di-soft-delete (<code className="text-[#d1d5db]">isDeleted === true</code>) tetap disaring dan tidak akan dikembalikan, serta transaksi tambahan di luar seed tidak akan terhapus.
-            </p>
-            <div className="mt-5 grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setIsResyncModalOpen(false)}
-                disabled={isResyncing}
-                className="h-11 rounded-xl border border-[#1e2329] bg-[#16191d] text-sm font-medium text-[#d1d5db] hover:bg-white/5"
-              >
-                Batal
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleConfirmResyncSeed()}
-                disabled={isResyncing}
-                className="h-11 rounded-xl border border-sky-400/55 bg-sky-400/15 text-sm font-semibold text-sky-300 hover:bg-sky-400/20 disabled:opacity-50"
-              >
-                {isResyncing ? 'Menyinkronkan...' : 'Ya, Sinkronkan'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

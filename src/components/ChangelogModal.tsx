@@ -9,7 +9,7 @@ interface ChangelogModalProps {
 
 export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose }) => {
   const [openVersion, setOpenVersion] = useState<string>(
-    CHANGELOG_RELEASES[0]?.version ?? '1.1.0'
+    CHANGELOG_RELEASES[0]?.version ?? '1.2.1'
   );
 
   if (!isOpen) return null;
