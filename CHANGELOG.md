@@ -1,0 +1,40 @@
+# Changelog — Kas Grup C
+
+Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Bug Fix** (`1.x.x`).
+
+## [1.1.0] — 2026-12-01 (`Minor`)
+
+### Ditambahkan & Diperbarui
+- **Month Picker & Floating Chevron Kontekstual**: Menghapus label *"Ke Bulan Ini"*, menjadikan label bulan/tahun rata tengah sebagai pemicu **Month Picker** langsung, dan menambahkan tombol *floating chevron* (`Bulan Ini`) di bawah panah `<` atau `>` sesuai arah bulan berjalan.
+- **Modal Pencarian Lintas Riwayat**: Memindahkan pencarian ke modal khusus berlatar *backdrop blur* yang menelusuri seluruh riwayat transaksi, menyembunyikan kartu saldo & switcher bulan saat aktif, menampilkan instruksi kosong hingga pengguna mengetik, dan memperbaiki bug dobel tombol `x`.
+- **Modal Filter Khusus + Filter Tanggal**: Memindahkan panel filter ke modal tersendiri dengan dukungan filter tanggal (tanggal tertentu atau rentang tanggal) serta menyamakan warna pil kategori dengan warna aslinya.
+- **Label Saldo Ringkas, Warna & Ikon Kategori Baru**: Mempersingkat label menjadi `Saldo Akhir`, memperbarui warna kategori (`Kas`: Hijau, `Konsumsi`: Kuning, `Rekreasi`: Ungu, `Transportasi`: Biru, `Lainnya`: Slate) serta ikon SVG baru (sendok & garpu, hotel, mobil/taksi).
+- **Modal Terpusat, Update Saat Cold Start & Changelog Accordion**: Memposisikan seluruh modal di tengah layar, menghapus tombol *Cek Update* di bagian bawah, menampilkan daftar update berformat *bullet list scrollable*, dan menambahkan modal **Riwayat Pembaruan** berformat *accordion* per versi.
+- Menyinkronkan versi `1.1.0` serentak pada seluruh berkas konfigurasi dan Service Worker (`kas-grup-c-v1.1.0`).
+
+## [1.0.1] — 2026-12-01 (`Bug Fix`)
+
+### Diperbaiki & Diperbarui
+- Memasang konfigurasi Web App Firebase produksi untuk project `urea1b-project-database` (`src/config/firebase.ts` dan `.env`) tanpa menyentuh koleksi `diloc_master_parameter`.
+- Mengganti data seed menjadi 132 transaksi asli dari `2026-12-01.xlsx` (`mm-001` s/d `mm-132`) dengan verifikasi total pemasukan `Rp 81.768.801`, total pengeluaran `Rp 62.138.801`, dan saldo akhir bersih `Rp 19.630.000`.
+- Menambahkan dukungan kolom `description` (*Keterangan*) pada model transaksi, pencarian, daftar harian, dan modal detail/tambah/edit.
+- Mempertahankan presisi detik (`HH:mm:ss`) pada `buildWIBTimestamp()` agar urutan transaksi di menit yang sama tetap akurat.
+- Menambahkan mekanisme upsert idempoten (`seedVersion: '1.0.1'`) serta tombol Admin **Sinkronkan Seed** dengan modal konfirmasi kustom yang tetap menghormati dokumen `isDeleted === true`.
+- Menyinkronkan versi `1.0.1` pada seluruh metadata aplikasi dan Service Worker (`kas-grup-c-v1.0.1`).
+
+## [1.0.0] — 2026-12-01 (`Major / Initial Release`)
+
+### Ditambahkan
+- Inisialisasi aplikasi PWA **Kas Grup C v1.0.0** dengan tema gelap Carbon (`#090a0b`) dan aksen Electric Cyan (`#38bdf8`) yang terukur.
+- Integrasi Firebase Firestore project `urea1b-project-database` dengan koleksi terisolasi `kas_grup_c_transactions` dan `kas_grup_c_categories`.
+- Keamanan akses Admin melalui *secret tap* 5 kali pada judul header, verifikasi PIN via SHA-256 `adminHash`, serta mekanisme *soft-delete* (`isDeleted: true`).
+- Modul *auto-seed* idempoten 132 transaksi awal (`mm-001` s/d `mm-132`, sumber `2026-12-01.xlsx`) dengan helper verifikasi saldo akhir `Rp 19.630.000` dan 5 kategori bawaan (`Kas`, `Konsumsi`, `Rekreasi`, `Transportasi`, `Lainnya`).
+- Header simetris 3 kolom (Filter, `Kas Grup C`, Search), panel Search & Filter horizontal tanpa scrollbar (`Tipe` & `Kategori`), dan ringkasan filter terpisah.
+- Switcher bulan Bahasa Indonesia dengan perhitungan carry-over `Saldo Lalu` kumulatif, kartu ringkasan `Saldo Akhir`, dan pengelompokan transaksi harian (`Selasa, 01 Des 2026`).
+- Modal Tambah/Edit/Detail transaksi dengan label di atas input, date/time picker terpisah (`+07:00`, tampilan tanpa `WIB`), pemisah ribuan otomatis, sumber dana `Tunai`/`Bank`, grid kategori 2 kolom + `+ Baru`, dan konfirmasi hapus kustom.
+- Service Worker (`kas-grup-c-v1.0.0`), static PNG splash screen, ikon PWA iOS/Android, *Dual-Mode Update* (`optional` & `forced`), serta *In-App Toast Notification* 4-varian.
+- Dokumentasi repositori lengkap (`README.md`, `AI_RULES.md`, `CHANGELOG.md`) dan credit footer `© 2026 — Developed by FIKRI`.
+
+### Rencana Alur Pembaruan Berikutnya
+- `v1.1.0` (*Minor*): Ekspor laporan kas bulanan ke CSV/PDF dan ringkasan komposisi saldo per sumber dana (`Tunai` vs `Bank`).
+- `v1.1.x` (*Bug Fix*): Penyesuaian responsif lanjutan dan optimalisasi indeks query Firestore apabila riwayat transaksi melebihi 1.000 baris.

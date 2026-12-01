@@ -1,0 +1,17 @@
+{
+  "version": "1.1.0",
+  "latestVersion": "1.1.0",
+  "minRequiredVersion": "1.0.0",
+  "updateMode": "optional",
+  "updateType": "Minor",
+  "releasedAt": "2026-12-01T18:00:00+07:00",
+  "notes": "Pembaruan fitur UI/UX v1.1.0: Month Picker, floating chevron ke bulan berjalan, modal pencarian lintas riwayat, modal filter tanggal & warna pil kategori, serta Changelog Accordion.",
+  "changes": [
+    "Month Picker langsung saat mengetuk label bulan & tahun di bagian tengah switcher.",
+    "Floating chevron kontekstual (fast-forward / fast-backward) di bawah panah navigasi untuk melompat cepat ke bulan berjalan.",
+    "Modal pencarian khusus lintas seluruh riwayat transaksi dengan backdrop blur dan satu tombol bersihkan yang rapi.",
+    "Modal filter khusus dengan filter tanggal tertentu atau rentang tanggal serta warna pil sesuai kategori.",
+    "Pewarnaan kategori baru (Kas: Hijau, Konsumsi: Kuning, Rekreasi: Ungu, Transportasi: Biru) dan ikon baru (sendok & garpu, hotel, mobil/taksi).",
+    "Seluruh modal diposisikan di tengah layar dengan safe-area iOS terjaga dan Riwayat Pembaruan berformat Accordion."
+  ]
+}

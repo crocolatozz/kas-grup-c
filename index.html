@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="id" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="app-version" content="1.1.0" />
+    <title>Kas Grup C</title>
+    <meta
+      name="description"
+      content="Aplikasi web PWA pencatatan kas dan transaksi keuangan Grup C secara real-time dengan Firestore."
+    />
+    <meta property="og:title" content="Kas Grup C" />
+    <meta
+      property="og:description"
+      content="Aplikasi web PWA pencatatan kas dan transaksi keuangan Grup C secara real-time dengan Firestore."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- PWA & iOS Safari Native App Configuration -->
+    <meta name="theme-color" content="#090a0b" />
+    <meta name="background-color" content="#090a0b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Kas Grup C" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+    <link rel="apple-touch-startup-image" href="./splash/apple-splash.png" />
+
+    <!-- Typography: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#090a0b] text-[#f4f6f8] antialiased selection:bg-sky-400/20 selection:text-sky-200">
+    <!-- Single-layer static PNG splash screen with pure opacity fade-out -->
+    <div
+      id="app-splash"
+      aria-hidden="true"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background-color: #090a0b;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 1;
+        transition: opacity 280ms cubic-bezier(0.16, 1, 0.3, 1);
+        pointer-events: none;
+      "
+    >
+      <img
+        src="./splash/apple-splash.png"
+        alt=""
+        width="160"
+        height="160"
+        style="width: 160px; height: 160px; object-fit: contain; border-radius: 36px;"
+      />
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

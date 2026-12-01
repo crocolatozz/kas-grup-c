@@ -1,0 +1,6 @@
+{
+  "name": "Kas Grup C",
+  "description": "Aplikasi web PWA pencatatan kas dan transaksi keuangan Grup C secara real-time dengan Firestore.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
