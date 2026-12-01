@@ -69,9 +69,37 @@
   }
 }
 
-/* Dark theme native date/time picker icon contrast */
-input[type="date"]::-webkit-calendar-picker-indicator,
+/* Dark theme native date/time picker vertical alignment & contrast */
+input[type="date"],
+input[type="time"] {
+  display: flex;
+  align-items: center;
+  line-height: 1.25;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
+.date-input-custom::-webkit-calendar-picker-indicator {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 2.5rem;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+input[type="date"]:not(.date-input-custom)::-webkit-calendar-picker-indicator,
 input[type="time"]::-webkit-calendar-picker-indicator {
   filter: invert(0.85) sepia(0.2) saturate(2) hue-rotate(175deg);
+  margin: 0;
+  padding: 0;
   cursor: pointer;
 }

@@ -1,6 +1,6 @@
-/* Kas Grup C Service Worker - v1.1.0 */
+/* Kas Grup C Service Worker - v1.2.0 */
 const CACHE_PREFIX = 'kas-grup-c-';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}`;
 
 const CORE_ASSETS = [
@@ -10,6 +10,7 @@ const CORE_ASSETS = [
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './splash/apple-splash.png',
 ];

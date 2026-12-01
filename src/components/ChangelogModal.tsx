@@ -65,9 +65,9 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
                     <span className="font-semibold text-[#f4f6f8] tabular-nums">
                       v{release.version}
                     </span>
-                    <span className="text-xs text-sky-300">· {release.type}</span>
+                    <span className="text-xs text-sky-300">{release.type}</span>
                     <span className="text-xs text-[#6b7280] tabular-nums">
-                      · {release.date}
+                      {release.date}
                     </span>
                   </div>
                   <ChevronDownIcon

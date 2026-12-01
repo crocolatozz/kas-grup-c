@@ -1,5 +1,5 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 export const APP_UPDATE_TYPE = 'Minor';
 
 export interface ChangelogRelease {
@@ -10,6 +10,18 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.2.0',
+    type: 'Minor',
+    date: '01 Des 2026',
+    items: [
+      'Rekonstruksi ikon kantong uang "Rp" ke vektor SVG Electric Cyan pada favicon, apple-touch-icon, manifest PWA (192/512/maskable), dan splash screen.',
+      'Perbesar ukuran font bulan & tahun di kartu switcher dan ubah tombol kembali ke bulan berjalan menjadi pil bulat mengambang (position: absolute) berisi ikon saja.',
+      'Transformasi Pencarian Lintas Riwayat dan Filter Transaksi menjadi halaman penuh (Full Page View) dengan navigasi kembali yang jelas, ikon SVG di seluruh label/pil filter, tombol Reset merah, serta perataan vertikal ikon chevron input tanggal.',
+      'Desain ulang modal PIN Admin dengan custom numeric keypad di layar (tanpa soft keyboard HP), peek angka singkat, dan masking ikon SVG.',
+      'Penyederhanaan footer dengan pil abu-abu versi saja, penghapusan simbol titik pada header accordion changelog, serta workflow GitHub Actions deploy ke GitHub Pages.',
+    ],
+  },
   {
     version: '1.1.0',
     type: 'Minor',

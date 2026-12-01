@@ -2,6 +2,15 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Bug Fix** (`1.x.x`).
 
+## [1.2.0] — 2026-12-01 (`Minor`)
+
+### Ditambahkan & Diperbarui
+- **Ikon Kantong Uang "Rp" Vektor SVG & Aset PWA**: Merekonstruksi ikon kantong uang berlabel `Rp` dengan palet Electric Cyan di atas latar gelap Carbon untuk `favicon`, `apple-touch-icon`, `manifest.json` (`192x192`, `512x512`, `maskable` dengan safe padding), dan *splash screen* PWA.
+- **Switcher Bulan & Floating Pil Bulat Ikon Saja**: Memperbesar font bulan/tahun pada switcher utama dan mengganti tombol loncat ke bulan berjalan menjadi pil bulat mengambang (`position: absolute`) berisi ikon SVG saja di bawah panah `<` atau `>` tanpa menggeser kartu saldo.
+- **Halaman Penuh Pencarian & Filter (`Full Page View`)**: Mengubah pencarian dan filter menjadi halaman penuh lengkap dengan navigasi kembali, menyembunyikan kartu saldo & switcher bulan saat aktif, menambahkan ikon SVG pada label/pil filter, tombol **Reset** merah, serta memperbaiki perataan vertikal chevron input tanggal.
+- **Custom Numeric Keypad Admin Mode**: Mengganti input PIN standar dengan keypad angka di layar (`0–9` + hapus SVG) tanpa memunculkan *soft keyboard* HP, dengan *peek* angka singkat dan *masking* ikon SVG.
+- **Footer Ringkas, Accordion Changelog & GitHub Pages Workflow**: Menampilkan pil abu-abu versi saja di footer, menghapus simbol titik pemisah pada header *accordion* riwayat pembaruan, menambahkan `.github/workflows/deploy.yml`, dan menyinkronkan versi `1.2.0` serentak di 7 file terkait serta `kas-grup-c-v1.2.0`.
+
 ## [1.1.0] — 2026-12-01 (`Minor`)
 
 ### Ditambahkan & Diperbarui

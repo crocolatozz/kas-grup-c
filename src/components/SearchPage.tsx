@@ -5,10 +5,15 @@ import {
   formatRupiah,
   getWIBComponents,
 } from '../utils/formatters';
-import { AccountIcon, CloseIcon, SearchIcon } from './icons/AppIcons';
+import {
+  AccountIcon,
+  ArrowLeftIcon,
+  CloseIcon,
+  SearchIcon,
+} from './icons/AppIcons';
 import { CategoryIcon, inferCategoryAppearance } from './icons/CategoryIcon';
 
-interface SearchModalProps {
+interface SearchPageProps {
   isOpen: boolean;
   query: string;
   onQueryChange: (q: string) => void;
@@ -18,7 +23,7 @@ interface SearchModalProps {
   onClose: () => void;
 }
 
-export const SearchModal: React.FC<SearchModalProps> = ({
+export const SearchPage: React.FC<SearchPageProps> = ({
   isOpen,
   query,
   onQueryChange,
@@ -71,33 +76,28 @@ export const SearchModal: React.FC<SearchModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fade-in"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="search-modal-title"
-      onClick={onClose}
+      className="fixed inset-0 z-40 flex flex-col bg-[#090a0b]/90 backdrop-blur-xl pt-safe animate-fade-in"
+      role="region"
+      aria-label="Halaman pencarian lintas riwayat"
     >
-      <div
-        className="w-full max-w-lg max-h-[85dvh] flex flex-col rounded-2xl border border-sky-400/25 bg-[#111316] shadow-2xl shadow-black/80 overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header Modal */}
-        <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-[#1e2329] shrink-0">
-          <h2 id="search-modal-title" className="text-base font-semibold text-[#f4f6f8]">
-            Cari Lintas Riwayat
-          </h2>
+      {/* Top Bar dengan Navigasi Kembali */}
+      <header className="border-b border-[#1e2329] bg-[#090a0b]/95 backdrop-blur-md shrink-0">
+        <div className="mx-auto max-w-3xl px-4 h-14 flex items-center gap-3">
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup pencarian"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
+            aria-label="Kembali ke beranda"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#d1d5db] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
           >
-            <CloseIcon className="w-4 h-4" />
+            <ArrowLeftIcon className="w-5 h-5" />
           </button>
+          <h1 className="text-base font-semibold text-[#f4f6f8] truncate">
+            Cari Lintas Riwayat
+          </h1>
         </div>
 
-        {/* Input Pencarian (type="text" untuk menghindari dobel tombol clear native) */}
-        <div className="px-4 py-3 border-b border-[#1e2329] bg-[#0e1013] shrink-0">
+        {/* Input Pencarian Penuh (type="text" mencegah dobel tombol clear native) */}
+        <div className="mx-auto max-w-3xl px-4 pb-3.5">
           <div className="relative flex items-center">
             <span className="pointer-events-none absolute left-3.5 text-sky-300">
               <SearchIcon className="w-4 h-4" />
@@ -112,7 +112,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               onChange={(e) => onQueryChange(e.target.value)}
               placeholder="Cari catatan, keterangan, kategori, atau nominal..."
               aria-label="Kata kunci pencarian transaksi"
-              className="w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-10 pr-10 text-sm text-[#f4f6f8] placeholder-[#6b7280] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40 transition-colors"
+              className="w-full h-12 rounded-xl border border-[#1e2329] bg-[#111316] pl-10 pr-11 text-sm text-[#f4f6f8] placeholder-[#6b7280] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40 transition-colors"
             />
             {query.length > 0 && (
               <button
@@ -122,30 +122,35 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                   inputRef.current?.focus();
                 }}
                 aria-label="Bersihkan kata kunci"
-                className="absolute right-1.5 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
+                className="absolute right-1.5 inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
               >
                 <CloseIcon className="w-4 h-4" />
               </button>
             )}
           </div>
         </div>
+      </header>
 
-        {/* Area Konten / Hasil Pencarian */}
-        <div className="flex-1 overflow-y-auto">
+      {/* Konten Pencarian Full Page */}
+      <div
+        className="flex-1 overflow-y-auto"
+        style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
+      >
+        <div className="mx-auto max-w-3xl px-4 py-4">
           {!trimmedQuery ? (
-            <div className="px-6 py-12 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-400/25 bg-sky-400/10 text-sky-300">
-                <SearchIcon className="w-6 h-6" />
+            <div className="flex flex-col items-center justify-center text-center py-16 px-4">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-400/25 bg-sky-400/10 text-sky-300">
+                <SearchIcon className="w-7 h-7" />
               </div>
-              <p className="mt-4 text-sm font-medium text-[#f4f6f8]">
+              <p className="mt-4 text-base font-semibold text-[#f4f6f8]">
                 Telusuri seluruh riwayat kas
               </p>
-              <p className="mt-1.5 text-xs text-[#9ca3af] max-w-xs mx-auto leading-relaxed">
-                Ketik kata kunci catatan, keterangan, kategori, sumber dana (Tunai/Bank), atau nominal Rupiah.
+              <p className="mt-1.5 text-xs sm:text-sm text-[#9ca3af] max-w-sm leading-relaxed">
+                Ketik kata kunci catatan, keterangan, kategori, sumber dana (Tunai/Bank), atau nominal Rupiah lintas semua bulan.
               </p>
             </div>
           ) : results.length === 0 ? (
-            <div className="px-6 py-12 text-center">
+            <div className="rounded-2xl border border-[#1e2329] bg-[#111316]/90 px-6 py-12 text-center">
               <p className="text-sm font-medium text-[#f4f6f8]">
                 Tidak ada hasil untuk &ldquo;{trimmedQuery}&rdquo;
               </p>
@@ -154,8 +159,8 @@ export const SearchModal: React.FC<SearchModalProps> = ({
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#1e2329]">
-              <div className="px-4 py-2 bg-[#14171b] text-[11px] font-medium text-sky-300">
+            <div className="rounded-2xl border border-[#1e2329] bg-[#111316]/95 overflow-hidden divide-y divide-[#1e2329]">
+              <div className="px-4 py-2.5 bg-[#15181c] text-xs font-medium text-sky-300 tabular-nums">
                 Ditemukan {results.length} transaksi di seluruh riwayat
               </div>
               {results.map((tx) => {

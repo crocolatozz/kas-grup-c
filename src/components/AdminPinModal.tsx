@@ -1,5 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { CloseIcon, LockIcon } from './icons/AppIcons';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  BackspaceIcon,
+  CloseIcon,
+  LockIcon,
+  PinMaskIcon,
+} from './icons/AppIcons';
 
 interface AdminPinModalProps {
   isOpen: boolean;
@@ -7,40 +12,125 @@ interface AdminPinModalProps {
   onVerifyPin: (pin: string) => Promise<boolean>;
 }
 
+const PIN_SLOTS = 7;
+const KEYPAD_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
+
 export const AdminPinModal: React.FC<AdminPinModalProps> = ({
   isOpen,
   onClose,
   onVerifyPin,
 }) => {
   const [pin, setPin] = useState('');
+  const [peekIndex, setPeekIndex] = useState<number | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
+  const peekTimerRef = useRef<number | null>(null);
+  const submitTimerRef = useRef<number | null>(null);
+
+  const clearTimers = useCallback(() => {
+    if (peekTimerRef.current !== null) {
+      window.clearTimeout(peekTimerRef.current);
+      peekTimerRef.current = null;
+    }
+    if (submitTimerRef.current !== null) {
+      window.clearTimeout(submitTimerRef.current);
+      submitTimerRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
       setPin('');
+      setPeekIndex(null);
       setErrorMsg('');
-      const timer = window.setTimeout(() => inputRef.current?.focus(), 80);
-      return () => window.clearTimeout(timer);
+      setIsVerifying(false);
+    } else {
+      clearTimers();
     }
-  }, [isOpen]);
+    return () => clearTimers();
+  }, [isOpen, clearTimers]);
+
+  const submitPin = useCallback(
+    async (pinValue: string) => {
+      if (!pinValue || isVerifying) return;
+      clearTimers();
+      setPeekIndex(null);
+      setIsVerifying(true);
+      setErrorMsg('');
+      const ok = await onVerifyPin(pinValue);
+      setIsVerifying(false);
+      if (!ok) {
+        setErrorMsg('PIN tidak valid. Periksa kembali kode akses Admin.');
+        setPin('');
+      }
+    },
+    [clearTimers, isVerifying, onVerifyPin]
+  );
+
+  const handleDigitPress = useCallback(
+    (digit: string) => {
+      if (isVerifying) return;
+      if (pin.length >= PIN_SLOTS) return;
+
+      const nextPin = pin + digit;
+      const newIdx = nextPin.length - 1;
+      setPin(nextPin);
+      setErrorMsg('');
+      setPeekIndex(newIdx);
+
+      clearTimers();
+      peekTimerRef.current = window.setTimeout(() => {
+        setPeekIndex(null);
+      }, 450);
+
+      if (nextPin.length === PIN_SLOTS) {
+        submitTimerRef.current = window.setTimeout(() => {
+          void submitPin(nextPin);
+        }, 160);
+      }
+    },
+    [clearTimers, isVerifying, pin, submitPin]
+  );
+
+  const handleBackspace = useCallback(() => {
+    if (isVerifying || pin.length === 0) return;
+    clearTimers();
+    setPeekIndex(null);
+    setPin((prev) => prev.slice(0, -1));
+    if (errorMsg) setErrorMsg('');
+  }, [clearTimers, errorMsg, isVerifying, pin.length]);
+
+  const handleClear = useCallback(() => {
+    if (isVerifying) return;
+    clearTimers();
+    setPeekIndex(null);
+    setPin('');
+    setErrorMsg('');
+  }, [clearTimers, isVerifying]);
+
+  // Support physical desktop keyboard without rendering any <input> (prevents mobile soft keyboard)
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        handleDigitPress(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleBackspace();
+      } else if (e.key === 'Enter' && pin.length > 0) {
+        e.preventDefault();
+        void submitPin(pin);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleBackspace, handleDigitPress, isOpen, onClose, pin, submitPin]);
 
   if (!isOpen) return null;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!pin.trim() || isVerifying) return;
-    setIsVerifying(true);
-    setErrorMsg('');
-    const ok = await onVerifyPin(pin.trim());
-    setIsVerifying(false);
-    if (!ok) {
-      setErrorMsg('PIN tidak valid. Periksa kembali kode akses Admin.');
-      setPin('');
-      inputRef.current?.focus();
-    }
-  };
 
   return (
     <div
@@ -49,8 +139,9 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
       aria-modal="true"
       aria-labelledby="admin-pin-title"
     >
-      <div className="w-full max-w-sm rounded-2xl border border-[#1e2329] bg-[#111316] pb-5 shadow-2xl">
-        <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-[#1e2329]">
+      <div className="w-full max-w-sm rounded-2xl border border-[#1e2329] bg-[#111316] pb-5 shadow-2xl overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 pt-4 pb-3.5 border-b border-[#1e2329]">
           <div className="flex items-center gap-2.5">
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-sky-400/30 bg-sky-400/10 text-sky-300">
               <LockIcon className="w-4 h-4" />
@@ -59,7 +150,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
               <h2 id="admin-pin-title" className="text-base font-semibold text-[#f4f6f8]">
                 Akses Mode Admin
               </h2>
-              <p className="text-xs text-[#9ca3af]">Masukkan PIN untuk kelola transaksi</p>
+              <p className="text-xs text-[#9ca3af]">Ketuk PIN pada papan angka</p>
             </div>
           </div>
 
@@ -73,30 +164,91 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="px-5 pt-4 space-y-4">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="admin-pin-input"
-              className="block text-xs font-medium text-[#d1d5db]"
+        <div className="px-5 pt-4 space-y-4">
+          {/* PIN Indicator Slots (Brief Digit Peek -> SVG Mask Icon) */}
+          <div className="space-y-2">
+            <div
+              className="grid grid-cols-7 gap-1.5"
+              aria-label={`PIN terisi ${pin.length} dari ${PIN_SLOTS} digit`}
             >
-              PIN Rahasia Admin
-            </label>
-            <input
-              ref={inputRef}
-              id="admin-pin-input"
-              type="password"
-              inputMode="numeric"
-              autoComplete="off"
-              value={pin}
-              onChange={(e) => {
-                setPin(e.target.value.replace(/\D/g, ''));
-                if (errorMsg) setErrorMsg('');
-              }}
-              className="w-full h-12 rounded-xl border border-[#1e2329] bg-[#090a0b] px-4 text-center text-lg font-semibold tracking-[0.35em] text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
-            />
-            {errorMsg && <p className="text-xs text-rose-400">{errorMsg}</p>}
+              {Array.from({ length: PIN_SLOTS }).map((_, idx) => {
+                const hasDigit = idx < pin.length;
+                const isPeeking = peekIndex === idx && hasDigit;
+
+                return (
+                  <div
+                    key={idx}
+                    className={`h-11 rounded-xl border flex items-center justify-center transition-colors ${
+                      hasDigit
+                        ? 'border-sky-400/55 bg-sky-400/10 text-sky-300'
+                        : 'border-[#1e2329] bg-[#090a0b] text-[#4b5563]'
+                    }`}
+                  >
+                    {hasDigit ? (
+                      isPeeking ? (
+                        <span className="text-base font-bold tabular-nums text-sky-300">
+                          {pin[idx]}
+                        </span>
+                      ) : (
+                        <PinMaskIcon className="w-2.5 h-2.5 text-[#f4f6f8]" />
+                      )
+                    ) : (
+                      <span className="h-1.5 w-3 rounded-full bg-[#1e2329]" aria-hidden="true" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {errorMsg && (
+              <p className="text-center text-xs text-rose-400 animate-fade-in">{errorMsg}</p>
+            )}
           </div>
 
+          {/* Custom On-Screen Numeric Keypad (0-9 + Clear + SVG Backspace) */}
+          <div className="grid grid-cols-3 gap-2 select-none">
+            {KEYPAD_DIGITS.map((digit) => (
+              <button
+                key={digit}
+                type="button"
+                onClick={() => handleDigitPress(digit)}
+                disabled={isVerifying}
+                className="h-12 rounded-xl border border-[#1e2329] bg-[#090a0b] text-lg font-semibold text-[#f4f6f8] tabular-nums hover:border-sky-400/40 hover:bg-[#16191d] active:scale-95 active:bg-sky-400/15 transition-all disabled:opacity-50"
+              >
+                {digit}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              onClick={handleClear}
+              disabled={isVerifying || pin.length === 0}
+              className="h-12 rounded-xl border border-[#1e2329] bg-[#090a0b] text-xs font-medium text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-[#16191d] active:scale-95 transition-all disabled:opacity-40"
+            >
+              Reset
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleDigitPress('0')}
+              disabled={isVerifying}
+              className="h-12 rounded-xl border border-[#1e2329] bg-[#090a0b] text-lg font-semibold text-[#f4f6f8] tabular-nums hover:border-sky-400/40 hover:bg-[#16191d] active:scale-95 active:bg-sky-400/15 transition-all disabled:opacity-50"
+            >
+              0
+            </button>
+
+            <button
+              type="button"
+              onClick={handleBackspace}
+              disabled={isVerifying || pin.length === 0}
+              aria-label="Hapus satu digit"
+              className="h-12 rounded-xl border border-[#1e2329] bg-[#090a0b] inline-flex items-center justify-center text-[#d1d5db] hover:text-[#f4f6f8] hover:bg-[#16191d] active:scale-95 transition-all disabled:opacity-40"
+            >
+              <BackspaceIcon className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Action Buttons */}
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <button
               type="button"
@@ -106,14 +258,15 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
               Batal
             </button>
             <button
-              type="submit"
+              type="button"
+              onClick={() => void submitPin(pin)}
               disabled={!pin || isVerifying}
               className="h-11 rounded-xl border border-sky-400/50 bg-sky-400/15 text-sm font-semibold text-sky-300 hover:bg-sky-400/20 disabled:opacity-40 transition-colors"
             >
               {isVerifying ? 'Memeriksa...' : 'Buka Admin'}
             </button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );

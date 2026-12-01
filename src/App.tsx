@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AdminPinModal } from './components/AdminPinModal';
 import { ChangelogModal } from './components/ChangelogModal';
-import { FilterModal } from './components/FilterModal';
+import { FilterPage } from './components/FilterPage';
 import { Header } from './components/Header';
 import {
   CloseIcon,
@@ -13,7 +13,7 @@ import {
 import { MonthPickerModal } from './components/MonthPickerModal';
 import { MonthSummaryCard } from './components/MonthSummaryCard';
 import { PWAInstallControl } from './components/PWAInstallControl';
-import { SearchModal } from './components/SearchModal';
+import { SearchPage } from './components/SearchPage';
 import { ToastContainer } from './components/ToastContainer';
 import {
   TransactionModal,
@@ -77,9 +77,9 @@ export default function App() {
   const [selectedMonth, setSelectedMonth] = useState(currentWIB.monthIndex);
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
 
-  // Dedicated Search & Filter modals
-  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
-  const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  // Full-page Search & Filter views
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | TransactionType>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
@@ -442,18 +442,24 @@ export default function App() {
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       <Header
-        isFilterOpen={isFilterModalOpen}
+        isFilterOpen={isFilterOpen}
         hasActiveFilter={hasActiveFilter}
-        onToggleFilter={() => setIsFilterModalOpen((v) => !v)}
-        isSearchOpen={isSearchModalOpen}
+        onToggleFilter={() => {
+          setIsSearchOpen(false);
+          setIsFilterOpen((v) => !v);
+        }}
+        isSearchOpen={isSearchOpen}
         hasActiveSearch={searchQuery.trim().length > 0}
-        onToggleSearch={() => setIsSearchModalOpen((v) => !v)}
+        onToggleSearch={() => {
+          setIsFilterOpen(false);
+          setIsSearchOpen((v) => !v);
+        }}
         onSecretAdminTrigger={handleSecretAdminTrigger}
       />
 
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-24">
-        {/* Saat mode pencarian aktif, sembunyikan kartu saldo & switcher bulan agar fokus ke pencarian */}
-        {!isSearchModalOpen && (
+        {/* Saat halaman pencarian atau filter aktif, sembunyikan kartu saldo & switcher bulan */}
+        {!isSearchOpen && !isFilterOpen && (
           <>
             {/* Admin Mode Active Control Strip */}
             {isAdmin && (
@@ -528,7 +534,7 @@ export default function App() {
         )}
       </main>
 
-      {/* Low-key Footer (tanpa tombol Cek Update) */}
+      {/* Low-key Footer (credit + pil abu-abu versi tanpa kata tambahan) */}
       <footer
         className="border-t border-[#1e2329] bg-[#090a0b] px-4 pt-5"
         style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
@@ -541,15 +547,16 @@ export default function App() {
           <button
             type="button"
             onClick={() => setIsChangelogOpen(true)}
-            className="text-[11px] text-[#4b5563] hover:text-sky-300 tabular-nums transition-colors"
+            aria-label={`Riwayat pembaruan versi ${APP_VERSION}`}
+            className="inline-flex items-center justify-center rounded-full border border-[#1e2329] bg-[#14171b] px-3 py-1 text-[11px] font-medium text-[#9ca3af] hover:text-[#f4f6f8] hover:border-[#2a313a] tabular-nums transition-colors"
           >
-            v{APP_VERSION} · Riwayat Pembaruan
+            v{APP_VERSION}
           </button>
         </div>
       </footer>
 
       {/* Floating Admin Add Button in Mobile Thumb Zone */}
-      {isAdmin && !isSearchModalOpen && (
+      {isAdmin && !isSearchOpen && !isFilterOpen && (
         <button
           type="button"
           onClick={handleOpenCreateModal}
@@ -560,6 +567,34 @@ export default function App() {
           <PlusIcon className="w-6 h-6" />
         </button>
       )}
+
+      {/* Full Page Views */}
+      <SearchPage
+        isOpen={isSearchOpen}
+        query={searchQuery}
+        onQueryChange={setSearchQuery}
+        transactions={transactions}
+        categories={categories}
+        onSelectTransaction={(tx) => {
+          handleSelectTransaction(tx);
+        }}
+        onClose={() => setIsSearchOpen(false)}
+      />
+
+      <FilterPage
+        isOpen={isFilterOpen}
+        typeFilter={typeFilter}
+        categoryFilter={categoryFilter}
+        dateFilter={dateFilter}
+        categories={categories}
+        onApply={(next) => {
+          setTypeFilter(next.typeFilter);
+          setCategoryFilter(next.categoryFilter);
+          setDateFilter(next.dateFilter);
+        }}
+        onReset={handleResetFilters}
+        onClose={() => setIsFilterOpen(false)}
+      />
 
       {/* Centered Modals */}
       <MonthPickerModal
@@ -573,33 +608,6 @@ export default function App() {
           setSelectedMonth(m);
         }}
         onClose={() => setIsMonthPickerOpen(false)}
-      />
-
-      <SearchModal
-        isOpen={isSearchModalOpen}
-        query={searchQuery}
-        onQueryChange={setSearchQuery}
-        transactions={transactions}
-        categories={categories}
-        onSelectTransaction={(tx) => {
-          handleSelectTransaction(tx);
-        }}
-        onClose={() => setIsSearchModalOpen(false)}
-      />
-
-      <FilterModal
-        isOpen={isFilterModalOpen}
-        typeFilter={typeFilter}
-        categoryFilter={categoryFilter}
-        dateFilter={dateFilter}
-        categories={categories}
-        onApply={(next) => {
-          setTypeFilter(next.typeFilter);
-          setCategoryFilter(next.categoryFilter);
-          setDateFilter(next.dateFilter);
-        }}
-        onReset={handleResetFilters}
-        onClose={() => setIsFilterModalOpen(false)}
       />
 
       <ChangelogModal

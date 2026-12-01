@@ -1,17 +1,16 @@
 {
-  "version": "1.1.0",
-  "latestVersion": "1.1.0",
+  "version": "1.2.0",
+  "latestVersion": "1.2.0",
   "minRequiredVersion": "1.0.0",
   "updateMode": "optional",
   "updateType": "Minor",
-  "releasedAt": "2026-12-01T18:00:00+07:00",
-  "notes": "Pembaruan fitur UI/UX v1.1.0: Month Picker, floating chevron ke bulan berjalan, modal pencarian lintas riwayat, modal filter tanggal & warna pil kategori, serta Changelog Accordion.",
+  "releasedAt": "2026-12-01T19:30:00+07:00",
+  "notes": "Pembaruan v1.2.0: Ikon kantong uang Rp SVG Electric Cyan untuk seluruh aset PWA, halaman penuh Pencarian & Filter, pil bulat mengambang ke bulan berjalan, Custom Numeric Keypad Admin tanpa soft keyboard, serta workflow GitHub Pages.",
   "changes": [
-    "Month Picker langsung saat mengetuk label bulan & tahun di bagian tengah switcher.",
-    "Floating chevron kontekstual (fast-forward / fast-backward) di bawah panah navigasi untuk melompat cepat ke bulan berjalan.",
-    "Modal pencarian khusus lintas seluruh riwayat transaksi dengan backdrop blur dan satu tombol bersihkan yang rapi.",
-    "Modal filter khusus dengan filter tanggal tertentu atau rentang tanggal serta warna pil sesuai kategori.",
-    "Pewarnaan kategori baru (Kas: Hijau, Konsumsi: Kuning, Rekreasi: Ungu, Transportasi: Biru) dan ikon baru (sendok & garpu, hotel, mobil/taksi).",
-    "Seluruh modal diposisikan di tengah layar dengan safe-area iOS terjaga dan Riwayat Pembaruan berformat Accordion."
+    "Ikon kantong uang Rp vektor SVG baru bernuansa Electric Cyan untuk favicon, apple-touch-icon, manifest PWA, dan splash screen.",
+    "Switcher bulan dengan font lebih besar dan pil bulat mengambang (ikon saja) di bawah panah navigasi tanpa menggeser kartu saldo.",
+    "Halaman penuh (Full Page View) untuk Pencarian Lintas Riwayat dan Filter Transaksi dengan ikon SVG lengkap, tombol Reset merah, dan ikon input tanggal rata tengah.",
+    "Custom Numeric Keypad pada modal PIN Admin tanpa memunculkan soft keyboard HP, dilengkapi peek singkat dan masking ikon SVG.",
+    "Pil versi abu-abu ringkas di footer, header accordion changelog bersih tanpa tanda titik, dan GitHub Actions deploy ke GitHub Pages."
   ]
 }

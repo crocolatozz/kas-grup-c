@@ -48,7 +48,7 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
 
   return (
     <section aria-label="Navigasi bulan dan ringkasan saldo" className="space-y-3">
-      {/* Month Switcher + Contextual Floating Chevron */}
+      {/* Month Switcher + Truly Floating Icon-Only Round Pill */}
       <div className="relative">
         <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#1e2329] bg-[#111316] px-2 py-1.5">
           <button
@@ -64,7 +64,7 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
             type="button"
             onClick={onOpenMonthPicker}
             aria-label="Pilih bulan dan tahun"
-            className="flex-1 flex items-center justify-center px-3 h-11 rounded-xl text-center text-sm sm:text-base font-semibold text-[#f4f6f8] hover:bg-white/5 transition-colors whitespace-nowrap"
+            className="flex-1 flex items-center justify-center px-3 h-11 rounded-xl text-center text-base sm:text-lg font-semibold tracking-tight text-[#f4f6f8] hover:bg-white/5 transition-colors whitespace-nowrap"
           >
             <span>{monthLabel}</span>
           </button>
@@ -79,30 +79,23 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
           </button>
         </div>
 
-        {/* Floating Contextual Fast-Forward / Fast-Backward Chevron */}
+        {/* Truly Floating Contextual Fast-Forward / Fast-Backward Round Pill (Icon Only) */}
         {(isPastMonth || isFutureMonth) && (
-          <div
-            className={`mt-1.5 flex ${isFutureMonth ? 'justify-start pl-2' : 'justify-end pr-2'}`}
+          <button
+            type="button"
+            onClick={onJumpToCurrentMonth}
+            aria-label="Kembali ke bulan berjalan"
+            title="Ke bulan berjalan"
+            className={`animate-fade-in absolute top-full mt-1.5 z-20 inline-flex h-10 w-10 items-center justify-center rounded-full border border-sky-400/45 bg-[#111316]/95 backdrop-blur-md text-sky-300 shadow-lg shadow-black/60 hover:bg-sky-400/15 active:scale-95 transition-all ${
+              isFutureMonth ? 'left-2.5' : 'right-2.5'
+            }`}
           >
-            <button
-              type="button"
-              onClick={onJumpToCurrentMonth}
-              aria-label="Kembali ke bulan berjalan"
-              className="animate-fade-in inline-flex h-8 items-center gap-1 rounded-xl border border-sky-400/40 bg-[#111316]/95 px-2.5 text-[11px] font-medium text-sky-300 shadow-lg shadow-black/40 hover:bg-sky-400/12 active:scale-95 transition-all"
-            >
-              {isFutureMonth ? (
-                <>
-                  <ChevronsLeftIcon className="w-3.5 h-3.5" />
-                  <span>Bulan Ini</span>
-                </>
-              ) : (
-                <>
-                  <span>Bulan Ini</span>
-                  <ChevronsRightIcon className="w-3.5 h-3.5" />
-                </>
-              )}
-            </button>
-          </div>
+            {isFutureMonth ? (
+              <ChevronsLeftIcon className="w-4 h-4" />
+            ) : (
+              <ChevronsRightIcon className="w-4 h-4" />
+            )}
+          </button>
         )}
       </div>
 
