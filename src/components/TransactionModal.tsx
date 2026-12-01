@@ -8,7 +8,7 @@ import type {
   TransactionType,
 } from '../types/kas';
 import {
-  formatFullDateTimeID,
+  formatLongDateWithDayID,
   formatRupiah,
   formatThousandInput,
   getCurrentWIBDateTimeStrings,
@@ -139,7 +139,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setType(transaction.type);
       setAmountInput(formatThousandInput(String(transaction.amount)));
       setDateStr(parts.dateStr);
-      setTimeStr(parts.timeStr);
+      setTimeStr(parts.timeWithSecondsStr);
       setAccount(transaction.account);
       setCategory(transaction.category);
       setNote(transaction.note || '');
@@ -149,7 +149,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setType('expense');
       setAmountInput('');
       setDateStr(now.dateStr);
-      setTimeStr(now.timeStr);
+      setTimeStr(now.timeWithSecondsStr);
       setAccount('Tunai');
       setCategory(categories[0]?.name || 'Kas');
       setNote('');
@@ -160,7 +160,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   if (!isOpen) return null;
 
   const isDetail = mode === 'detail';
-  const formattedPreviewDate = formatFullDateTimeID(dateStr, timeStr);
+  const formattedLongDate = dateStr ? formatLongDateWithDayID(dateStr) : 'Pilih Tanggal';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -171,14 +171,17 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setFormError('Masukkan nominal transaksi lebih dari 0.');
       return;
     }
-    if (!dateStr || !timeStr) {
-      setFormError('Tanggal dan jam transaksi wajib diisi.');
+    if (!dateStr) {
+      setFormError('Tanggal transaksi wajib diisi.');
       return;
     }
     if (!category) {
       setFormError('Pilih salah satu kategori transaksi.');
       return;
     }
+
+    const effectiveTimeStr =
+      timeStr || getCurrentWIBDateTimeStrings().timeWithSecondsStr;
 
     setFormError('');
     setIsSubmitting(true);
@@ -191,7 +194,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         note,
         description,
         dateStr,
-        timeStr,
+        timeStr: effectiveTimeStr,
       });
     } finally {
       setIsSubmitting(false);
@@ -278,8 +281,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 >
                   {formatRupiah(transaction.amount, transaction.type)}
                 </p>
-                <p className="mt-1.5 text-xs text-[#9ca3af] tabular-nums">
-                  {formattedPreviewDate}
+                <p className="mt-1.5 text-xs text-[#9ca3af]">
+                  {formattedLongDate}
                 </p>
               </div>
 
@@ -413,46 +416,38 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
               </div>
 
-              {/* Tanggal & Jam terpisah (Label di atas) */}
+              {/* Tanggal full-width dengan format tanggal panjang (jam disimpan otomatis di balik layar) */}
               <div className="space-y-1.5">
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div className="min-w-0 space-y-1.5">
-                    <label
-                      htmlFor="tx-date"
-                      className="block text-xs font-medium text-[#d1d5db]"
-                    >
-                      Tanggal
-                    </label>
-                    <div className="relative flex items-center">
-                      <input
-                        id="tx-date"
-                        type="date"
-                        value={dateStr}
-                        onChange={(e) => setDateStr(e.target.value)}
-                        className="date-input-custom w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-10 text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
-                      />
-                      <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-300" />
-                    </div>
-                  </div>
-                  <div className="min-w-0 space-y-1.5">
-                    <label
-                      htmlFor="tx-time"
-                      className="block text-xs font-medium text-[#d1d5db]"
-                    >
-                      Jam (24 Jam)
-                    </label>
-                    <input
-                      id="tx-time"
-                      type="time"
-                      value={timeStr}
-                      onChange={(e) => setTimeStr(e.target.value)}
-                      className="w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3 text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
-                    />
-                  </div>
+                <label
+                  htmlFor="tx-date"
+                  className="block text-xs font-medium text-[#d1d5db]"
+                >
+                  Tanggal
+                </label>
+                <div className="relative flex items-center justify-between h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3.5 pr-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
+                  <span
+                    className={`text-sm truncate ${
+                      dateStr ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
+                    }`}
+                  >
+                    {formattedLongDate}
+                  </span>
+                  <ChevronDownIcon className="w-4 h-4 text-sky-300 shrink-0" />
+                  <input
+                    id="tx-date"
+                    type="date"
+                    value={dateStr}
+                    onChange={(e) => setDateStr(e.target.value)}
+                    onClick={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                      } catch {
+                        // Ignore unsupported showPicker
+                      }
+                    }}
+                    className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer"
+                  />
                 </div>
-                <p className="text-[11px] text-[#9ca3af] tabular-nums">
-                  Waktu tercatat: <span className="text-sky-300">{formattedPreviewDate}</span>
-                </p>
               </div>
 
               {/* Nominal (Label di atas) */}

@@ -1,4 +1,4 @@
-# Kas Grup C (`v1.2.1`)
+# Kas Grup C (`v1.2.2`)
 
 Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan **Kas Grup C** bernuansa *native app* untuk iOS Safari dan desktop, menggunakan tema gelap **Carbon** (`#090a0b`) dengan aksen **Electric Cyan** (`#38bdf8`) yang terukur serta tipografi angka sejajar (`tabular-nums`).
 
@@ -6,15 +6,15 @@ Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan
 
 - **Real-time Firebase Firestore (`urea1b-project-database`)**:
   - Akses publik *read-only* tanpa login untuk seluruh anggota grup.
-  - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header dan **Custom Numeric Keypad 6 digit** di layar (tanpa memunculkan *soft keyboard*, dengan *peek* angka singkat dan *masking* ikon SVG) untuk verifikasi PIN (`SHA-256 adminHash`). Setelah *unlock* pertama, tap 5x pada judul dinonaktifkan dan muncul ikon **gembok SVG** persisten di kanan judul untuk *lock/unlock* langsung tanpa memasukkan PIN ulang.
+  - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header dan **Custom Numeric Keypad 6 digit** di layar (tanpa memunculkan *soft keyboard*, dengan *peek* angka singkat dan *masking* ikon SVG) untuk verifikasi PIN (`SHA-256 adminHash`). Setelah berhasil, status *unlocked* disimpan **permanen** di `localStorage` perangkat (ala Developer Mode Android) dan pemicu tap 5x judul dinonaktifkan secara permanen.
   - Operasi tulis aman (*create*, *update*, *soft-delete* `isDeleted: true`) dan penambahan kategori baru dengan pratinjau warna real-time.
 - **Auto-Seed & Upsert Idempoten 132 Transaksi Asli**:
   - Dokumen deterministik `mm-001` s/d `mm-132` (sumber `2026-12-01.xlsx` Money Manager) pada `kas_grup_c_transactions` dengan total pemasukan `Rp 81.768.801`, pengeluaran `Rp 62.138.801`, dan saldo akhir terverifikasi **`Rp 19.630.000`**.
   - 5 kategori bawaan dengan palet warna & ikon SVG khusus (`Kas` Hijau, `Konsumsi` Kuning, `Rekreasi` Ungu, `Transportasi` Biru, `Lainnya` Slate) pada `kas_grup_c_categories`.
   - Mengecek keberadaan dan status dokumen (`isDeleted`) sebelum menulis agar tidak duplikat dan tidak mengembalikan data yang sudah dihapus.
-- **Navigasi Bulan, Month Picker & Floating Pill Ikon Saja**:
-  - Label bulan/tahun rata tengah berukuran tegas membuka **Month Picker** untuk memilih bulan dan tahun secara langsung.
-  - **Pil bulat mengambang (`position: absolute`)** berisi ikon *fast-forward* / *fast-backward* muncul kontekstual di bawah panah `<` atau `>` tanpa mengubah tinggi kartu atau menggeser kartu saldo.
+- **Navigasi Bulan, Month Picker & Standar Tanggal `DD/MM/YYYY`**:
+  - Label bulan/tahun rata tengah berukuran tegas membuka **Month Picker** dengan penanda outline biru untuk memilih bulan dan tahun secara langsung.
+  - Format tanggal singkat diseragamkan ke `DD/MM/YYYY` tanpa tampilan jam di UI (timestamp lengkap tetap tersimpan di balik layar untuk akurasi urutan), dan field tanggal di form transaksi memakai format tanggal panjang.
   - `Saldo Lalu` dihitung kumulatif dari seluruh transaksi aktif sebelum awal bulan aktif; kartu ringkasan menampilkan **Saldo Akhir** dan 3 kolom sejajar (`Saldo Lalu` | `Masuk` | `Keluar`).
 - **Halaman Penuh Pencarian Lintas Riwayat & Filter**:
   - Pencarian tampil sebagai **halaman penuh (*full page view*)** dengan *backdrop blur* yang menelusuri seluruh riwayat transaksi, menyembunyikan kartu saldo & switcher bulan, serta bebas dari dobel tombol `x`.

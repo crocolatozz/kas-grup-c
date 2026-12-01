@@ -5,6 +5,7 @@ import type {
   DateFilterState,
   TransactionType,
 } from '../types/kas';
+import { formatShortDateID } from '../utils/formatters';
 import {
   ArrowDownLeftIcon,
   ArrowLeftIcon,
@@ -247,15 +248,29 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                 >
                   Pilih Tanggal Tertentu
                 </label>
-                <div className="relative flex items-center">
+                <div className="relative flex items-center justify-between h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3.5 pr-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
+                  <span
+                    className={`text-sm tabular-nums ${
+                      draftSingleDate ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
+                    }`}
+                  >
+                    {draftSingleDate ? formatShortDateID(draftSingleDate) : 'DD/MM/YYYY'}
+                  </span>
+                  <ChevronDownIcon className="w-4 h-4 text-sky-300 shrink-0" />
                   <input
                     id="filter-single-date"
                     type="date"
                     value={draftSingleDate}
                     onChange={(e) => setDraftSingleDate(e.target.value)}
-                    className="date-input-custom w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-10 text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+                    onClick={(e) => {
+                      try {
+                        e.currentTarget.showPicker?.();
+                      } catch {
+                        // Ignore unsupported showPicker
+                      }
+                    }}
+                    className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer"
                   />
-                  <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-300" />
                 </div>
               </div>
             )}
@@ -269,15 +284,29 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                   >
                     Dari Tanggal
                   </label>
-                  <div className="relative flex items-center">
+                  <div className="relative flex items-center justify-between h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
+                    <span
+                      className={`text-xs sm:text-sm tabular-nums truncate ${
+                        draftStartDate ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
+                      }`}
+                    >
+                      {draftStartDate ? formatShortDateID(draftStartDate) : 'DD/MM/YYYY'}
+                    </span>
+                    <ChevronDownIcon className="w-4 h-4 text-sky-300 shrink-0" />
                     <input
                       id="filter-start-date"
                       type="date"
                       value={draftStartDate}
                       onChange={(e) => setDraftStartDate(e.target.value)}
-                      className="date-input-custom w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-10 text-xs sm:text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+                      onClick={(e) => {
+                        try {
+                          e.currentTarget.showPicker?.();
+                        } catch {
+                          // Ignore unsupported showPicker
+                        }
+                      }}
+                      className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer"
                     />
-                    <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-300" />
                   </div>
                 </div>
                 <div className="min-w-0 space-y-1.5">
@@ -287,15 +316,29 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                   >
                     Sampai Tanggal
                   </label>
-                  <div className="relative flex items-center">
+                  <div className="relative flex items-center justify-between h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
+                    <span
+                      className={`text-xs sm:text-sm tabular-nums truncate ${
+                        draftEndDate ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
+                      }`}
+                    >
+                      {draftEndDate ? formatShortDateID(draftEndDate) : 'DD/MM/YYYY'}
+                    </span>
+                    <ChevronDownIcon className="w-4 h-4 text-sky-300 shrink-0" />
                     <input
                       id="filter-end-date"
                       type="date"
                       value={draftEndDate}
                       onChange={(e) => setDraftEndDate(e.target.value)}
-                      className="date-input-custom w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-10 text-xs sm:text-sm text-[#f4f6f8] tabular-nums focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+                      onClick={(e) => {
+                        try {
+                          e.currentTarget.showPicker?.();
+                        } catch {
+                          // Ignore unsupported showPicker
+                        }
+                      }}
+                      className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer"
                     />
-                    <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-300" />
                   </div>
                 </div>
               </div>

@@ -1,5 +1,5 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.2.1';
+export const APP_VERSION = '1.2.2';
 export const APP_UPDATE_TYPE = 'Bug Fix';
 
 export interface ChangelogRelease {
@@ -10,6 +10,18 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.2.2',
+    type: 'Bug Fix',
+    date: '01 Des 2026',
+    items: [
+      'Penyelarasan versi esbuild (^0.27.0) dengan vite@8.4.0 pada package.json serta penambahan --legacy-peer-deps pada workflow GitHub Actions agar bebas konflik ERESOLVE.',
+      'Mode Admin kini berstatus unlocked permanen di localStorage setelah PIN 6 digit (170057) benar (ala Developer Mode Android), menghapus ikon gembok di header dan menonaktifkan trigger tap 5x judul secara permanen.',
+      'Pembaruan UI: tombol floating + menjadi biru solid kontras tinggi, penghapusan tombol loncat bulan (>>), dan penghapusan titik biru pada Month Picker (cukup outline biru).',
+      'Penghapusan seluruh tampilan jam di UI (kartu transaksi, pencarian, detail, dan form Tambah Transaksi termasuk field Jam & teks Waktu tercatat) sambil tetap menyimpan timestamp penuh di balik layar.',
+      'Standarisasi seluruh format tanggal singkat ke DD/MM/YYYY serta penggunaan format tanggal panjang (Hari, DD Bulan YYYY) pada field tanggal di modal Tambah Transaksi.',
+    ],
+  },
   {
     version: '1.2.1',
     type: 'Bug Fix',

@@ -1,22 +1,18 @@
 import React from 'react';
 import type { DateFilterState, FilteredSummary, MonthlySummary } from '../types/kas';
-import { formatMonthYearID, formatRupiah } from '../utils/formatters';
 import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ChevronsLeftIcon,
-  ChevronsRightIcon,
-} from './icons/AppIcons';
+  formatMonthYearID,
+  formatRupiah,
+  formatShortDateID,
+} from '../utils/formatters';
+import { ChevronLeftIcon, ChevronRightIcon } from './icons/AppIcons';
 
 interface MonthSummaryCardProps {
   year: number;
   monthIndex: number;
-  currentYear: number;
-  currentMonth: number;
   onPrevMonth: () => void;
   onNextMonth: () => void;
   onOpenMonthPicker: () => void;
-  onJumpToCurrentMonth: () => void;
   summary: MonthlySummary;
   hasActiveFilter: boolean;
   dateFilter: DateFilterState;
@@ -27,12 +23,9 @@ interface MonthSummaryCardProps {
 export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
   year,
   monthIndex,
-  currentYear,
-  currentMonth,
   onPrevMonth,
   onNextMonth,
   onOpenMonthPicker,
-  onJumpToCurrentMonth,
   summary,
   hasActiveFilter,
   dateFilter,
@@ -41,62 +34,36 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
 }) => {
   const monthLabel = formatMonthYearID(year, monthIndex);
 
-  const selectedOrdinal = year * 12 + monthIndex;
-  const currentOrdinal = currentYear * 12 + currentMonth;
-  const isPastMonth = selectedOrdinal < currentOrdinal;
-  const isFutureMonth = selectedOrdinal > currentOrdinal;
-
   return (
     <section aria-label="Navigasi bulan dan ringkasan saldo" className="space-y-3">
-      {/* Month Switcher + Truly Floating Icon-Only Round Pill */}
-      <div className="relative">
-        <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#1e2329] bg-[#111316] px-2 py-1.5">
-          <button
-            type="button"
-            onClick={onPrevMonth}
-            aria-label="Bulan sebelumnya"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
-          >
-            <ChevronLeftIcon className="w-5 h-5" />
-          </button>
+      {/* Month Switcher */}
+      <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#1e2329] bg-[#111316] px-2 py-1.5">
+        <button
+          type="button"
+          onClick={onPrevMonth}
+          aria-label="Bulan sebelumnya"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
+        >
+          <ChevronLeftIcon className="w-5 h-5" />
+        </button>
 
-          <button
-            type="button"
-            onClick={onOpenMonthPicker}
-            aria-label="Pilih bulan dan tahun"
-            className="flex-1 flex items-center justify-center px-3 h-11 rounded-xl text-center text-base sm:text-lg font-semibold tracking-tight text-[#f4f6f8] hover:bg-white/5 transition-colors whitespace-nowrap"
-          >
-            <span>{monthLabel}</span>
-          </button>
+        <button
+          type="button"
+          onClick={onOpenMonthPicker}
+          aria-label="Pilih bulan dan tahun"
+          className="flex-1 flex items-center justify-center px-3 h-11 rounded-xl text-center text-base sm:text-lg font-semibold tracking-tight text-[#f4f6f8] hover:bg-white/5 transition-colors whitespace-nowrap"
+        >
+          <span>{monthLabel}</span>
+        </button>
 
-          <button
-            type="button"
-            onClick={onNextMonth}
-            aria-label="Bulan berikutnya"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
-          >
-            <ChevronRightIcon className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Truly Floating Contextual Fast-Forward / Fast-Backward Round Pill (Icon Only) */}
-        {(isPastMonth || isFutureMonth) && (
-          <button
-            type="button"
-            onClick={onJumpToCurrentMonth}
-            aria-label="Kembali ke bulan berjalan"
-            title="Ke bulan berjalan"
-            className={`animate-fade-in absolute top-full mt-1.5 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-sky-400/45 bg-[#111316]/95 backdrop-blur-md text-sky-300 shadow-lg shadow-black/60 hover:bg-sky-400/15 active:scale-95 transition-all ${
-              isFutureMonth ? 'left-3' : 'right-3'
-            }`}
-          >
-            {isFutureMonth ? (
-              <ChevronsLeftIcon className="w-4 h-4" />
-            ) : (
-              <ChevronsRightIcon className="w-4 h-4" />
-            )}
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onNextMonth}
+          aria-label="Bulan berikutnya"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
+        >
+          <ChevronRightIcon className="w-5 h-5" />
+        </button>
       </div>
 
       {/* Main Balance Summary Card (Label Saldo Akhir ringkas tanpa bulan/tahun) */}
@@ -141,10 +108,10 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
             <span className="font-medium text-sky-300">
               Hasil Filter ({filteredSummary.count} transaksi)
               {dateFilter.mode === 'single' && dateFilter.singleDate
-                ? ` · ${dateFilter.singleDate}`
+                ? ` · ${formatShortDateID(dateFilter.singleDate)}`
                 : dateFilter.mode === 'range' &&
                     (dateFilter.startDate || dateFilter.endDate)
-                  ? ` · ${dateFilter.startDate || '...'} s/d ${dateFilter.endDate || '...'}`
+                  ? ` · ${dateFilter.startDate ? formatShortDateID(dateFilter.startDate) : '...'} s/d ${dateFilter.endDate ? formatShortDateID(dateFilter.endDate) : '...'}`
                   : ''}
             </span>
             <button

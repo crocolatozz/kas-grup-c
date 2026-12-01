@@ -54,6 +54,16 @@ const DEFAULT_DATE_FILTER: DateFilterState = {
   endDate: '',
 };
 
+const ADMIN_UNLOCK_STORAGE_KEY = 'kas_grup_c_admin_unlocked_v1';
+
+function readPersistedAdminState(): boolean {
+  try {
+    return localStorage.getItem(ADMIN_UNLOCK_STORAGE_KEY) === ADMIN_HASH;
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
   const { toasts, showToast, dismissToast } = useToast();
   const { updateState, dismissOptionalUpdate, applyUpdate } =
@@ -81,10 +91,11 @@ export default function App() {
   // Changelog accordion modal
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
 
-  // Admin state
-  const [hasUnlockedAdminSession, setHasUnlockedAdminSession] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [verifiedAdminHash, setVerifiedAdminHash] = useState<string>('');
+  // Admin state (permanent localStorage unlock ala Developer Mode Android)
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => readPersistedAdminState());
+  const [verifiedAdminHash, setVerifiedAdminHash] = useState<string>(() =>
+    readPersistedAdminState() ? ADMIN_HASH : ''
+  );
   const [isPinModalOpen, setIsPinModalOpen] = useState(false);
 
   // Transaction modal state
@@ -172,12 +183,6 @@ export default function App() {
     } else {
       setSelectedMonth((m) => m + 1);
     }
-  };
-
-  const handleJumpToCurrentMonth = () => {
-    const now = getCurrentWIBMonthYear();
-    setSelectedYear(now.year);
-    setSelectedMonth(now.monthIndex);
   };
 
   // Cumulative carry-over & monthly summary
@@ -276,40 +281,32 @@ export default function App() {
     setDateFilter(DEFAULT_DATE_FILTER);
   }, []);
 
-  // Admin PIN verification (5x header tap only runs before first unlock)
+  // Admin PIN verification (5x header tap only runs before permanent unlock)
   const handleSecretAdminTrigger = () => {
-    if (hasUnlockedAdminSession) return;
+    if (isAdmin) return;
     setIsPinModalOpen(true);
   };
 
   const handleVerifyPin = async (pin: string): Promise<boolean> => {
     const digest = await sha256Hex(pin);
     if (digest === ADMIN_HASH) {
-      setHasUnlockedAdminSession(true);
+      try {
+        localStorage.setItem(ADMIN_UNLOCK_STORAGE_KEY, digest);
+      } catch {
+        // Ignore storage quota / privacy mode errors
+      }
       setIsAdmin(true);
       setVerifiedAdminHash(digest);
       setIsPinModalOpen(false);
       showToast(
         'success',
-        'Mode Admin aktif',
-        'Anda kini dapat menambah, mengubah, dan menghapus transaksi.'
+        'Mode Admin aktif permanen',
+        'Perangkat ini kini dapat menambah, mengubah, dan menghapus transaksi.'
       );
       return true;
     }
     showToast('error', 'PIN Admin salah', 'Silakan periksa kembali kode akses Anda.');
     return false;
-  };
-
-  const handleToggleAdminLock = () => {
-    if (!hasUnlockedAdminSession) return;
-    if (isAdmin) {
-      setIsAdmin(false);
-      showToast('info', 'Mode Admin dikunci', 'Ketuk ikon gembok di header untuk membuka kembali.');
-    } else {
-      setIsAdmin(true);
-      setVerifiedAdminHash((prev) => prev || ADMIN_HASH);
-      showToast('success', 'Mode Admin dibuka');
-    }
   };
 
   // Transaction CRUD handlers
@@ -417,10 +414,8 @@ export default function App() {
           setIsFilterOpen(false);
           setIsSearchOpen((v) => !v);
         }}
-        hasUnlockedAdminSession={hasUnlockedAdminSession}
         isAdmin={isAdmin}
         onSecretAdminTrigger={handleSecretAdminTrigger}
-        onToggleAdminLock={handleToggleAdminLock}
       />
 
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-24">
@@ -433,12 +428,9 @@ export default function App() {
                 <MonthSummaryCard
                   year={selectedYear}
                   monthIndex={selectedMonth}
-                  currentYear={currentWIB.year}
-                  currentMonth={currentWIB.monthIndex}
                   onPrevMonth={handlePrevMonth}
                   onNextMonth={handleNextMonth}
                   onOpenMonthPicker={() => setIsMonthPickerOpen(true)}
-                  onJumpToCurrentMonth={handleJumpToCurrentMonth}
                   summary={monthlySummary}
                   hasActiveFilter={hasActiveFilter}
                   dateFilter={dateFilter}
@@ -485,14 +477,14 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Floating Admin Add Button in Mobile Thumb Zone */}
+      {/* Floating Admin Add Button in Mobile Thumb Zone (Solid Blue Fill) */}
       {isAdmin && !isSearchOpen && !isFilterOpen && (
         <button
           type="button"
           onClick={handleOpenCreateModal}
           aria-label="Tambah transaksi baru"
           style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
-          className="fixed right-4 sm:right-6 z-30 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-400/55 bg-[#111316]/95 backdrop-blur-md text-sky-300 shadow-2xl shadow-black/70 hover:bg-sky-400/15 active:scale-95 transition-all"
+          className="fixed right-4 sm:right-6 z-30 inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-300/75 bg-sky-500 text-[#090a0b] shadow-2xl shadow-sky-500/30 hover:bg-sky-400 active:scale-95 transition-all"
         >
           <PlusIcon className="w-6 h-6" />
         </button>

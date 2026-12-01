@@ -109,21 +109,15 @@ export const MonthPickerModal: React.FC<MonthPickerModalProps> = ({
                     onSelect(pickerYear, idx);
                     onClose();
                   }}
-                  className={`relative h-11 rounded-xl border text-xs sm:text-sm font-medium transition-colors ${
+                  className={`h-11 rounded-xl border text-xs sm:text-sm font-medium transition-colors ${
                     isSelected
-                      ? 'border-sky-400/60 bg-sky-400/15 text-sky-300 font-semibold'
+                      ? 'border-sky-400/75 bg-sky-400/15 text-sky-300 font-semibold'
                       : isTodayMonth
-                        ? 'border-sky-400/30 bg-[#090a0b] text-[#f4f6f8] hover:border-sky-400/50'
+                        ? 'border-sky-400/45 bg-[#090a0b] text-sky-200 hover:border-sky-400/65'
                         : 'border-[#1e2329] bg-[#090a0b] text-[#d1d5db] hover:border-[#2a313a] hover:text-[#f4f6f8]'
                   }`}
                 >
                   <span>{label.slice(0, 3)}</span>
-                  {isTodayMonth && !isSelected && (
-                    <span
-                      className="absolute bottom-1.5 left-1/2 -translate-x-1/2 h-1 w-1 rounded-full bg-sky-400"
-                      aria-hidden="true"
-                    />
-                  )}
                 </button>
               );
             })}

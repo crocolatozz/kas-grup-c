@@ -27,7 +27,7 @@ Dokumen ini menjadi pedoman wajib bagi setiap pembaruan kode pada repositori **K
   - Hijau untuk **Pemasukan**, merah untuk **Pengeluaran**.
 - **Tipografi & Angka**:
   - Seluruh nominal Rupiah dan jam/tanggal numerik wajib menggunakan `font-variant-numeric: tabular-nums`.
-  - Format tanggal tampilan detail Indonesia **tanpa `WIB`**: `01 Desember 2026 12:00`, dan header grup harian: `Selasa, 01 Des 2026`. Zona waktu dikunci `+07:00` saat parsing dan penyimpanan.
+  - Format tanggal singkat tampilan UI diseragamkan ke `DD/MM/YYYY` (header grup harian: `Selasa, 01/12/2026`) tanpa menampilkan jam di UI, sedangkan modal Tambah/Detail memakai format tanggal panjang (`Selasa, 01 Desember 2026`). Zona waktu dikunci `+07:00` saat parsing dan penyimpanan timestamp lengkap di balik layar.
 - **Nol Emoji & Nol Dialog Bawaan Browser**:
   - Dilarang menggunakan emoji di kode maupun UI; gunakan inline SVG kontekstual.
   - Dilarang menggunakan `alert()`, `confirm()`, atau `prompt()` bawaan browser; gunakan In-App Toast 4-varian (`success`, `info`, `warning`, `error`) atau Custom Modal.
@@ -43,7 +43,7 @@ Dokumen ini menjadi pedoman wajib bagi setiap pembaruan kode pada repositori **K
 - **Isolasi Koleksi**: Aplikasi terhubung ke project `urea1b-project-database` menggunakan dua koleksi khusus: `kas_grup_c_transactions` dan `kas_grup_c_categories`. Dilarang menyentuh atau mengubah koleksi maupun aturan `diloc_master_parameter`.
 - **Akses Publik vs Admin**:
   - Publik bersifat *read-only*.
-  - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header lalu validasi PIN `170057` terhadap SHA-256 `adminHash` (`77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da`); setelah unlock pertama, tombol gembok SVG persisten di samping judul memungkinkan toggle kunci/buka langsung.
+  - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header lalu validasi PIN `170057` terhadap SHA-256 `adminHash` (`77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da`); setelah berhasil, status *unlocked* disimpan permanen di `localStorage` perangkat dan trigger tap 5x judul dinonaktifkan.
 - **Soft-Delete & Admin Hash**:
   - Seluruh operasi tulis (create, update, soft-delete, create category, dan auto-seed) wajib menyertakan `adminHash` yang valid.
   - Penghapusan transaksi wajib menggunakan *soft-delete* (`isDeleted: true`) dan seluruh daftar serta perhitungan saldo (termasuk carry-over `Saldo Lalu`) wajib menyaring dokumen `isDeleted === true`.

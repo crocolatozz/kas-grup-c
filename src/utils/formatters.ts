@@ -68,10 +68,12 @@ export function getWIBComponents(timestampMs: number) {
   const dayOfWeek = shifted.getUTCDay();
   const hours = shifted.getUTCHours();
   const minutes = shifted.getUTCMinutes();
+  const seconds = shifted.getUTCSeconds();
 
   const pad = (n: number) => n.toString().padStart(2, '0');
   const dateStr = `${year}-${pad(monthIndex + 1)}-${pad(day)}`;
   const timeStr = `${pad(hours)}:${pad(minutes)}`;
+  const timeWithSecondsStr = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
 
   return {
     year,
@@ -80,8 +82,10 @@ export function getWIBComponents(timestampMs: number) {
     dayOfWeek,
     hours,
     minutes,
+    seconds,
     dateStr,
     timeStr,
+    timeWithSecondsStr,
   };
 }
 
@@ -90,9 +94,13 @@ export function getCurrentWIBMonthYear(): { year: number; monthIndex: number } {
   return { year, monthIndex };
 }
 
-export function getCurrentWIBDateTimeStrings(): { dateStr: string; timeStr: string } {
-  const { dateStr, timeStr } = getWIBComponents(Date.now());
-  return { dateStr, timeStr };
+export function getCurrentWIBDateTimeStrings(): {
+  dateStr: string;
+  timeStr: string;
+  timeWithSecondsStr: string;
+} {
+  const { dateStr, timeStr, timeWithSecondsStr } = getWIBComponents(Date.now());
+  return { dateStr, timeStr, timeWithSecondsStr };
 }
 
 /**
@@ -144,24 +152,35 @@ export function formatMonthYearID(year: number, monthIndex: number): string {
 }
 
 /**
- * Formats YYYY-MM-DD as "Selasa, 01 Des 2026"
+ * Formats YYYY-MM-DD as "DD/MM/YYYY" (e.g. "01/12/2026")
  */
-export function formatDayHeaderID(dateStr: string): string {
-  const { timestampMs } = buildWIBTimestamp(dateStr, '12:00');
-  const { year, monthIndex, day, dayOfWeek } = getWIBComponents(timestampMs);
-  const hari = HARI_ID[dayOfWeek] ?? '';
-  const bulan = BULAN_SINGKAT_ID[monthIndex] ?? '';
-  const dd = day.toString().padStart(2, '0');
-  return `${hari}, ${dd} ${bulan} ${year}`;
+export function formatShortDateID(dateStr: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return '';
+  const [yyyy, mm, dd] = dateStr.split('-');
+  return `${dd}/${mm}/${yyyy}`;
 }
 
 /**
- * Formats dateStr + timeStr as "01 Desember 2026 12:00" (without WIB)
+ * Formats YYYY-MM-DD as "Selasa, 01/12/2026"
  */
-export function formatFullDateTimeID(dateStr: string, timeStr: string): string {
-  const { timestampMs } = buildWIBTimestamp(dateStr, timeStr);
-  const { year, monthIndex, day, timeStr: cleanTime } = getWIBComponents(timestampMs);
+export function formatDayHeaderID(dateStr: string): string {
+  const { timestampMs } = buildWIBTimestamp(dateStr, '12:00');
+  const { dayOfWeek } = getWIBComponents(timestampMs);
+  const hari = HARI_ID[dayOfWeek] ?? '';
+  const shortDate = formatShortDateID(dateStr);
+  return hari ? `${hari}, ${shortDate}` : shortDate;
+}
+
+/**
+ * Formats YYYY-MM-DD as "Selasa, 01 Desember 2026"
+ */
+export function formatLongDateWithDayID(dateStr: string): string {
+  const { timestampMs } = buildWIBTimestamp(dateStr, '12:00');
+  const { year, monthIndex, day, dayOfWeek } = getWIBComponents(timestampMs);
+  const hari = HARI_ID[dayOfWeek] ?? '';
   const dd = day.toString().padStart(2, '0');
   const bulan = BULAN_PENUH_ID[monthIndex] ?? '';
-  return `${dd} ${bulan} ${year} ${cleanTime}`;
+  return hari ? `${hari}, ${dd} ${bulan} ${year}` : `${dd} ${bulan} ${year}`;
 }
+
+export { BULAN_SINGKAT_ID };

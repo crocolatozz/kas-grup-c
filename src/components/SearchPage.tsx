@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import type { CategoryItem, TransactionItem } from '../types/kas';
 import {
-  formatDayHeaderID,
   formatRupiah,
+  formatShortDateID,
   getWIBComponents,
 } from '../utils/formatters';
 import {
@@ -164,7 +164,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                 Ditemukan {results.length} transaksi di seluruh riwayat
               </div>
               {results.map((tx) => {
-                const { dateStr, timeStr } = getWIBComponents(tx.timestampMs);
+                const { dateStr } = getWIBComponents(tx.timestampMs);
                 const catMeta = categoryMap.get(tx.category.toLowerCase());
                 const appearance = catMeta
                   ? { icon: catMeta.icon, color: catMeta.color }
@@ -197,9 +197,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                       )}
 
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#6b7280]">
-                        <span>{formatDayHeaderID(dateStr)}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">{timeStr}</span>
+                        <span className="tabular-nums">{formatShortDateID(dateStr)}</span>
                         <span aria-hidden="true">·</span>
                         <AccountIcon account={tx.account} className="w-3 h-3 shrink-0" />
                         <span>{tx.account}</span>

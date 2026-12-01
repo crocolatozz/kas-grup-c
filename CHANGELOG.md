@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Bug Fix** (`1.x.x`).
 
+## [1.2.2] — 2026-12-01 (`Bug Fix`)
+
+### Diperbaiki & Diperbarui
+- **Resolusi `ERESOLVE` & Workflow GitHub Actions**: Menyelaraskan `esbuild` ke `^0.27.0` agar cocok dengan `vite@8.4.0` dan menambahkan `--legacy-peer-deps` pada `npm install` di `.github/workflows/deploy.yml`.
+- **Unlock Admin Permanen ala Developer Mode Android**: Menyimpan status admin *unlocked* di `localStorage` perangkat setelah PIN `170057` terverifikasi, menghapus ikon gembok di header, serta menonaktifkan trigger tap 5x judul secara permanen setelah terbuka.
+- **Floating `+` Biru Solid & Pembersihan Navigasi**: Mengubah FAB `+` menjadi biru solid kontras tinggi, menghapus tombol loncat bulan (`>>`), dan menghapus titik biru pada Month Picker (cukup outline biru).
+- **Penghapusan Jam UI & Standarisasi Tanggal**: Menghapus seluruh tampilan jam di UI (kartu transaksi, pencarian, detail, serta field Jam & teks *Waktu tercatat* di modal transaksi) dengan tetap menyimpan timestamp penuh di balik layar, menyeragamkan format tanggal singkat ke `DD/MM/YYYY`, dan memakai format tanggal panjang pada field tanggal di modal Tambah Transaksi.
+
 ## [1.2.1] — 2026-12-01 (`Bug Fix`)
 
 ### Diperbaiki & Diperbarui

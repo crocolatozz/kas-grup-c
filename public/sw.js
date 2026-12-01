@@ -1,6 +1,6 @@
-/* Kas Grup C Service Worker - v1.2.1 */
+/* Kas Grup C Service Worker - v1.2.2 */
 const CACHE_PREFIX = 'kas-grup-c-';
-const APP_VERSION = '1.2.1';
+const APP_VERSION = '1.2.2';
 const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}`;
 
 const CORE_ASSETS = [

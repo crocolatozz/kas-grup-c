@@ -1,16 +1,16 @@
 {
-  "version": "1.2.1",
-  "latestVersion": "1.2.1",
+  "version": "1.2.2",
+  "latestVersion": "1.2.2",
   "minRequiredVersion": "1.0.0",
   "updateMode": "optional",
   "updateType": "Bug Fix",
-  "releasedAt": "2026-12-01T21:00:00+07:00",
-  "notes": "Perbaikan bug v1.2.1: workflow GitHub Actions tanpa lockfile wajib, PIN Admin 6 digit dengan tombol gembok lock/unlock langsung di header, penataan ulang form transaksi beserta pratinjau warna kategori real-time, serta penyempurnaan keseimbangan visual dan scrollbar tersembunyi.",
+  "releasedAt": "2026-12-01T22:00:00+07:00",
+  "notes": "Perbaikan bug v1.2.2: resolusi konflik esbuild vs vite 8.4.0, unlock Admin permanen ala Developer Mode tanpa gembok header, tombol floating + biru solid, pembersihan tombol loncat bulan & titik biru Month Picker, serta penghapusan jam UI dan standarisasi format tanggal DD/MM/YYYY.",
   "changes": [
-    "Perbaikan workflow GitHub Pages agar build sukses menggunakan npm install tanpa mewajibkan package-lock.json.",
-    "Pembaruan PIN Admin menjadi 6 digit pada custom keypad serta tombol gembok SVG persisten di samping judul header untuk lock/unlock langsung tanpa tap 5x ulang.",
-    "Penghapusan strip Mode Admin Aktif di bawah header dan penyisahan tombol + mengambang di pojok kanan bawah.",
-    "Pemindahan Tanggal & Jam ke atas Nominal pada form transaksi, penghapusan field Keterangan, serta pratinjau warna ikon kategori baru secara real-time.",
-    "Perataan vertikal ikon Toast, penyelarasan ikon chevron input tanggal, posisi pil bulan berjalan, dan penyembunyian scrollbar untuk rasa native app."
+    "Resolusi konflik peer dependency esbuild (^0.27.0) dengan vite@8.4.0 dan pengaman npm install --legacy-peer-deps di CI GitHub Actions.",
+    "Unlock Mode Admin disimpan permanen di localStorage setelah PIN benar, menghapus ikon gembok di header dan menonaktifkan tap 5x judul.",
+    "Tombol floating + diubah ke warna biru solid kontras tinggi, tombol chevron ganda loncat bulan dihapus, dan titik biru pada Month Picker dihapus.",
+    "Seluruh tampilan jam dihilangkan dari UI sambil tetap menjaga timestamp penuh di balik layar untuk akurasi urutan.",
+    "Format tanggal singkat diseragamkan ke DD/MM/YYYY dan field tanggal di modal Tambah Transaksi memakai format tanggal panjang."
   ]
 }

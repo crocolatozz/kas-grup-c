@@ -24,10 +24,7 @@ interface DayGroup {
   headerLabel: string;
   dayIncome: number;
   dayExpense: number;
-  items: Array<{
-    tx: TransactionItem;
-    timeStr: string;
-  }>;
+  items: TransactionItem[];
 }
 
 export const TransactionList: React.FC<TransactionListProps> = ({
@@ -52,7 +49,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
     const map = new Map<string, DayGroup>();
 
     for (const tx of transactions) {
-      const { dateStr, timeStr } = getWIBComponents(tx.timestampMs);
+      const { dateStr } = getWIBComponents(tx.timestampMs);
       let group = map.get(dateStr);
       if (!group) {
         group = {
@@ -71,14 +68,14 @@ export const TransactionList: React.FC<TransactionListProps> = ({
         group.dayExpense += tx.amount;
       }
 
-      group.items.push({ tx, timeStr });
+      group.items.push(tx);
     }
 
     const groups = Array.from(map.values()).sort((a, b) =>
       b.dateStr.localeCompare(a.dateStr)
     );
     for (const g of groups) {
-      g.items.sort((a, b) => b.tx.timestampMs - a.tx.timestampMs);
+      g.items.sort((a, b) => b.timestampMs - a.timestampMs);
     }
     return groups;
   }, [transactions]);
@@ -186,7 +183,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
 
           {/* Daily Items */}
           <div className="divide-y divide-[#1e2329]">
-            {group.items.map(({ tx, timeStr }) => {
+            {group.items.map((tx) => {
               const catMeta = categoryMap.get(tx.category.toLowerCase());
               const appearance = catMeta
                 ? { icon: catMeta.icon, color: catMeta.color }
@@ -221,8 +218,6 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                     <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#6b7280]">
                       <AccountIcon account={tx.account} className="w-3 h-3 shrink-0" />
                       <span>{tx.account}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">{timeStr}</span>
                     </div>
                   </div>
 
