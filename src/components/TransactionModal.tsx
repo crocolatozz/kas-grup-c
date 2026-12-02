@@ -362,7 +362,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-4 pt-3 pb-3.5">
+        <div className="flex-1 overflow-y-auto px-4 pt-3.5 pb-4">
           {isDetail && transaction ? (
             <div className="space-y-4">
               {/* Hero Nominal Detail */}
@@ -482,7 +482,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               )}
             </div>
           ) : (
-            <form id="tx-form" onSubmit={handleSubmit} className="space-y-2.5">
+            <form id="tx-form" autoComplete="off" onSubmit={handleSubmit} className="space-y-3.5">
               {/* Tipe Transaksi: 2 tombol tanpa label luar, ikon SVG langsung di depan tulisan */}
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -582,8 +582,15 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   </span>
                   <input
                     id="tx-amount"
+                    name="tx-nominal-input"
                     type="text"
                     inputMode="numeric"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    aria-autocomplete="none"
+                    data-form-type="other"
                     placeholder="0"
                     value={amountInput}
                     onChange={(e) => {
@@ -629,12 +636,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               </div>
 
               {/* Kategori 2-kolom Grid + Edit Cepat & Hapus Kategori Kustom */}
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#d1d5db]">
                   <TagIcon className="w-4 h-4 text-sky-300 shrink-0" />
                   <span>Kategori</span>
                 </div>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-2 gap-2">
                   {categories.map((cat) => {
                     const active = category.toLowerCase() === cat.name.toLowerCase();
                     const palette =

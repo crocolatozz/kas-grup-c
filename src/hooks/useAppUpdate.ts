@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { APP_VERSION, compareSemver } from '../config/version';
 import type { ToastVariant, UpdateMode, VersionManifest } from '../types/kas';
 
 const POST_UPDATE_STORAGE_KEY = 'kas_grup_c_updated_to';
+const LAST_SEEN_VERSION_KEY = 'kas_grup_c_last_seen_version_v1';
 
 export interface UpdatePromptState {
   isOpen: boolean;
@@ -16,7 +17,12 @@ export interface UpdatePromptState {
 }
 
 export function useAppUpdate(
-  showToast: (variant: ToastVariant, title: string, description?: string) => void
+  showToast: (
+    variant: ToastVariant,
+    title: string,
+    description?: string,
+    durationMs?: number
+  ) => void
 ) {
   const [updateState, setUpdateState] = useState<UpdatePromptState>({
     isOpen: false,
@@ -27,60 +33,104 @@ export function useAppUpdate(
     isApplying: false,
   });
 
-  // Post-update toast confirmation after reload
+  const hasNotifiedVersionToastRef = useRef(false);
+
+  // Cold-start & post-update toast confirmation (hanya muncul sekali per kenaikan versi)
   useEffect(() => {
+    if (hasNotifiedVersionToastRef.current) return;
+
     try {
-      const updatedVersion = localStorage.getItem(POST_UPDATE_STORAGE_KEY);
-      if (updatedVersion) {
+      const explicitTarget = localStorage.getItem(POST_UPDATE_STORAGE_KEY);
+      const lastSeen = localStorage.getItem(LAST_SEEN_VERSION_KEY);
+      const versionChanged = Boolean(lastSeen && lastSeen !== APP_VERSION);
+
+      if (explicitTarget || versionChanged) {
+        hasNotifiedVersionToastRef.current = true;
         localStorage.removeItem(POST_UPDATE_STORAGE_KEY);
+        localStorage.setItem(LAST_SEEN_VERSION_KEY, APP_VERSION);
         showToast(
           'success',
-          `Berhasil diperbarui ke v${APP_VERSION}`,
-          'Semua aset aplikasi terbaru telah dimuat.'
+          `Diperbarui ke v${APP_VERSION}`,
+          'Versi terbaru Kas Grup C telah aktif.',
+          3600
         );
+      } else if (lastSeen === null) {
+        localStorage.setItem(LAST_SEEN_VERSION_KEY, APP_VERSION);
       }
     } catch {
-      // Ignore storage read errors
+      // Ignore storage read/write errors
     }
   }, [showToast]);
 
-  const checkForUpdates = useCallback(async (manualCheck = false) => {
-    try {
-      const res = await fetch(`./version.json?t=${Date.now()}`, {
-        cache: 'no-store',
-      });
-      if (!res.ok) return;
+  // Listen once when a new Service Worker controller activates on this client
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
 
-      const manifest = (await res.json()) as Partial<VersionManifest>;
-      const latestVersion = manifest.latestVersion || manifest.version || APP_VERSION;
-      const minRequiredVersion = manifest.minRequiredVersion || APP_VERSION;
+    const handleControllerChange = () => {
+      if (hasNotifiedVersionToastRef.current) return;
+      try {
+        const lastSeen = localStorage.getItem(LAST_SEEN_VERSION_KEY);
+        if (lastSeen && lastSeen !== APP_VERSION) {
+          hasNotifiedVersionToastRef.current = true;
+          localStorage.setItem(LAST_SEEN_VERSION_KEY, APP_VERSION);
+          showToast(
+            'success',
+            `Diperbarui ke v${APP_VERSION}`,
+            'Service Worker versi baru aktif.',
+            3600
+          );
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    };
 
-      const belowMinimum = compareSemver(APP_VERSION, minRequiredVersion) < 0;
-      const hasNewer = compareSemver(APP_VERSION, latestVersion) < 0;
+    navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
+    return () => {
+      navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+    };
+  }, [showToast]);
 
-      if (belowMinimum || hasNewer) {
-        const effectiveMode: UpdateMode =
-          belowMinimum || manifest.updateMode === 'forced' ? 'forced' : 'optional';
-
-        setUpdateState({
-          isOpen: true,
-          mode: effectiveMode,
-          currentVersion: APP_VERSION,
-          latestVersion,
-          minRequiredVersion,
-          notes: manifest.notes,
-          changes: Array.isArray(manifest.changes) ? manifest.changes : undefined,
-          isApplying: false,
+  const checkForUpdates = useCallback(
+    async (manualCheck = false) => {
+      try {
+        const res = await fetch(`./version.json?t=${Date.now()}`, {
+          cache: 'no-store',
         });
-      } else if (manualCheck) {
-        showToast('info', `Aplikasi sudah versi terbaru (v${APP_VERSION})`);
+        if (!res.ok) return;
+
+        const manifest = (await res.json()) as Partial<VersionManifest>;
+        const latestVersion = manifest.latestVersion || manifest.version || APP_VERSION;
+        const minRequiredVersion = manifest.minRequiredVersion || APP_VERSION;
+
+        const belowMinimum = compareSemver(APP_VERSION, minRequiredVersion) < 0;
+        const hasNewer = compareSemver(APP_VERSION, latestVersion) < 0;
+
+        if (belowMinimum || hasNewer) {
+          const effectiveMode: UpdateMode =
+            belowMinimum || manifest.updateMode === 'forced' ? 'forced' : 'optional';
+
+          setUpdateState({
+            isOpen: true,
+            mode: effectiveMode,
+            currentVersion: APP_VERSION,
+            latestVersion,
+            minRequiredVersion,
+            notes: manifest.notes,
+            changes: Array.isArray(manifest.changes) ? manifest.changes : undefined,
+            isApplying: false,
+          });
+        } else if (manualCheck) {
+          showToast('info', `Aplikasi sudah versi terbaru (v${APP_VERSION})`);
+        }
+      } catch {
+        if (manualCheck) {
+          showToast('warning', 'Gagal memeriksa pembaruan', 'Periksa koneksi internet Anda.');
+        }
       }
-    } catch {
-      if (manualCheck) {
-        showToast('warning', 'Gagal memeriksa pembaruan', 'Periksa koneksi internet Anda.');
-      }
-    }
-  }, [showToast]);
+    },
+    [showToast]
+  );
 
   useEffect(() => {
     // Only check metadata version.json without downloading assets in background
@@ -97,7 +147,10 @@ export function useAppUpdate(
   const applyUpdate = useCallback(async () => {
     setUpdateState((prev) => ({ ...prev, isApplying: true }));
     try {
-      localStorage.setItem(POST_UPDATE_STORAGE_KEY, updateState.latestVersion || APP_VERSION);
+      localStorage.setItem(
+        POST_UPDATE_STORAGE_KEY,
+        updateState.latestVersion || APP_VERSION
+      );
     } catch {
       // Ignore storage write errors
     }

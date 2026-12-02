@@ -36,10 +36,17 @@ export const COLLECTIONS = {
 } as const;
 
 /**
- * SHA-256 hash untuk PIN Admin rahasia (`170057`).
+ * SHA-256 hash untuk verifikasi PIN Admin rahasia (`170057`).
+ */
+export const ADMIN_PIN_HASH =
+  '77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da';
+
+/**
+ * Nilai `adminHash` wajib pada seluruh operasi tulis, update, soft-delete,
+ * dan writeBatch migrasi di koleksi `kas_grup_c_transactions` & `kas_grup_c_categories`.
  */
 export const ADMIN_HASH =
-  '77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da';
+  'd4fdc4eb5d38f2f92a899bc433a9686716ed8ce3b6fe224eafed9c693c81cbd6';
 
 export function isFirebaseConfigured(): boolean {
   return Boolean(

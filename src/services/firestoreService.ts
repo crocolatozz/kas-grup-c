@@ -4,15 +4,20 @@ import {
   documentId,
   getAggregateFromServer,
   getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
   setDoc,
+  startAfter,
   sum,
   updateDoc,
   where,
   writeBatch,
+  type DocumentData,
+  type DocumentReference,
   type QueryConstraint,
+  type QueryDocumentSnapshot,
   type Unsubscribe,
 } from 'firebase/firestore';
 import {
@@ -39,6 +44,22 @@ import { buildWIBTimestamp } from '../utils/formatters';
 
 const LOCAL_TX_CACHE_KEY = 'kas_grup_c_tx_cache_v1';
 const LOCAL_CAT_CACHE_KEY = 'kas_grup_c_cat_cache_v1';
+
+export type FirestoreCursor = QueryDocumentSnapshot<DocumentData> | number | null;
+
+export interface WindowSnapshotMeta {
+  hasPendingWrites: boolean;
+}
+
+export interface HistoricalPageResult {
+  items: TransactionItem[];
+  nextCursor: FirestoreCursor;
+  hasMore: boolean;
+}
+
+function resolveWriteAdminHash(provided?: string): string {
+  return provided === ADMIN_HASH ? provided : ADMIN_HASH;
+}
 
 function readLocalCache<T>(key: string): T[] | null {
   try {
@@ -137,7 +158,11 @@ function mergeSeedIntoLocalCache(forceOverwriteNonDeleted: boolean): number {
   for (const tx of seedTransactions) {
     const prev = existingMap.get(tx.id);
     if (prev?.isDeleted === true) continue;
-    if (!prev || forceOverwriteNonDeleted || (!prev.manuallyEdited && prev.seedVersion !== SEED_VERSION)) {
+    if (
+      !prev ||
+      forceOverwriteNonDeleted ||
+      (!prev.manuallyEdited && prev.seedVersion !== SEED_VERSION)
+    ) {
       existingMap.set(tx.id, tx);
       changed += 1;
     }
@@ -193,6 +218,16 @@ function mergeRangeIntoLocalCache(
     merged.set(item.id, item);
   }
 
+  writeLocalCache(LOCAL_TX_CACHE_KEY, Array.from(merged.values()));
+}
+
+function upsertItemsIntoLocalCache(items: TransactionItem[]): void {
+  if (items.length === 0) return;
+  const existing = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
+  const merged = new Map(existing.map((item) => [item.id, item]));
+  for (const item of items) {
+    merged.set(item.id, item);
+  }
   writeLocalCache(LOCAL_TX_CACHE_KEY, Array.from(merged.values()));
 }
 
@@ -328,6 +363,7 @@ export async function ensureSeededData(): Promise<SeedExecutionResult> {
 export async function resyncSeedToFirestore(
   adminHash: string
 ): Promise<SeedExecutionResult> {
+  const writeHash = resolveWriteAdminHash(adminHash);
   const integrity = verifySeedIntegrity();
   if (!integrity.ok) {
     return {
@@ -366,7 +402,7 @@ export async function resyncSeedToFirestore(
   });
   const existingCatIds = new Set<string>(catSnap.docs.map((d) => d.id));
 
-  const seedTransactions = buildSeedTransactions(adminHash);
+  const seedTransactions = buildSeedTransactions(writeHash);
   let skippedDeletedCount = 0;
 
   const txToUpsert = seedTransactions.filter((item) => {
@@ -388,7 +424,7 @@ export async function resyncSeedToFirestore(
       {
         ...cat,
         createdAt: nowISO,
-        adminHash,
+        adminHash: writeHash,
       },
       { merge: true }
     );
@@ -400,7 +436,7 @@ export async function resyncSeedToFirestore(
       {
         ...tx,
         manuallyEdited: false,
-        adminHash,
+        adminHash: writeHash,
       },
       { merge: true }
     );
@@ -418,13 +454,12 @@ export async function resyncSeedToFirestore(
 }
 
 /**
- * Windowed real-time subscription: hanya mendengarkan transaksi dari `windowStartMs` ke depan
- * agar hemat kuota baca Firestore saat koleksi bertumbuh. Otomatis fallback ke single-field range query
- * bila index komposit `(isDeleted, timestampMs)` belum dideploy di Firestore.
+ * Windowed real-time subscription: mendengarkan transaksi dari `windowStartMs` ke depan
+ * beserta `snapshot.metadata.hasPendingWrites` untuk indikator sinkronisasi non-intrusif.
  */
 export function subscribeTransactionsWindow(
   windowStartMs: number,
-  onData: (items: TransactionItem[]) => void,
+  onData: (items: TransactionItem[], meta: WindowSnapshotMeta) => void,
   onError: (err: Error) => void
 ): Unsubscribe {
   if (!isFirebaseConfigured()) {
@@ -434,7 +469,8 @@ export function subscribeTransactionsWindow(
     onData(
       cached
         .filter((t) => t.isDeleted !== true && t.timestampMs >= windowStartMs)
-        .sort((a, b) => b.timestampMs - a.timestampMs)
+        .sort((a, b) => b.timestampMs - a.timestampMs),
+      { hasPendingWrites: false }
     );
     return () => undefined;
   }
@@ -459,6 +495,7 @@ export function subscribeTransactionsWindow(
 
     activeUnsub = onSnapshot(
       windowedQuery,
+      { includeMetadataChanges: true },
       (snapshot) => {
         if (disposed) return;
         const active = snapshot.docs
@@ -467,7 +504,7 @@ export function subscribeTransactionsWindow(
           .sort((a, b) => b.timestampMs - a.timestampMs);
 
         mergeWindowIntoLocalCache(windowStartMs, active);
-        onData(active);
+        onData(active, { hasPendingWrites: snapshot.metadata.hasPendingWrites });
       },
       (error) => {
         if (disposed) return;
@@ -482,7 +519,8 @@ export function subscribeTransactionsWindow(
           onData(
             cached
               .filter((t) => t.isDeleted !== true && t.timestampMs >= windowStartMs)
-              .sort((a, b) => b.timestampMs - a.timestampMs)
+              .sort((a, b) => b.timestampMs - a.timestampMs),
+            { hasPendingWrites: false }
           );
         }
         onError(error);
@@ -567,8 +605,76 @@ export async function fetchTransactionsInRange(
 }
 
 /**
- * Memuat seluruh transaksi aktif sebelum `beforeMs` secara on-demand (untuk Pencarian lintas riwayat
- * atau filter rentang terbuka).
+ * Memuat histori transaksi di luar window 3 bulan secara bertahap berbasis kursor (`limit` + `startAfter`).
+ */
+export async function fetchHistoricalTransactionsPage(
+  beforeMs: number,
+  pageSize = 60,
+  cursor: FirestoreCursor = null
+): Promise<HistoricalPageResult> {
+  if (!isFirebaseConfigured()) {
+    const cached =
+      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
+    const sorted = cached
+      .filter((t) => t.isDeleted !== true && t.timestampMs < beforeMs)
+      .sort((a, b) => b.timestampMs - a.timestampMs);
+
+    const offset = typeof cursor === 'number' ? cursor : 0;
+    const slice = sorted.slice(offset, offset + pageSize);
+    const nextOffset = offset + slice.length;
+    return {
+      items: slice,
+      nextCursor: nextOffset < sorted.length ? nextOffset : null,
+      hasMore: nextOffset < sorted.length,
+    };
+  }
+
+  const db = getFirestoreDb();
+  const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
+  const snapshotCursor =
+    cursor && typeof cursor !== 'number' ? cursor : null;
+
+  const runPagedQuery = async (useCompositeQuery: boolean) => {
+    const constraints: QueryConstraint[] = [];
+    if (useCompositeQuery) {
+      constraints.push(where('isDeleted', '==', false));
+    }
+    constraints.push(where('timestampMs', '<', beforeMs));
+    constraints.push(orderBy('timestampMs', 'desc'));
+    if (snapshotCursor) {
+      constraints.push(startAfter(snapshotCursor));
+    }
+    constraints.push(limit(pageSize));
+    return getDocs(query(txCol, ...constraints));
+  };
+
+  let snapshot;
+  try {
+    snapshot = await runPagedQuery(true);
+  } catch (err) {
+    if (!isMissingIndexError(err)) throw err;
+    snapshot = await runPagedQuery(false);
+  }
+
+  const active = snapshot.docs
+    .map((d) => normalizeTransaction(d.id, d.data() as Record<string, unknown>))
+    .filter((t) => t.isDeleted !== true)
+    .sort((a, b) => b.timestampMs - a.timestampMs);
+
+  upsertItemsIntoLocalCache(active);
+
+  const lastDoc = snapshot.docs[snapshot.docs.length - 1] ?? null;
+  const hasMore = snapshot.docs.length === pageSize && lastDoc !== null;
+
+  return {
+    items: active,
+    nextCursor: hasMore ? lastDoc : null,
+    hasMore,
+  };
+}
+
+/**
+ * Memuat seluruh transaksi aktif sebelum `beforeMs` secara on-demand (mis. filter rentang terbuka).
  */
 export async function fetchTransactionsBefore(
   beforeMs: number
@@ -619,8 +725,7 @@ export interface CarryOverResult {
 
 /**
  * Menghitung kumulatif Saldo Lalu (`timestampMs < targetMs`) langsung di server Firestore
- * memakai `getAggregateFromServer` (hanya 2 agregasi ringan). Jika index komposit belum dideploy,
- * fallback otomatis ke query range tunggal dan mengembalikan item agar tidak dibaca ulang.
+ * memakai `getAggregateFromServer`. Fallback aman ke query range tunggal bila index komposit belum dideploy.
  */
 export async function fetchCarryOverBefore(targetMs: number): Promise<CarryOverResult> {
   if (!isFirebaseConfigured()) {
@@ -745,6 +850,7 @@ export async function createTransaction(
   input: TransactionInput,
   adminHash: string
 ): Promise<TransactionItem> {
+  const writeHash = resolveWriteAdminHash(adminHash);
   const { dateISO, timestampMs } = buildWIBTimestamp(input.dateStr, input.timeStr);
   const nowISO = new Date().toISOString();
   const id = input.clientId || generateTransactionId();
@@ -763,7 +869,7 @@ export async function createTransaction(
     deletedAt: null,
     createdAt: nowISO,
     updatedAt: nowISO,
-    adminHash,
+    adminHash: writeHash,
   };
 
   if (!isFirebaseConfigured()) {
@@ -782,6 +888,7 @@ export async function updateTransaction(
   input: TransactionInput,
   adminHash: string
 ): Promise<void> {
+  const writeHash = resolveWriteAdminHash(adminHash);
   const { dateISO, timestampMs } = buildWIBTimestamp(input.dateStr, input.timeStr);
   const nowISO = new Date().toISOString();
 
@@ -796,7 +903,7 @@ export async function updateTransaction(
     timestampMs,
     updatedAt: nowISO,
     manuallyEdited: true,
-    adminHash,
+    adminHash: writeHash,
   };
 
   if (!isFirebaseConfigured()) {
@@ -811,12 +918,13 @@ export async function updateTransaction(
 }
 
 export async function softDeleteTransaction(id: string, adminHash: string): Promise<void> {
+  const writeHash = resolveWriteAdminHash(adminHash);
   const nowISO = new Date().toISOString();
   const patch = {
     isDeleted: true,
     deletedAt: nowISO,
     updatedAt: nowISO,
-    adminHash,
+    adminHash: writeHash,
   };
 
   if (!isFirebaseConfigured()) {
@@ -835,6 +943,7 @@ export async function createCategory(
   adminHash: string,
   order: number
 ): Promise<CategoryItem> {
+  const writeHash = resolveWriteAdminHash(adminHash);
   const slug = input.name
     .trim()
     .toLowerCase()
@@ -852,7 +961,7 @@ export async function createCategory(
     isDeleted: false,
     order,
     createdAt: nowISO,
-    adminHash,
+    adminHash: writeHash,
   };
 
   if (!isFirebaseConfigured()) {
@@ -871,14 +980,15 @@ export async function createCategory(
 }
 
 /**
- * Edit cepat kategori kustom (bukan kategori bawaan default).
- * Apabila nama kategori berubah, seluruh transaksi terkait ikut diperbarui dalam batch.
+ * Edit cepat kategori kustom (bukan kategori bawaan default) dengan rollback aman
+ * apabila sinkronisasi batch ke dokumen transaksi gagal.
  */
 export async function updateCategory(
   existing: CategoryItem,
   input: { name: string; icon: CategoryIconKey; color: CategoryColorKey },
   adminHash: string
 ): Promise<CategoryItem> {
+  const writeHash = resolveWriteAdminHash(adminHash);
   const isProtectedDefault =
     existing.isDefault ||
     DEFAULT_CATEGORIES.some(
@@ -896,7 +1006,7 @@ export async function updateCategory(
     name: nextName,
     icon: input.icon,
     color: input.color,
-    adminHash,
+    adminHash: writeHash,
   };
   const nameChanged = existing.name !== nextName;
 
@@ -915,7 +1025,7 @@ export async function updateCategory(
         LOCAL_TX_CACHE_KEY,
         cachedTx.map((tx) =>
           tx.category === existing.name
-            ? { ...tx, category: nextName, updatedAt: nowISO, adminHash }
+            ? { ...tx, category: nextName, updatedAt: nowISO, adminHash: writeHash }
             : tx
         )
       );
@@ -924,32 +1034,66 @@ export async function updateCategory(
   }
 
   const db = getFirestoreDb();
-  await updateDoc(doc(db, COLLECTIONS.CATEGORIES, existing.id), {
+  const catRef = doc(db, COLLECTIONS.CATEGORIES, existing.id);
+  await updateDoc(catRef, {
     name: nextName,
     icon: input.icon,
     color: input.color,
-    adminHash,
+    adminHash: writeHash,
   });
 
   if (nameChanged) {
-    const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
-    const matchingQuery = query(txCol, where('category', '==', existing.name));
-    const snap = await getDocs(matchingQuery);
-    if (!snap.empty) {
-      const nowISO = new Date().toISOString();
-      const CHUNK_SIZE = 450;
-      for (let i = 0; i < snap.docs.length; i += CHUNK_SIZE) {
-        const batch = writeBatch(db);
-        const slice = snap.docs.slice(i, i + CHUNK_SIZE);
-        for (const d of slice) {
-          batch.update(d.ref, {
-            category: nextName,
-            updatedAt: nowISO,
-            adminHash,
-          });
+    const committedRefs: DocumentReference[] = [];
+    try {
+      const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
+      const matchingQuery = query(txCol, where('category', '==', existing.name));
+      const snap = await getDocs(matchingQuery);
+      if (!snap.empty) {
+        const nowISO = new Date().toISOString();
+        const CHUNK_SIZE = 450;
+        for (let i = 0; i < snap.docs.length; i += CHUNK_SIZE) {
+          const batch = writeBatch(db);
+          const slice = snap.docs.slice(i, i + CHUNK_SIZE);
+          for (const d of slice) {
+            batch.update(d.ref, {
+              category: nextName,
+              updatedAt: nowISO,
+              adminHash: writeHash,
+            });
+          }
+          await batch.commit();
+          for (const d of slice) {
+            committedRefs.push(d.ref);
+          }
         }
-        await batch.commit();
       }
+    } catch (err) {
+      // Best-effort rollback kategori & batch yang sempat terkirim
+      try {
+        await updateDoc(catRef, {
+          name: existing.name,
+          icon: existing.icon,
+          color: existing.color,
+          adminHash: writeHash,
+        });
+        if (committedRefs.length > 0) {
+          const rollbackISO = new Date().toISOString();
+          for (let i = 0; i < committedRefs.length; i += 450) {
+            const rb = writeBatch(db);
+            for (const ref of committedRefs.slice(i, i + 450)) {
+              rb.update(ref, {
+                category: existing.name,
+                updatedAt: rollbackISO,
+                adminHash: writeHash,
+              });
+            }
+            await rb.commit();
+          }
+        }
+      } catch {
+        // Ignore rollback failure and rethrow original error
+      }
+      throw err;
     }
   }
 
@@ -958,12 +1102,14 @@ export async function updateCategory(
 
 /**
  * Hapus (soft-delete sesuai aturan Firestore) kategori kustom milik Admin dan
- * migrasikan otomatis seluruh transaksi yang memakainya ke kategori `Lainnya`.
+ * migrasikan otomatis seluruh transaksi yang memakainya ke kategori `Lainnya`
+ * dengan `adminHash` wajib dan rollback aman jika ada tahap yang gagal.
  */
 export async function deleteCategoryAndMigrate(
   existing: CategoryItem,
   adminHash: string
 ): Promise<{ migratedCount: number }> {
+  const writeHash = resolveWriteAdminHash(adminHash);
   const isProtectedDefault =
     existing.isDefault ||
     DEFAULT_CATEGORIES.some(
@@ -984,7 +1130,7 @@ export async function deleteCategoryAndMigrate(
     writeLocalCache(
       LOCAL_CAT_CACHE_KEY,
       cachedCats.map((c) =>
-        c.id === existing.id ? { ...c, isDeleted: true, adminHash } : c
+        c.id === existing.id ? { ...c, isDeleted: true, adminHash: writeHash } : c
       )
     );
 
@@ -993,7 +1139,7 @@ export async function deleteCategoryAndMigrate(
     const nextTx = cachedTx.map((tx) => {
       if (tx.category === existing.name) {
         migratedCount += 1;
-        return { ...tx, category: 'Lainnya', updatedAt: nowISO, adminHash };
+        return { ...tx, category: 'Lainnya', updatedAt: nowISO, adminHash: writeHash };
       }
       return tx;
     });
@@ -1007,31 +1153,59 @@ export async function deleteCategoryAndMigrate(
   const snap = await getDocs(matchingQuery);
 
   let migratedCount = 0;
-  if (!snap.empty) {
-    const CHUNK_SIZE = 450;
-    for (let i = 0; i < snap.docs.length; i += CHUNK_SIZE) {
-      const batch = writeBatch(db);
-      const slice = snap.docs.slice(i, i + CHUNK_SIZE);
-      for (const d of slice) {
-        const data = d.data() as Record<string, unknown>;
-        if (data.isDeleted !== true) {
-          migratedCount += 1;
-        }
-        batch.update(d.ref, {
-          category: 'Lainnya',
-          updatedAt: nowISO,
-          adminHash,
-        });
-      }
-      await batch.commit();
-    }
-  }
+  const committedRefs: DocumentReference[] = [];
 
-  await updateDoc(doc(db, COLLECTIONS.CATEGORIES, existing.id), {
-    isDeleted: true,
-    deletedAt: nowISO,
-    adminHash,
-  });
+  try {
+    if (!snap.empty) {
+      const CHUNK_SIZE = 450;
+      for (let i = 0; i < snap.docs.length; i += CHUNK_SIZE) {
+        const batch = writeBatch(db);
+        const slice = snap.docs.slice(i, i + CHUNK_SIZE);
+        for (const d of slice) {
+          const data = d.data() as Record<string, unknown>;
+          if (data.isDeleted !== true) {
+            migratedCount += 1;
+          }
+          batch.update(d.ref, {
+            category: 'Lainnya',
+            updatedAt: nowISO,
+            adminHash: writeHash,
+          });
+        }
+        await batch.commit();
+        for (const d of slice) {
+          committedRefs.push(d.ref);
+        }
+      }
+    }
+
+    await updateDoc(doc(db, COLLECTIONS.CATEGORIES, existing.id), {
+      isDeleted: true,
+      deletedAt: nowISO,
+      adminHash: writeHash,
+    });
+  } catch (err) {
+    // Best-effort rollback jika migrasi batch / soft-delete kategori gagal di tengah
+    if (committedRefs.length > 0) {
+      try {
+        const rollbackISO = new Date().toISOString();
+        for (let i = 0; i < committedRefs.length; i += 450) {
+          const rb = writeBatch(db);
+          for (const ref of committedRefs.slice(i, i + 450)) {
+            rb.update(ref, {
+              category: existing.name,
+              updatedAt: rollbackISO,
+              adminHash: writeHash,
+            });
+          }
+          await rb.commit();
+        }
+      } catch {
+        // Ignore rollback failure and surface original error
+      }
+    }
+    throw err;
+  }
 
   // Sinkronkan juga cache lokal agar tetap konsisten saat offline
   const cachedCats = readLocalCache<CategoryItem>(LOCAL_CAT_CACHE_KEY);
@@ -1039,7 +1213,7 @@ export async function deleteCategoryAndMigrate(
     writeLocalCache(
       LOCAL_CAT_CACHE_KEY,
       cachedCats.map((c) =>
-        c.id === existing.id ? { ...c, isDeleted: true, adminHash } : c
+        c.id === existing.id ? { ...c, isDeleted: true, adminHash: writeHash } : c
       )
     );
   }
@@ -1049,7 +1223,7 @@ export async function deleteCategoryAndMigrate(
       LOCAL_TX_CACHE_KEY,
       cachedTx.map((tx) =>
         tx.category === existing.name
-          ? { ...tx, category: 'Lainnya', updatedAt: nowISO, adminHash }
+          ? { ...tx, category: 'Lainnya', updatedAt: nowISO, adminHash: writeHash }
           : tx
       )
     );

@@ -15,7 +15,7 @@ import {
 } from './components/TransactionModal';
 import { TransactionList } from './components/TransactionList';
 import { UpdateModal } from './components/UpdateModal';
-import { ADMIN_HASH } from './config/firebase';
+import { ADMIN_HASH, ADMIN_PIN_HASH } from './config/firebase';
 import { APP_VERSION } from './config/version';
 import { DEFAULT_CATEGORIES } from './data/seedData';
 import { useAppUpdate } from './hooks/useAppUpdate';
@@ -26,6 +26,7 @@ import {
   deleteCategoryAndMigrate,
   ensureSeededData,
   fetchCarryOverBefore,
+  fetchHistoricalTransactionsPage,
   fetchTransactionsBefore,
   fetchTransactionsInRange,
   generateTransactionId,
@@ -34,6 +35,7 @@ import {
   subscribeTransactionsWindow,
   updateCategory,
   updateTransaction,
+  type FirestoreCursor,
 } from './services/firestoreService';
 import type {
   AccountSource,
@@ -86,7 +88,7 @@ function isSnapshotSynced(snap: TransactionItem, opt: TransactionItem): boolean 
 function readPersistedAdminState(): boolean {
   try {
     const stored = localStorage.getItem(ADMIN_UNLOCK_STORAGE_KEY);
-    if (stored === ADMIN_HASH) return true;
+    if (stored === ADMIN_PIN_HASH || stored === ADMIN_HASH) return true;
     if (stored !== null) {
       localStorage.removeItem(ADMIN_UNLOCK_STORAGE_KEY);
     }
@@ -142,9 +144,24 @@ export default function App() {
   >({});
   const [categories, setCategories] = useState<CategoryItem[]>(DEFAULT_CATEGORIES);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasWindowSnapshot, setHasWindowSnapshot] = useState(false);
+  const [hasWindowCarryOver, setHasWindowCarryOver] = useState(false);
+  const [hasPendingWrites, setHasPendingWrites] = useState(false);
+  const [settledOlderMonthKeys, setSettledOlderMonthKeys] = useState<
+    Record<string, boolean>
+  >({});
   const [isArchiveLoading, setIsArchiveLoading] = useState(false);
 
-  // Smooth auto-scroll target set strictly on user add/edit action
+  // Cursor pagination state for SearchPage (limit + startAfter before windowStartMs)
+  const historyCursorRef = useRef<FirestoreCursor>(null);
+  const historyEpochRef = useRef(0);
+  const historyInFlightRef = useRef(false);
+  const [hasMoreHistory, setHasMoreHistory] = useState(true);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+
+  // Scroll preservation across modal/subpage transitions & post-save smooth scroll target
+  const savedMainScrollYRef = useRef<number | null>(null);
+  const wasOverlayOpenRef = useRef(false);
   const pendingScrollTxIdRef = useRef<string | null>(null);
   const [ensureVisibleTxId, setEnsureVisibleTxId] = useState<string | null>(null);
 
@@ -185,13 +202,14 @@ export default function App() {
         }
         setArchiveTxById((prev) => ({ ...mapped, ...prev }));
         setFullHistoryLoaded(true);
+        setHasMoreHistory(false);
       }
     } catch {
       // Tetap gunakan carry-over terakhir atau hitung dari data lokal bila offline
     }
   }, [windowStartMs]);
 
-  // Helper: muat seluruh histori sebelum windowStartMs sekali saja (saat Pencarian dibuka atau filter rentang terbuka)
+  // Helper: muat seluruh histori sebelum windowStartMs sekali saja (hanya untuk filter rentang terbuka)
   const ensureFullHistoryLoaded = useCallback(async () => {
     if (fullHistoryLoaded) return;
     if (fullHistoryLoadingRef.current) {
@@ -213,6 +231,7 @@ export default function App() {
           return next;
         });
         setFullHistoryLoaded(true);
+        setHasMoreHistory(false);
       } catch {
         // Ignore; partial cache tetap aman dipakai
       } finally {
@@ -224,6 +243,56 @@ export default function App() {
     fullHistoryLoadingRef.current = task;
     await task;
   }, [fullHistoryLoaded, windowStartMs]);
+
+  // Cursor pagination loader untuk SearchPage (`limit` + `startAfter`)
+  const handleLoadMoreHistory = useCallback(async () => {
+    if (fullHistoryLoaded || !hasMoreHistory || historyInFlightRef.current) return;
+
+    const epochAtStart = historyEpochRef.current;
+    historyInFlightRef.current = true;
+    setIsArchiveLoading(true);
+    setHistoryError(null);
+
+    try {
+      const page = await fetchHistoricalTransactionsPage(
+        windowStartMs,
+        60,
+        historyCursorRef.current
+      );
+      if (page.items.length > 0) {
+        setArchiveTxById((prev) => {
+          const next = { ...prev };
+          for (const tx of page.items) {
+            if (tx.isDeleted !== true) {
+              next[tx.id] = tx;
+            }
+          }
+          return next;
+        });
+      }
+      historyCursorRef.current = page.nextCursor;
+      setHasMoreHistory(page.hasMore);
+      if (!page.hasMore) {
+        setFullHistoryLoaded(true);
+      }
+    } catch (err) {
+      if (historyEpochRef.current === epochAtStart) {
+        setHistoryError(
+          err instanceof Error
+            ? 'Gagal memuat batch riwayat lama. Periksa koneksi lalu coba lagi.'
+            : 'Gagal memuat arsip transaksi.'
+        );
+      }
+    } finally {
+      historyInFlightRef.current = false;
+      setIsArchiveLoading(false);
+    }
+  }, [fullHistoryLoaded, hasMoreHistory, windowStartMs]);
+
+  const handleResetHistoryPagination = useCallback(() => {
+    historyEpochRef.current += 1;
+    setHistoryError(null);
+  }, []);
 
   // Auto-seed + Windowed Firestore real-time listener + initial carry-over
   useEffect(() => {
@@ -261,17 +330,24 @@ export default function App() {
             }
             setArchiveTxById((prev) => ({ ...mapped, ...prev }));
             setFullHistoryLoaded(true);
+            setHasMoreHistory(false);
           }
         } catch {
           // Carry-over fallback ditangani dari data cache lokal jika tersedia
+        } finally {
+          if (active) {
+            setHasWindowCarryOver(true);
+          }
         }
       })();
 
       unsubTx = subscribeTransactionsWindow(
         windowStartMs,
-        (items) => {
+        (items, meta) => {
           if (!active) return;
           setWindowTransactions(items);
+          setHasPendingWrites(meta.hasPendingWrites);
+          setHasWindowSnapshot(true);
           setOptimisticTxMap((prev) => {
             const entries = Object.entries(prev);
             if (entries.length === 0) return prev;
@@ -304,6 +380,8 @@ export default function App() {
         },
         () => {
           if (!active) return;
+          setHasPendingWrites(false);
+          setHasWindowSnapshot(true);
           setIsLoading(false);
           showToast(
             'error',
@@ -394,6 +472,9 @@ export default function App() {
         // Tetap aman menggunakan data cache yang tersedia
       } finally {
         if (!cancelled) {
+          setSettledOlderMonthKeys((prev) =>
+            prev[key] ? prev : { ...prev, [key]: true }
+          );
           setIsArchiveLoading(false);
         }
       }
@@ -405,12 +486,17 @@ export default function App() {
     };
   }, [selectedYear, selectedMonth, windowStartMs, fullHistoryLoaded, carryOverByStartMs]);
 
-  // On-demand loader saat Pencarian dibuka
+  // Saat Pencarian dibuka pertama kali, muat hanya 1 batch kursor (60 dokumen) terlebih dahulu
   useEffect(() => {
-    if (isSearchOpen && !fullHistoryLoaded) {
-      void ensureFullHistoryLoaded();
+    if (
+      isSearchOpen &&
+      !fullHistoryLoaded &&
+      hasMoreHistory &&
+      historyCursorRef.current === null
+    ) {
+      void handleLoadMoreHistory();
     }
-  }, [isSearchOpen, fullHistoryLoaded, ensureFullHistoryLoaded]);
+  }, [isSearchOpen, fullHistoryLoaded, hasMoreHistory, handleLoadMoreHistory]);
 
   // On-demand loader saat Filter Tanggal mencakup periode sebelum window realtime
   useEffect(() => {
@@ -642,21 +728,109 @@ export default function App() {
     hasDateFilter,
   ]);
 
-  // Smooth scroll ONLY after explicit user add/edit action finishes & modal closes
+  const selectedMonthRange = useMemo(
+    () => getMonthRangeWIB(selectedYear, selectedMonth),
+    [selectedYear, selectedMonth]
+  );
+
+  const isSummaryReady = useMemo(() => {
+    if (fullHistoryLoaded) return true;
+    if (selectedMonthRange.startMs >= windowStartMs) {
+      return hasWindowSnapshot && hasWindowCarryOver;
+    }
+    const key = monthKey(selectedYear, selectedMonth);
+    const hasDocsAndCarry =
+      loadedMonthsRef.current.has(key) &&
+      carryOverByStartMs[selectedMonthRange.startMs] !== undefined;
+    return hasDocsAndCarry || settledOlderMonthKeys[key] === true;
+  }, [
+    fullHistoryLoaded,
+    selectedMonthRange.startMs,
+    windowStartMs,
+    hasWindowSnapshot,
+    hasWindowCarryOver,
+    selectedYear,
+    selectedMonth,
+    carryOverByStartMs,
+    settledOlderMonthKeys,
+  ]);
+
+  // Preserve & restore main dashboard scrollY when opening/closing modal or full-page views
+  const captureMainScroll = useCallback(() => {
+    if (!txModalOpen && !isSearchOpen && !isFilterOpen) {
+      savedMainScrollYRef.current = window.scrollY;
+    }
+  }, [txModalOpen, isSearchOpen, isFilterOpen]);
+
+  useEffect(() => {
+    const anyOverlayOpen = txModalOpen || isSearchOpen || isFilterOpen;
+    if (anyOverlayOpen) {
+      wasOverlayOpenRef.current = true;
+      return;
+    }
+    if (!wasOverlayOpenRef.current) return;
+    wasOverlayOpenRef.current = false;
+
+    if (pendingScrollTxIdRef.current) {
+      savedMainScrollYRef.current = null;
+      return;
+    }
+
+    const restoreY = savedMainScrollYRef.current;
+    if (restoreY === null) return;
+    savedMainScrollYRef.current = null;
+
+    let frame1 = 0;
+    let frame2 = 0;
+    frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => {
+        window.scrollTo({ top: restoreY, behavior: 'auto' });
+      });
+    });
+
+    return () => {
+      cancelAnimationFrame(frame1);
+      cancelAnimationFrame(frame2);
+    };
+  }, [txModalOpen, isSearchOpen, isFilterOpen]);
+
+  // Smooth scroll ONLY after explicit user add/edit action finishes & visibleLimit mounts target element
   useEffect(() => {
     const targetId = pendingScrollTxIdRef.current;
     if (!targetId || txModalOpen || isSearchOpen || isFilterOpen) return;
 
     const exists = filteredTransactions.some((tx) => tx.id === targetId);
-    pendingScrollTxIdRef.current = null;
-    if (!exists) return;
+    if (!exists) {
+      pendingScrollTxIdRef.current = null;
+      return;
+    }
 
-    const frame = requestAnimationFrame(() => {
+    let cancelled = false;
+    let attempts = 0;
+    let frameId = 0;
+
+    const tryScroll = () => {
+      if (cancelled) return;
       const el = document.querySelector<HTMLElement>(`[data-tx-id="${targetId}"]`);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    });
+      if (el) {
+        pendingScrollTxIdRef.current = null;
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+      attempts += 1;
+      if (attempts < 8) {
+        frameId = requestAnimationFrame(tryScroll);
+      } else {
+        pendingScrollTxIdRef.current = null;
+      }
+    };
 
-    return () => cancelAnimationFrame(frame);
+    frameId = requestAnimationFrame(tryScroll);
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frameId);
+    };
   }, [filteredTransactions, txModalOpen, isSearchOpen, isFilterOpen]);
 
   const filteredSummary = useMemo<FilteredSummary>(() => {
@@ -688,14 +862,14 @@ export default function App() {
 
   const handleVerifyPin = async (pin: string): Promise<boolean> => {
     const digest = await sha256Hex(pin);
-    if (digest === ADMIN_HASH) {
+    if (digest === ADMIN_PIN_HASH || digest === ADMIN_HASH) {
       try {
-        localStorage.setItem(ADMIN_UNLOCK_STORAGE_KEY, digest);
+        localStorage.setItem(ADMIN_UNLOCK_STORAGE_KEY, ADMIN_PIN_HASH);
       } catch {
         // Ignore storage quota / privacy mode errors
       }
       setIsAdmin(true);
-      setVerifiedAdminHash(digest);
+      setVerifiedAdminHash(ADMIN_HASH);
       setIsPinModalOpen(false);
       showToast(
         'success',
@@ -711,12 +885,14 @@ export default function App() {
   // Transaction CRUD handlers
   const handleOpenCreateModal = () => {
     if (!isAdmin) return;
+    captureMainScroll();
     setActiveTransaction(null);
     setTxModalMode('create');
     setTxModalOpen(true);
   };
 
   const handleSelectTransaction = (tx: TransactionItem) => {
+    captureMainScroll();
     setActiveTransaction(tx);
     setTxModalMode('detail');
     setTxModalOpen(true);
@@ -1046,12 +1222,14 @@ export default function App() {
         isFilterOpen={isFilterOpen}
         hasActiveFilter={hasActiveFilter}
         onToggleFilter={() => {
+          captureMainScroll();
           setIsSearchOpen(false);
           setIsFilterOpen((v) => !v);
         }}
         isSearchOpen={isSearchOpen}
         hasActiveSearch={searchQuery.trim().length > 0}
         onToggleSearch={() => {
+          captureMainScroll();
           setIsFilterOpen(false);
           setIsSearchOpen((v) => !v);
         }}
@@ -1059,42 +1237,68 @@ export default function App() {
         onSecretAdminTrigger={handleSecretAdminTrigger}
       />
 
-      <main className="flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-24">
-        {/* Saat halaman pencarian atau filter aktif, sembunyikan kartu saldo & switcher bulan */}
-        {!isSearchOpen && !isFilterOpen && (
-          <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] lg:items-start gap-4 lg:gap-6">
-            <div className="lg:sticky lg:top-20">
-              <MonthSummaryCard
-                year={selectedYear}
-                monthIndex={selectedMonth}
-                onPrevMonth={handlePrevMonth}
-                onNextMonth={handleNextMonth}
-                onOpenMonthPicker={() => setIsMonthPickerOpen(true)}
-                summary={monthlySummary}
-                hasActiveFilter={hasActiveFilter}
-                typeFilter={typeFilter}
-                categoryFilter={categoryFilter}
-                dateFilter={dateFilter}
-                filteredSummary={filteredSummary}
-                onResetFilters={handleResetFilters}
-              />
-            </div>
-
-            <div className="min-w-0">
-              <TransactionList
-                transactions={filteredTransactions}
-                categories={categories}
-                isLoading={isLoading || isArchiveLoading}
-                isAdmin={isAdmin}
-                hasActiveFilter={hasActiveFilter}
-                ensureVisibleTxId={ensureVisibleTxId}
-                onSelectTransaction={handleSelectTransaction}
-                onQuickAdd={handleOpenCreateModal}
-                onResetFilter={handleResetFilters}
-              />
-            </div>
+      <main
+        aria-hidden={isSearchOpen || isFilterOpen}
+        className={`flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-24 ${
+          isSearchOpen || isFilterOpen ? 'hidden' : ''
+        }`}
+      >
+        {hasPendingWrites && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-3 flex items-center justify-center gap-2 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3 py-2 text-[13px] font-medium text-amber-200 animate-fade-in"
+          >
+            <svg
+              className="h-4 w-4 shrink-0 text-amber-300 animate-spin"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            <span>Menyinkronkan perubahan ke server...</span>
           </div>
         )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] lg:items-start gap-4 lg:gap-6">
+          <div className="lg:sticky lg:top-20">
+            <MonthSummaryCard
+              year={selectedYear}
+              monthIndex={selectedMonth}
+              onPrevMonth={handlePrevMonth}
+              onNextMonth={handleNextMonth}
+              onOpenMonthPicker={() => setIsMonthPickerOpen(true)}
+              summary={monthlySummary}
+              isSummaryReady={isSummaryReady}
+              hasActiveFilter={hasActiveFilter}
+              typeFilter={typeFilter}
+              categoryFilter={categoryFilter}
+              dateFilter={dateFilter}
+              filteredSummary={filteredSummary}
+              onResetFilters={handleResetFilters}
+            />
+          </div>
+
+          <div className="min-w-0">
+            <TransactionList
+              transactions={filteredTransactions}
+              categories={categories}
+              isLoading={isLoading || isArchiveLoading}
+              isAdmin={isAdmin}
+              hasActiveFilter={hasActiveFilter}
+              ensureVisibleTxId={ensureVisibleTxId}
+              onSelectTransaction={handleSelectTransaction}
+              onQuickAdd={handleOpenCreateModal}
+              onResetFilter={handleResetFilters}
+            />
+          </div>
+        </div>
       </main>
 
       {/* Low-key Footer (credit + pil abu-abu versi tanpa kata tambahan) */}
@@ -1139,6 +1343,10 @@ export default function App() {
         transactions={mergedTransactions}
         categories={categories}
         isLoadingHistory={isArchiveLoading && !fullHistoryLoaded}
+        hasMoreHistory={!fullHistoryLoaded && hasMoreHistory}
+        historyError={historyError}
+        onLoadMoreHistory={handleLoadMoreHistory}
+        onResetHistoryPagination={handleResetHistoryPagination}
         onSelectTransaction={(tx) => {
           handleSelectTransaction(tx);
         }}

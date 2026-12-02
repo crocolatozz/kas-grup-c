@@ -1,5 +1,5 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.2.5';
+export const APP_VERSION = '1.2.6';
 export const APP_UPDATE_TYPE = 'Bug Fix';
 
 export interface ChangelogRelease {
@@ -10,6 +10,18 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.2.6',
+    type: 'Bug Fix',
+    date: '01 Des 2026',
+    items: [
+      'Efek Odometer (rolling number) 250ms berpresisi tinggi per digit pada Saldo Akhir dengan tinggi baris terkunci (anti-jitter iOS Safari), dukungan prefers-reduced-motion, serta cold-start readiness gate hingga Saldo Lalu dan snapshot aktif siap tanpa kedipan nilai 0.',
+      'Pelebaran jarak antar baris (space-y-3.5) pada modal Tambah/Edit Transaksi agar terasa lega dan nyaman disentuh sambil tetap muat 1 halaman HP tanpa scroll, serta penonaktifan saran autofill/history browser pada input Nominal.',
+      'Toast notifikasi otomatis satu kali pasca-update saat cold start ("Diperbarui ke v1.2.6") beserta pemisahan bersih ADMIN_PIN_HASH (PIN 170057) dan ADMIN_HASH wajib pada seluruh operasi tulis/hapus/migrasi batch Firestore.',
+      'Preservasi posisi scroll daftar transaksi saat membuka/menutup modal atau halaman Pencarian/Filter, indikator non-intrusif hasPendingWrites saat perubahan menunggu konfirmasi server, serta paginasi kursor (limit + startAfter) pada Pencarian Lintas Riwayat.',
+      'Rotasi cache Service Worker ke kas-grup-c-v1.2.6 dan sinkronisasi versi serentak di seluruh manifest rilis.',
+    ],
+  },
   {
     version: '1.2.5',
     type: 'Bug Fix',

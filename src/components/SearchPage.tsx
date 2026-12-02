@@ -20,6 +20,10 @@ interface SearchPageProps {
   transactions: TransactionItem[];
   categories: CategoryItem[];
   isLoadingHistory?: boolean;
+  hasMoreHistory?: boolean;
+  historyError?: string | null;
+  onLoadMoreHistory?: () => Promise<void> | void;
+  onResetHistoryPagination?: () => void;
   onSelectTransaction: (tx: TransactionItem) => void;
   onClose: () => void;
 }
@@ -33,12 +37,18 @@ export const SearchPage: React.FC<SearchPageProps> = ({
   transactions,
   categories,
   isLoadingHistory = false,
+  hasMoreHistory = false,
+  historyError = null,
+  onLoadMoreHistory,
+  onResetHistoryPagination,
   onSelectTransaction,
   onClose,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const [visibleLimit, setVisibleLimit] = useState(SEARCH_PAGE_SIZE);
+  const autoFetchCountRef = useRef(0);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -56,9 +66,15 @@ export const SearchPage: React.FC<SearchPageProps> = ({
 
   const trimmedQuery = query.trim();
 
+  // Reset paginasi tampilan & epoch pencarian setiap kata kunci berubah atau halaman dibuka ulang
   useEffect(() => {
     setVisibleLimit(SEARCH_PAGE_SIZE);
-  }, [trimmedQuery, isOpen]);
+    autoFetchCountRef.current = 0;
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+    onResetHistoryPagination?.();
+  }, [trimmedQuery, isOpen, onResetHistoryPagination]);
 
   const results = useMemo(() => {
     if (!trimmedQuery) return [];
@@ -86,24 +102,62 @@ export const SearchPage: React.FC<SearchPageProps> = ({
     () => results.slice(0, visibleLimit),
     [results, visibleLimit]
   );
-  const hasMore = visibleResults.length < results.length;
+  const hasMoreLocal = visibleResults.length < results.length;
+  const canLoadMore = hasMoreLocal || hasMoreHistory;
+
+  // Jika kata kunci aktif belum menemukan hasil di batch termuat, muat batch kursor berikutnya secara aman
+  useEffect(() => {
+    if (
+      !isOpen ||
+      !trimmedQuery ||
+      results.length > 0 ||
+      !hasMoreHistory ||
+      isLoadingHistory ||
+      Boolean(historyError) ||
+      !onLoadMoreHistory
+    ) {
+      return;
+    }
+    if (autoFetchCountRef.current >= 25) return;
+    autoFetchCountRef.current += 1;
+    void onLoadMoreHistory();
+  }, [
+    isOpen,
+    trimmedQuery,
+    results.length,
+    hasMoreHistory,
+    isLoadingHistory,
+    historyError,
+    onLoadMoreHistory,
+  ]);
 
   useEffect(() => {
-    if (!isOpen || !hasMore) return;
+    if (!isOpen || !canLoadMore) return;
     const target = loadMoreRef.current;
     if (!target || typeof IntersectionObserver === 'undefined') return;
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        if (hasMoreLocal) {
           setVisibleLimit((prev) => prev + SEARCH_PAGE_SIZE);
+        } else if (hasMoreHistory && !isLoadingHistory && !historyError && onLoadMoreHistory) {
+          void onLoadMoreHistory();
         }
       },
       { rootMargin: '200px 0px' }
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [isOpen, hasMore]);
+  }, [
+    isOpen,
+    canLoadMore,
+    hasMoreLocal,
+    hasMoreHistory,
+    isLoadingHistory,
+    historyError,
+    onLoadMoreHistory,
+  ]);
 
   if (!isOpen) return null;
 
@@ -166,6 +220,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
 
       {/* Konten Pencarian Full Page */}
       <div
+        ref={scrollContainerRef}
         className="flex-1 overflow-y-auto"
         style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
       >
@@ -181,31 +236,44 @@ export const SearchPage: React.FC<SearchPageProps> = ({
               </p>
               {isLoadingHistory && (
                 <p className="mt-3 text-xs text-sky-300/80">
-                  Menyiapkan riwayat periode sebelumnya...
+                  Menyiapkan batch riwayat periode sebelumnya...
                 </p>
               )}
             </div>
           ) : results.length === 0 ? (
             <div className="rounded-2xl border border-[#1e2329] bg-[#111316] px-6 py-12 text-center">
               <p className="text-sm font-medium text-[#f4f6f8]">
-                {isLoadingHistory
-                  ? 'Memuat riwayat transaksi...'
+                {isLoadingHistory || (hasMoreHistory && !historyError)
+                  ? 'Menelusuri riwayat transaksi...'
                   : `Tidak ada hasil untuk "${trimmedQuery}"`}
               </p>
               <p className="mt-1.5 text-[13px] text-[#9ca3af]">
-                {isLoadingHistory
-                  ? 'Mohon tunggu sebentar selagi riwayat lama dimuat.'
-                  : 'Coba gunakan kata kunci atau nominal yang berbeda.'}
+                {isLoadingHistory || (hasMoreHistory && !historyError)
+                  ? 'Memuat arsip transaksi periode sebelumnya secara bertahap.'
+                  : historyError
+                    ? historyError
+                    : 'Coba gunakan kata kunci atau nominal yang berbeda.'}
               </p>
+              {historyError && hasMoreHistory && onLoadMoreHistory && (
+                <button
+                  type="button"
+                  onClick={() => void onLoadMoreHistory()}
+                  className="mt-4 inline-flex h-10 items-center justify-center rounded-xl border border-sky-400/45 bg-sky-400/12 px-4 text-[13px] font-medium text-sky-300 hover:bg-sky-400/20 transition-colors"
+                >
+                  Coba muat arsip lagi
+                </button>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
               <div className="rounded-2xl border border-[#1e2329] bg-[#111316] overflow-hidden divide-y divide-[#1e2329]">
                 <div className="px-4 py-2.5 bg-[#15181c] flex items-center justify-between gap-2 text-[13px] sm:text-sm font-medium text-sky-300 tabular-nums">
-                  <span>Ditemukan {results.length} transaksi di seluruh riwayat</span>
-                  {isLoadingHistory && (
-                    <span className="text-xs font-normal text-[#9ca3af]">Memuat arsip...</span>
-                  )}
+                  <span>Ditemukan {results.length} transaksi di riwayat</span>
+                  {isLoadingHistory ? (
+                    <span className="text-xs font-normal text-[#9ca3af]">Memuat batch...</span>
+                  ) : hasMoreHistory ? (
+                    <span className="text-xs font-normal text-[#9ca3af]">Arsip bertahap</span>
+                  ) : null}
                 </div>
                 {visibleResults.map((tx) => {
                   const { dateStr } = getWIBComponents(tx.timestampMs);
@@ -264,14 +332,25 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                 })}
               </div>
 
-              {hasMore && (
+              {canLoadMore && (
                 <div ref={loadMoreRef} className="flex justify-center py-2">
                   <button
                     type="button"
-                    onClick={() => setVisibleLimit((prev) => prev + SEARCH_PAGE_SIZE)}
-                    className="h-10 rounded-xl border border-[#1e2329] bg-[#111316] px-4 text-[13px] font-medium text-[#d1d5db] hover:text-sky-300 hover:border-sky-400/40 tabular-nums transition-colors"
+                    disabled={isLoadingHistory}
+                    onClick={() => {
+                      if (hasMoreLocal) {
+                        setVisibleLimit((prev) => prev + SEARCH_PAGE_SIZE);
+                      } else if (hasMoreHistory && onLoadMoreHistory) {
+                        void onLoadMoreHistory();
+                      }
+                    }}
+                    className="h-10 rounded-xl border border-[#1e2329] bg-[#111316] px-4 text-[13px] font-medium text-[#d1d5db] hover:text-sky-300 hover:border-sky-400/40 disabled:opacity-50 tabular-nums transition-colors"
                   >
-                    Tampilkan lebih banyak ({results.length - visibleResults.length} lagi)
+                    {hasMoreLocal
+                      ? `Tampilkan lebih banyak (${results.length - visibleResults.length} lagi)`
+                      : isLoadingHistory
+                        ? 'Memuat riwayat lebih lama...'
+                        : 'Muat riwayat lebih lama (batch berikutnya)'}
                   </button>
                 </div>
               )}
@@ -282,3 +361,4 @@ export const SearchPage: React.FC<SearchPageProps> = ({
     </div>
   );
 };
+

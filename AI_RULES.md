@@ -44,12 +44,12 @@ Dokumen ini menjadi pedoman wajib bagi setiap pembaruan kode pada repositori **K
 - **Isolasi Koleksi**: Aplikasi terhubung ke project `urea1b-project-database` menggunakan dua koleksi khusus: `kas_grup_c_transactions` dan `kas_grup_c_categories`. Dilarang menyentuh atau mengubah koleksi maupun aturan `diloc_master_parameter`.
 - **Akses Publik vs Admin**:
   - Publik bersifat *read-only*.
-  - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header lalu validasi PIN `170057` terhadap SHA-256 `adminHash` (`77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da`); setelah berhasil, status *unlocked* disimpan permanen di `localStorage` perangkat dan trigger tap 5x judul dinonaktifkan.
+  - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header lalu validasi PIN `170057` terhadap `ADMIN_PIN_HASH` (`77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da`); setelah berhasil, status *unlocked* disimpan permanen di `localStorage` perangkat dan trigger tap 5x judul dinonaktifkan.
 - **Soft-Delete & Admin Hash**:
-  - Seluruh operasi tulis (create, update, soft-delete, create/update/delete category, dan auto-seed) wajib menyertakan `adminHash` yang valid.
+  - Seluruh operasi tulis (create, update, soft-delete, create/update/delete category, batch migrasi ke `Lainnya`, dan auto-seed) wajib menyertakan `ADMIN_HASH` (`d4fdc4eb5d38f2f92a899bc433a9686716ed8ce3b6fe224eafed9c693c81cbd6`) sesuai aturan keamanan Firestore.
   - Penghapusan transaksi maupun kategori kustom wajib menggunakan *soft-delete* (`isDeleted: true`) dan penghapusan kategori kustom harus memigrasikan transaksi terkait ke `Lainnya`; seluruh daftar serta perhitungan saldo (termasuk carry-over `Saldo Lalu`) wajib menyaring dokumen `isDeleted === true`.
-- **Windowed Firestore & Indeks Komposit**:
-  - Listener realtime aktif dibatasi ke rentang bulan terbaru sementara bulan lawas dimuat *on-demand*, selaras dengan definisi di `firestore.indexes.json` (disertai fallback single-field aman).
+- **Windowed Firestore, Status Sinkronisasi & Paginasi Kursor**:
+  - Listener realtime aktif dibatasi ke rentang bulan terbaru (disertai pemantauan `snapshot.metadata.hasPendingWrites`), bulan lawas dimuat *on-demand*, dan Pencarian Lintas Riwayat dimuat bertahap dengan paginasi kursor (`limit` + `startAfter`) selaras dengan `firestore.indexes.json`.
 
 ## 4. Alur Dual-Mode Update & Toast Pasca-Update
 

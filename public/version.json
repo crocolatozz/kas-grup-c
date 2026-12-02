@@ -1,16 +1,16 @@
 {
-  "version": "1.2.5",
-  "latestVersion": "1.2.5",
+  "version": "1.2.6",
+  "latestVersion": "1.2.6",
   "minRequiredVersion": "1.0.0",
   "updateMode": "optional",
   "updateType": "Bug Fix",
-  "releasedAt": "2026-12-01T23:59:00+07:00",
-  "notes": "Perbaikan bug & kalibrasi UX v1.2.5: penyeragaman baris Sumber Dana & Catatan modal 1 halaman tanpa label (ikon kiri + input Catatan 16px), kalibrasi hierarki ukuran font agar bebas sesak tanpa membesarkan Saldo Akhir, hapus kategori kustom Admin dengan migrasi otomatis ke Lainnya, windowed Firestore subscription + muat bulan lawas on-demand, serta rotasi cache SW kas-grup-c-v1.2.5.",
+  "releasedAt": "2026-12-01T23:59:30+07:00",
+  "notes": "Perbaikan bug & penyempurnaan UX v1.2.6: efek Odometer rolling number 250ms pada Saldo Akhir + cold-start readiness gate, jarak baris modal transaksi lebih lega namun tetap 1 halaman HP, input Nominal bebas autofill/history browser, toast cold-start pasca-update, preservasi posisi scroll, indikator sinkronisasi hasPendingWrites, paginasi kursor Pencarian, serta rotasi cache SW kas-grup-c-v1.2.6.",
   "changes": [
-    "Penyeragaman baris Sumber Dana & Catatan pada modal Tambah/Edit Transaksi (ikon di kiri tanpa label teks, ikon tetap di tombol Tunai/Bank, input Catatan placeholder 16px, tetap muat 1 halaman HP tanpa scroll).",
-    "Kalibrasi hierarki font di seluruh komponen agar seimbang dengan input 16px tanpa membesarkan Saldo Akhir maupun judul header.",
-    "Hapus kategori kustom milik Admin (bukan kategori bawaan) lengkap dengan migrasi otomatis seluruh transaksi terkait ke Lainnya.",
-    "Windowed Firestore subscription untuk 3 bulan terbaru + agregasi Saldo Lalu di server serta pemuatan bulan lawas dan pencarian on-demand yang selaras dengan firestore.indexes.json.",
-    "Rotasi cache Service Worker ke kas-grup-c-v1.2.5."
+    "Efek Odometer rolling number 250ms per digit pada Saldo Akhir dengan tinggi baris terkunci dan cold-start readiness gate agar bebas kedipan nilai 0.",
+    "Pelebaran jarak antar baris pada modal Tambah/Edit Transaksi agar lebih lega namun tetap muat 1 halaman HP tanpa scroll, plus input Nominal bebas saran riwayat browser.",
+    "Toast notifikasi pasca-update otomatis pada cold start satu kali per rilis dan penegakan ADMIN_HASH di seluruh mutasi Firestore.",
+    "Preservasi posisi scroll saat membuka/menutup modal & Pencarian/Filter, indikator sinkronisasi hasPendingWrites non-intrusif, serta paginasi kursor (limit + startAfter) di Pencarian.",
+    "Rotasi cache Service Worker ke kas-grup-c-v1.2.6."
   ]
 }

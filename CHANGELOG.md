@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Bug Fix** (`1.x.x`).
 
+## [1.2.6] — 2026-12-01 (`Bug Fix`)
+
+### Diperbaiki & Diperbarui
+- **Odometer Rolling Number `Saldo Akhir` & Cold-Start Readiness Gate**: Menambahkan animasi per digit berdurasi `250ms` (`cubic-bezier(0.22, 1, 0.36, 1)`) dengan tinggi baris terkunci agar bebas jitter di iOS Safari, dukungan `prefers-reduced-motion`, serta menahan render/roll hingga snapshot window realtime dan `Saldo Lalu` selesai dimuat (dan mempertahankan nilai terakhir saat berpindah bulan tanpa reset ke `0`).
+- **Spacing Modal Transaksi & Input Nominal Bebas Autofill**: Memperlebar jarak antar baris di modal Tambah/Edit Transaksi (`space-y-3.5`) agar terasa lega namun tetap muat 1 halaman HP tanpa scroll, serta menonaktifkan saran history/autofill browser pada input Nominal (`autoComplete="off"`, `autoCorrect="off"`, `spellCheck={false}`).
+- **Toast Cold-Start Pasca-Update & Penegakan `adminHash`**: Menambahkan deteksi pembaruan versi saat *cold start* untuk menampilkan toast `"Diperbarui ke v1.2.6"` tepat satu kali per rilis, sekaligus memisahkan verifikasi PIN `170057` (`ADMIN_PIN_HASH`) dari payload tulis Firestore (`ADMIN_HASH`) di seluruh mutasi dan migrasi batch dengan rollback aman.
+- **Preservasi Scroll, Indikator `hasPendingWrites` & Paginasi Kursor Search**: Menjaga posisi `scrollY` daftar transaksi saat membuka/menutup modal atau sub-halaman Pencarian/Filter, menampilkan indikator non-intrusif ketika `snapshot.metadata.hasPendingWrites` aktif, serta menerapkan paginasi kursor `limit` + `startAfter` pada Pencarian Lintas Riwayat.
+
 ## [1.2.5] — 2026-12-01 (`Bug Fix`)
 
 ### Diperbaiki & Diperbarui

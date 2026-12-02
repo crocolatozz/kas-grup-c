@@ -1,4 +1,4 @@
-# Kas Grup C (`v1.2.5`)
+# Kas Grup C (`v1.2.6`)
 
 Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan **Kas Grup C** bernuansa *native app* untuk iOS Safari dan desktop, menggunakan tema gelap **Carbon** (`#090a0b`) dengan aksen **Electric Cyan** (`#38bdf8`) yang terukur serta tipografi angka sejajar (`tabular-nums`).
 
@@ -8,7 +8,7 @@ Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan
   - Akses publik *read-only* tanpa login untuk seluruh anggota grup.
   - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header dan **Custom Numeric Keypad 6 digit** di layar (tanpa memunculkan *soft keyboard*, dengan *peek* angka singkat dan *masking* ikon SVG) untuk verifikasi PIN (`SHA-256 adminHash`). Setelah berhasil, status *unlocked* disimpan **permanen** di `localStorage` perangkat (ala Developer Mode Android) dan pemicu tap 5x judul dinonaktifkan secara permanen.
   - Operasi tulis aman (*create*, *update*, *soft-delete* `isDeleted: true`), penambahan kategori baru, **edit cepat kategori kustom** (nama, ikon, warna + sinkronisasi batch transaksi), serta **hapus kategori kustom** dengan migrasi otomatis seluruh transaksi terkait ke `Lainnya`.
-  - **Windowed Firestore Subscription & On-Demand Historical Load**: Listener realtime aktif hanya berlangganan rentang 3 bulan terbaru disertai agregasi `Saldo Lalu` di sisi server (`getAggregateFromServer`), sementara bulan lawas dan pencarian lintas riwayat dimuat *on-demand* dengan definisi indeks komposit (`firestore.indexes.json`) dan paginasi bertahap otomatis.
+  - **Windowed Firestore Subscription, Cursor Search & Status Sinkronisasi**: Listener realtime aktif hanya berlangganan rentang 3 bulan terbaru (dilengkapi indikator non-intrusif `hasPendingWrites` saat menunggu konfirmasi server) disertai agregasi `Saldo Lalu` di sisi server (`getAggregateFromServer`), pemuatan bulan lawas *on-demand*, serta paginasi kursor (`limit` + `startAfter`) pada Pencarian Lintas Riwayat.
 - **Auto-Seed & Upsert Idempoten 132 Transaksi Asli**:
   - Dokumen deterministik `mm-001` s/d `mm-132` (sumber `2026-12-01.xlsx` Money Manager) pada `kas_grup_c_transactions` dengan total pemasukan `Rp 81.768.801`, pengeluaran `Rp 62.138.801`, dan saldo akhir terverifikasi **`Rp 19.630.000`**.
   - 5 kategori bawaan dengan palet warna & ikon SVG khusus (`Kas` Hijau, `Konsumsi` Kuning, `Rekreasi` Ungu, `Transportasi` Biru, `Lainnya` Slate) pada `kas_grup_c_categories`.
@@ -16,7 +16,7 @@ Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan
 - **Navigasi Bulan, Month Picker & Standar Tanggal `DD/MM/YYYY`**:
   - Label bulan/tahun rata tengah berukuran tegas membuka **Month Picker** dengan penanda outline biru untuk memilih bulan dan tahun secara langsung.
   - Format tanggal singkat diseragamkan ke `DD/MM/YYYY` tanpa tampilan jam di UI (timestamp lengkap tetap tersimpan di balik layar untuk akurasi urutan), dan field tanggal di form transaksi memakai format tanggal panjang dengan stepper `<` / `>`.
-  - `Saldo Lalu` dihitung kumulatif dari seluruh transaksi aktif sebelum awal bulan aktif; kartu ringkasan menampilkan **Saldo Akhir** dan 3 kolom sejajar (`Saldo Lalu` | `Masuk` | `Keluar`).
+  - `Saldo Lalu` dihitung kumulatif dari seluruh transaksi aktif sebelum awal bulan aktif; kartu ringkasan menampilkan **Saldo Akhir** dengan efek *Odometer rolling number* (`250ms` + *cold-start readiness gate*) dan 3 kolom sejajar (`Saldo Lalu` | `Masuk` | `Keluar`).
 - **Halaman Penuh Pencarian Lintas Riwayat & Filter**:
   - Pencarian tampil sebagai **halaman penuh (*full page view*)** berlatar solid gelap yang menelusuri seluruh riwayat transaksi serta bebas dari dobel tombol `x`.
   - Filter tampil sebagai **halaman penuh (*full page view*)** dengan ikon SVG pada setiap label dan pil (`Tipe Transaksi`, `Kategori`, `Filter Tanggal`), tombol **Reset** merah, serta kartu hasil filter 2 baris + 3 kolom metrik (`Masuk`, `Keluar`, `Selisih`).
@@ -62,7 +62,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isValidKasAdmin() {
-      return request.resource.data.adminHash == '77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da';
+      return request.resource.data.adminHash == 'd4fdc4eb5d38f2f92a899bc433a9686716ed8ce3b6fe224eafed9c693c81cbd6';
     }
 
     match /kas_grup_c_transactions/{docId} {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type {
   DateFilterState,
   FilteredSummary,
@@ -19,6 +19,7 @@ interface MonthSummaryCardProps {
   onNextMonth: () => void;
   onOpenMonthPicker: () => void;
   summary: MonthlySummary;
+  isSummaryReady?: boolean;
   hasActiveFilter: boolean;
   typeFilter: 'all' | TransactionType;
   categoryFilter: string;
@@ -27,6 +28,123 @@ interface MonthSummaryCardProps {
   onResetFilters: () => void;
 }
 
+const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
+
+interface OdometerDigitProps {
+  digit: number;
+  animateOnMount: boolean;
+  reducedMotion: boolean;
+}
+
+const OdometerDigit: React.FC<OdometerDigitProps> = ({
+  digit,
+  animateOnMount,
+  reducedMotion,
+}) => {
+  const [renderedDigit, setRenderedDigit] = useState<number>(() =>
+    animateOnMount && !reducedMotion ? 0 : digit
+  );
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setRenderedDigit(digit);
+      return;
+    }
+    if (renderedDigit === digit) return;
+    const frame = requestAnimationFrame(() => {
+      setRenderedDigit(digit);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [digit, reducedMotion, renderedDigit]);
+
+  return (
+    <span
+      aria-hidden="true"
+      className="relative inline-block overflow-hidden align-bottom h-[1.15em] leading-[1.15em]"
+    >
+      {/* Lebar identik metrik font tabular-nums tanpa pergeseran horizontal */}
+      <span className="invisible block h-[1.15em] leading-[1.15em] select-none">0</span>
+      <span
+        className={`absolute left-0 right-0 top-0 flex flex-col will-change-transform ${
+          reducedMotion
+            ? ''
+            : 'transition-transform duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+        }`}
+        style={{
+          transform: `translate3d(0, -${renderedDigit * 1.15}em, 0)`,
+        }}
+      >
+        {DIGITS.map((d) => (
+          <span
+            key={d}
+            className="block h-[1.15em] leading-[1.15em] text-center select-none"
+          >
+            {d}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+};
+
+interface OdometerRupiahProps {
+  value: number;
+  className?: string;
+}
+
+const OdometerRupiah: React.FC<OdometerRupiahProps> = ({ value, className = '' }) => {
+  const formatted = formatRupiah(value);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const hasMountedRef = useRef(false);
+
+  useEffect(() => {
+    hasMountedRef.current = true;
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  const chars = formatted.split('');
+
+  return (
+    <p
+      aria-label={formatted}
+      className={`inline-flex items-baseline justify-center tabular-nums leading-[1.15em] ${className}`}
+    >
+      <span className="sr-only">{formatted}</span>
+      {chars.map((char, idx) => {
+        const rightSlotKey = `pos-${chars.length - 1 - idx}`;
+        const code = char.charCodeAt(0);
+        const isDigit = code >= 48 && code <= 57;
+
+        if (isDigit) {
+          return (
+            <OdometerDigit
+              key={rightSlotKey}
+              digit={code - 48}
+              animateOnMount={hasMountedRef.current}
+              reducedMotion={reducedMotion}
+            />
+          );
+        }
+
+        return (
+          <span
+            key={`${rightSlotKey}-${char}`}
+            aria-hidden="true"
+            className="inline-block h-[1.15em] leading-[1.15em] whitespace-pre"
+          >
+            {char}
+          </span>
+        );
+      })}
+    </p>
+  );
+};
+
 export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
   year,
   monthIndex,
@@ -34,6 +152,7 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
   onNextMonth,
   onOpenMonthPicker,
   summary,
+  isSummaryReady = true,
   hasActiveFilter,
   typeFilter,
   categoryFilter,
@@ -42,6 +161,21 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
   onResetFilters,
 }) => {
   const monthLabel = formatMonthYearID(year, monthIndex);
+
+  // Tahan tampilan angka sampai snapshot awal + Saldo Lalu selesai dimuat;
+  // saat berganti bulan atau mutasi data, tahan nilai terakhir yang sudah settled
+  // agar odometer tidak pernah reset ke 0 di tengah transisi.
+  const hasSettledOnceRef = useRef(isSummaryReady);
+  const [settledSummary, setSettledSummary] = useState<MonthlySummary>(summary);
+
+  useEffect(() => {
+    if (!isSummaryReady) return;
+    hasSettledOnceRef.current = true;
+    setSettledSummary(summary);
+  }, [isSummaryReady, summary]);
+
+  const showColdStartSkeleton = !hasSettledOnceRef.current && !isSummaryReady;
+  const activeSummary = isSummaryReady ? summary : settledSummary;
 
   const filterCriteriaParts: string[] = [];
   if (typeFilter === 'income') filterCriteriaParts.push('Pemasukan');
@@ -99,33 +233,51 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
               <span className="text-[13px] font-medium text-[#9ca3af]">
                 Saldo Akhir
               </span>
-              <p
-                className={`mt-1.5 text-[26px] sm:text-3xl font-bold tracking-tight tabular-nums ${
-                  summary.endingBalance < 0 ? 'text-rose-400' : 'text-[#f4f6f8]'
-                }`}
-              >
-                {formatRupiah(summary.endingBalance)}
-              </p>
+              {showColdStartSkeleton ? (
+                <div
+                  aria-hidden="true"
+                  className="mt-1.5 h-[30px] sm:h-[34px] w-44 rounded-lg bg-white/10 animate-pulse"
+                />
+              ) : (
+                <OdometerRupiah
+                  value={activeSummary.endingBalance}
+                  className={`mt-1.5 text-[26px] sm:text-3xl font-bold tracking-tight ${
+                    activeSummary.endingBalance < 0 ? 'text-rose-400' : 'text-[#f4f6f8]'
+                  }`}
+                />
+              )}
             </div>
 
             <div className="grid grid-cols-3 divide-x divide-[#1e2329] pt-4 text-center">
               <div className="px-1.5 min-w-0">
                 <p className="text-[13px] font-medium text-[#9ca3af]">Saldo Lalu</p>
-                <p className="mt-1 text-[13px] sm:text-sm font-semibold text-[#d1d5db] tabular-nums truncate">
-                  {formatRupiah(summary.carryOver)}
-                </p>
+                {showColdStartSkeleton ? (
+                  <div className="mt-1.5 mx-auto h-4 w-20 rounded bg-white/10 animate-pulse" />
+                ) : (
+                  <p className="mt-1 text-[13px] sm:text-sm font-semibold text-[#d1d5db] tabular-nums truncate">
+                    {formatRupiah(activeSummary.carryOver)}
+                  </p>
+                )}
               </div>
               <div className="px-1.5 min-w-0">
                 <p className="text-[13px] font-medium text-[#9ca3af]">Masuk</p>
-                <p className="mt-1 text-[13px] sm:text-sm font-semibold text-emerald-400 tabular-nums truncate">
-                  {formatRupiah(summary.income)}
-                </p>
+                {showColdStartSkeleton ? (
+                  <div className="mt-1.5 mx-auto h-4 w-20 rounded bg-white/10 animate-pulse" />
+                ) : (
+                  <p className="mt-1 text-[13px] sm:text-sm font-semibold text-emerald-400 tabular-nums truncate">
+                    {formatRupiah(activeSummary.income)}
+                  </p>
+                )}
               </div>
               <div className="px-1.5 min-w-0">
                 <p className="text-[13px] font-medium text-[#9ca3af]">Keluar</p>
-                <p className="mt-1 text-[13px] sm:text-sm font-semibold text-rose-400 tabular-nums truncate">
-                  {formatRupiah(summary.expense)}
-                </p>
+                {showColdStartSkeleton ? (
+                  <div className="mt-1.5 mx-auto h-4 w-20 rounded bg-white/10 animate-pulse" />
+                ) : (
+                  <p className="mt-1 text-[13px] sm:text-sm font-semibold text-rose-400 tabular-nums truncate">
+                    {formatRupiah(activeSummary.expense)}
+                  </p>
+                )}
               </div>
             </div>
           </div>
