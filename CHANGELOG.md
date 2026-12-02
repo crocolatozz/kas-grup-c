@@ -2,6 +2,15 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Bug Fix** (`1.x.x`).
 
+## [1.3.0] — 02/12/2026 (`Minor`)
+
+### Ditambahkan & Diperbarui
+- **Splash Screen Statis iOS (`public/splash/`)**: Menambahkan gambar pembuka portret gelap polos (`#090a0b`) untuk berbagai ukuran layar iPhone beserta tag `<link rel="apple-touch-startup-image">` jalur relatif `./splash/...` dan pendaftaran aset di Service Worker (`kas-grup-c-v1.3.0`).
+- **Pull-to-Refresh Halaman Utama**: Menambahkan gestur tarik ke bawah khusus di halaman utama saat `scrollY === 0` (dengan penjagaan sumbu vertikal, pengabaian sentuhan elemen interaktif, pembatasan tarikan, dan kunci antrean) untuk menyegarkan tanggal WIB aktif, daftar transaksi, dan `Saldo Lalu` tanpa mereset `Saldo Akhir` ke `0`.
+- **Modal Konfirmasi Pembaruan (`Perbarui Sekarang` / `Nanti`)**: Menyimpan penundaan pilihan `"Nanti"` per sesi, memberi jeda pengecekan otomatis, serta menunda kemunculan modal pembaruan ketika modal transaksi atau PIN sedang aktif hingga selesai ditutup.
+- **Gabungan Baris Nominal & Sumber Dana Modal Transaksi**: Menggabungkan input Nominal (ikon `Rp` biru statis + kotak angka 9 digit bebas teks `Rp` dan bebas saran autofill) sejajar dengan tombol ikon `Tunai` (hijau) dan `Bank` (biru) dalam 1 baris ringkas agar modal tetap muat 1 layar HP tanpa scroll.
+- **Perbaikan Filter, Kalibrasi Odometer & Footer**: Menambahkan pemilih bulan mandiri (`<` / label bulan / `>`) di bawah tab `Per Bulan` pada halaman Filter yang hanya diterapkan saat `"Terapkan"` ditekan dan bersih saat `"Reset"`, mengganti `"s/d"` menjadi `" — "`, mengkalibrasi animasi Odometer `Saldo Akhir` (`390ms ease-out`) agar berjalan setelah transisi tutup modal selesai, menurunkan posisi footer secara aman di atas safe-area di bawah tombol `+`, serta menyederhanakan istilah teknis di seluruh UI.
+
 ## [1.2.6] — 2026-12-01 (`Bug Fix`)
 
 ### Diperbaiki & Diperbarui

@@ -77,11 +77,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
             disabled={state.isApplying}
             className="h-11 rounded-xl border border-sky-400/50 bg-sky-400/15 text-sm font-semibold text-sky-300 hover:bg-sky-400/20 disabled:opacity-50 transition-colors"
           >
-            {state.isApplying
-              ? 'Mengunduh...'
-              : isForced
-                ? 'Update Sekarang'
-                : 'Update'}
+            {state.isApplying ? 'Memperbarui...' : 'Perbarui Sekarang'}
           </button>
         </div>
       </div>

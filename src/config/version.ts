@@ -1,6 +1,6 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.2.6';
-export const APP_UPDATE_TYPE = 'Bug Fix';
+export const APP_VERSION = '1.3.0';
+export const APP_UPDATE_TYPE = 'Minor';
 
 export interface ChangelogRelease {
   version: string;
@@ -10,6 +10,18 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.3.0',
+    type: 'Minor',
+    date: '02/12/2026',
+    items: [
+      'Penambahan splash screen statis iOS berlatar gelap polos (#090a0b) lengkap untuk layar iPhone beserta pendaftaran aset di Service Worker.',
+      'Fitur tarik untuk memperbarui (Pull-to-Refresh) di halaman utama saat posisi scroll paling atas untuk menyegarkan tanggal aktif WIB, daftar transaksi, dan Saldo Lalu tanpa mereset Saldo Akhir ke 0.',
+      'Modal konfirmasi pembaruan aplikasi dengan tombol "Perbarui Sekarang" dan "Nanti" (tersimpan sementara per sesi, jeda pengecekan otomatis, serta tertunda aman saat modal input sedang terbuka).',
+      'Penggabungan baris Nominal & Sumber Dana pada modal transaksi agar tetap ringkas 1 halaman tanpa scroll: ikon Rp biru statis, kotak nominal 9 digit tanpa teks Rp, serta tombol ikon Tunai (hijau) & Bank (biru).',
+      'Penyempurnaan halaman Filter (pemilih bulan mandiri di bawah tab Per Bulan yang hanya diterapkan saat menekan Terapkan, serta pemisah rentang tanggal dengan tanda " — "), kalibrasi animasi Odometer Saldo Akhir 390ms pasca-modal tertutup, penyesuaian jarak bawah footer & tombol +, serta penggunaan bahasa Indonesia yang lebih sederhana di seluruh layar.',
+    ],
+  },
   {
     version: '1.2.6',
     type: 'Bug Fix',

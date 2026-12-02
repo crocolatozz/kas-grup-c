@@ -3,7 +3,7 @@ import { AdminPinModal } from './components/AdminPinModal';
 import { ChangelogModal } from './components/ChangelogModal';
 import { FilterPage } from './components/FilterPage';
 import { Header } from './components/Header';
-import { PlusIcon } from './components/icons/AppIcons';
+import { ArrowDownIcon, PlusIcon, RefreshIcon } from './components/icons/AppIcons';
 import { MonthPickerModal } from './components/MonthPickerModal';
 import { MonthSummaryCard } from './components/MonthSummaryCard';
 import { PWAInstallControl } from './components/PWAInstallControl';
@@ -112,16 +112,80 @@ function monthKey(year: number, monthIndex: number): string {
   return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
 }
 
+const PULL_THRESHOLD_PX = 64;
+const PULL_MAX_PX = 100;
+
 export default function App() {
   const { toasts, showToast, dismissToast } = useToast();
-  const { updateState, dismissOptionalUpdate, applyUpdate } =
-    useAppUpdate(showToast);
 
-  // Month navigation (anchored to +07:00)
-  const currentWIB = useMemo(() => getCurrentWIBMonthYear(), []);
+  // Transaction & Admin PIN modal state (declared early for update prompt suppression)
+  const [isPinModalOpen, setIsPinModalOpen] = useState(false);
+  const [txModalOpen, setTxModalOpen] = useState(false);
+  const [txModalMode, setTxModalMode] = useState<TransactionModalMode>('detail');
+  const [activeTransaction, setActiveTransaction] = useState<TransactionItem | null>(
+    null
+  );
+
+  // Tahan Odometer Saldo Akhir saat modal transaksi terbuka & selama 220ms transisi tutup modal
+  const [isModalSettling, setIsModalSettling] = useState(false);
+  const modalSettleTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (modalSettleTimerRef.current !== null) {
+      window.clearTimeout(modalSettleTimerRef.current);
+      modalSettleTimerRef.current = null;
+    }
+
+    if (txModalOpen) {
+      setIsModalSettling(true);
+      return;
+    }
+
+    if (isModalSettling) {
+      modalSettleTimerRef.current = window.setTimeout(() => {
+        modalSettleTimerRef.current = null;
+        setIsModalSettling(false);
+      }, 220);
+    }
+
+    return () => {
+      if (modalSettleTimerRef.current !== null) {
+        window.clearTimeout(modalSettleTimerRef.current);
+        modalSettleTimerRef.current = null;
+      }
+    };
+  }, [txModalOpen, isModalSettling]);
+
+  const deferOdometer = txModalOpen || isModalSettling;
+
+  const { updateState, dismissOptionalUpdate, applyUpdate } = useAppUpdate(
+    showToast,
+    txModalOpen || isPinModalOpen
+  );
+
+  // Month navigation (anchored to +07:00 WIB & refreshed on visibility/pull-to-refresh)
+  const [currentWIB, setCurrentWIB] = useState(() => getCurrentWIBMonthYear());
   const [selectedYear, setSelectedYear] = useState(currentWIB.year);
   const [selectedMonth, setSelectedMonth] = useState(currentWIB.monthIndex);
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
+
+  const refreshCurrentWIB = useCallback(() => {
+    const latest = getCurrentWIBMonthYear();
+    setCurrentWIB((prev) =>
+      prev.year === latest.year && prev.monthIndex === latest.monthIndex ? prev : latest
+    );
+    return latest;
+  }, []);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshCurrentWIB();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [refreshCurrentWIB]);
 
   // Batas bawah realtime windowed subscription (awal 2 bulan sebelum bulan berjalan)
   const windowStartMs = useMemo(() => {
@@ -165,6 +229,17 @@ export default function App() {
   const pendingScrollTxIdRef = useRef<string | null>(null);
   const [ensureVisibleTxId, setEnsureVisibleTxId] = useState<string | null>(null);
 
+  // Pull-to-refresh state (exclusive to main dashboard when scrollY === 0)
+  const [pullDistance, setPullDistance] = useState(0);
+  const [isPullRefreshing, setIsPullRefreshing] = useState(false);
+  const [isPullReleasing, setIsPullReleasing] = useState(false);
+  const pullStartXRef = useRef(0);
+  const pullStartYRef = useRef(0);
+  const pullActiveRef = useRef(false);
+  const pullAxisRef = useRef<'none' | 'vertical' | 'horizontal'>('none');
+  const pullDistanceRef = useRef(0);
+  const isPullRefreshingRef = useRef(false);
+
   // Full-page Search & Filter views
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -180,14 +255,6 @@ export default function App() {
   const [isAdmin, setIsAdmin] = useState<boolean>(() => readPersistedAdminState());
   const [verifiedAdminHash, setVerifiedAdminHash] = useState<string>(() =>
     readPersistedAdminState() ? ADMIN_HASH : ''
-  );
-  const [isPinModalOpen, setIsPinModalOpen] = useState(false);
-
-  // Transaction modal state
-  const [txModalOpen, setTxModalOpen] = useState(false);
-  const [txModalMode, setTxModalMode] = useState<TransactionModalMode>('detail');
-  const [activeTransaction, setActiveTransaction] = useState<TransactionItem | null>(
-    null
   );
 
   // Helper: refresh server-side carry-over before windowStartMs
@@ -279,8 +346,8 @@ export default function App() {
       if (historyEpochRef.current === epochAtStart) {
         setHistoryError(
           err instanceof Error
-            ? 'Gagal memuat batch riwayat lama. Periksa koneksi lalu coba lagi.'
-            : 'Gagal memuat arsip transaksi.'
+            ? 'Gagal memuat riwayat lama. Periksa koneksi lalu coba lagi.'
+            : 'Gagal memuat riwayat transaksi.'
         );
       }
     } finally {
@@ -307,14 +374,14 @@ export default function App() {
       if (seedResult.seededCount > 0 && !seedResult.usingLocalFallback) {
         showToast(
           'success',
-          `Auto-seed ${seedResult.seededCount} transaksi selesai`,
-          'Data awal kas berhasil disinkronkan ke Firestore.'
+          'Data awal kas siap',
+          'Data kas awal berhasil disimpan ke server.'
         );
       } else if (seedResult.errorMessage) {
         showToast(
           'warning',
-          'Menggunakan mode cache lokal',
-          'Koneksi Firestore belum tersedia atau perlu konfigurasi API Key.'
+          'Menggunakan data tersimpan',
+          'Koneksi ke server belum tersedia.'
         );
       }
 
@@ -385,8 +452,8 @@ export default function App() {
           setIsLoading(false);
           showToast(
             'error',
-            'Gangguan koneksi Firestore',
-            'Menampilkan data cache terakhir.'
+            'Koneksi ke server terganggu',
+            'Menampilkan data yang sudah tersimpan.'
           );
         }
       );
@@ -854,6 +921,208 @@ export default function App() {
     setDateFilter(DEFAULT_DATE_FILTER);
   }, []);
 
+  // Pull-to-refresh handler (memperbarui tanggal WIB, transaksi aktif, dan Saldo Lalu tanpa mereset saldo ke 0)
+  const handlePullRefresh = useCallback(async () => {
+    if (isPullRefreshingRef.current) return;
+    isPullRefreshingRef.current = true;
+    setIsPullRefreshing(true);
+    setIsPullReleasing(true);
+    pullDistanceRef.current = 52;
+    setPullDistance(52);
+
+    try {
+      const latestWIB = refreshCurrentWIB();
+      const latestStartYM = getWindowStartYearMonth(latestWIB.year, latestWIB.monthIndex);
+      const activeWindowStartMs = getMonthRangeWIB(
+        latestStartYM.year,
+        latestStartYM.monthIndex
+      ).startMs;
+      const monthRange = getMonthRangeWIB(selectedYear, selectedMonth);
+
+      const tasks: Promise<void>[] = [
+        fetchCarryOverBefore(activeWindowStartMs).then((res) => {
+          setWindowBaseCarryOver(res.carryOver);
+          if (res.fallbackItemsBefore) {
+            const mapped: Record<string, TransactionItem> = {};
+            for (const tx of res.fallbackItemsBefore) {
+              if (tx.isDeleted !== true) mapped[tx.id] = tx;
+            }
+            setArchiveTxById((prev) => ({ ...mapped, ...prev }));
+            setFullHistoryLoaded(true);
+            setHasMoreHistory(false);
+          }
+        }),
+        fetchTransactionsInRange(activeWindowStartMs, Date.now() + 365 * 86_400_000).then(
+          (docs) => {
+            setWindowTransactions(docs);
+          }
+        ),
+      ];
+
+      if (monthRange.startMs < activeWindowStartMs) {
+        const olderKey = monthKey(selectedYear, selectedMonth);
+        tasks.push(
+          Promise.all([
+            fetchTransactionsInRange(monthRange.startMs, monthRange.endMs),
+            fetchCarryOverBefore(monthRange.startMs),
+          ]).then(([docs, carryRes]) => {
+            loadedMonthsRef.current.add(olderKey);
+            setArchiveTxById((prev) => {
+              const next = { ...prev };
+              for (const [id, existing] of Object.entries(next)) {
+                if (
+                  existing.timestampMs >= monthRange.startMs &&
+                  existing.timestampMs < monthRange.endMs
+                ) {
+                  delete next[id];
+                }
+              }
+              for (const tx of docs) {
+                if (tx.isDeleted !== true) next[tx.id] = tx;
+              }
+              return next;
+            });
+            setCarryOverByStartMs((prev) => ({
+              ...prev,
+              [monthRange.startMs]: carryRes.carryOver,
+            }));
+          })
+        );
+      }
+
+      await Promise.allSettled(tasks);
+    } finally {
+      isPullRefreshingRef.current = false;
+      setIsPullRefreshing(false);
+      setIsPullReleasing(true);
+      pullDistanceRef.current = 0;
+      setPullDistance(0);
+    }
+  }, [refreshCurrentWIB, selectedMonth, selectedYear]);
+
+  const canPullToRefresh =
+    !isSearchOpen &&
+    !isFilterOpen &&
+    !txModalOpen &&
+    !isMonthPickerOpen &&
+    !isChangelogOpen &&
+    !isPinModalOpen &&
+    !updateState.isOpen;
+
+  useEffect(() => {
+    if (!canPullToRefresh) {
+      pullActiveRef.current = false;
+      pullAxisRef.current = 'none';
+      if (!isPullRefreshingRef.current) {
+        pullDistanceRef.current = 0;
+        setPullDistance(0);
+        setIsPullReleasing(false);
+      }
+      return;
+    }
+
+    const isInteractiveTarget = (target: EventTarget | null): boolean => {
+      if (!(target instanceof Element)) return false;
+      return Boolean(
+        target.closest('button, a, input, select, textarea, [role="button"]')
+      );
+    };
+
+    const resetGesture = () => {
+      pullActiveRef.current = false;
+      pullAxisRef.current = 'none';
+      if (!isPullRefreshingRef.current) {
+        setIsPullReleasing(true);
+        pullDistanceRef.current = 0;
+        setPullDistance(0);
+      }
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (
+        isPullRefreshingRef.current ||
+        e.touches.length !== 1 ||
+        window.scrollY > 0 ||
+        isInteractiveTarget(e.target)
+      ) {
+        pullActiveRef.current = false;
+        pullAxisRef.current = 'none';
+        return;
+      }
+      const touch = e.touches[0];
+      pullStartXRef.current = touch.clientX;
+      pullStartYRef.current = touch.clientY;
+      pullActiveRef.current = true;
+      pullAxisRef.current = 'none';
+      setIsPullReleasing(false);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!pullActiveRef.current || isPullRefreshingRef.current || e.touches.length !== 1) {
+        return;
+      }
+      if (window.scrollY > 0) {
+        resetGesture();
+        return;
+      }
+
+      const touch = e.touches[0];
+      const dx = touch.clientX - pullStartXRef.current;
+      const dy = touch.clientY - pullStartYRef.current;
+
+      if (pullAxisRef.current === 'none') {
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+        if (absX < 8 && absY < 8) return;
+        if (dy > 0 && absY > absX) {
+          pullAxisRef.current = 'vertical';
+        } else {
+          pullAxisRef.current = 'horizontal';
+          resetGesture();
+          return;
+        }
+      }
+
+      if (pullAxisRef.current !== 'vertical') return;
+      if (dy <= 0) {
+        pullDistanceRef.current = 0;
+        setPullDistance(0);
+        return;
+      }
+
+      const damped = Math.min(PULL_MAX_PX, Math.round(dy * 0.48));
+      pullDistanceRef.current = damped;
+      setPullDistance(damped);
+    };
+
+    const onTouchEnd = () => {
+      if (!pullActiveRef.current) return;
+      const finalDist = pullDistanceRef.current;
+      pullActiveRef.current = false;
+      pullAxisRef.current = 'none';
+
+      if (finalDist >= PULL_THRESHOLD_PX && !isPullRefreshingRef.current) {
+        void handlePullRefresh();
+      } else {
+        setIsPullReleasing(true);
+        pullDistanceRef.current = 0;
+        setPullDistance(0);
+      }
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', resetGesture, { passive: true });
+
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', resetGesture);
+    };
+  }, [canPullToRefresh, handlePullRefresh]);
+
   // Admin PIN verification (5x header tap only runs before permanent unlock)
   const handleSecretAdminTrigger = () => {
     if (isAdmin) return;
@@ -1006,7 +1275,7 @@ export default function App() {
       showToast(
         'error',
         'Gagal menyimpan transaksi',
-        err instanceof Error ? err.message : 'Terjadi gangguan pada Firestore.'
+        err instanceof Error ? err.message : 'Terjadi gangguan koneksi ke server.'
       );
     }
   };
@@ -1052,7 +1321,7 @@ export default function App() {
       }
       setTxModalOpen(false);
       setActiveTransaction(null);
-      showToast('success', 'Transaksi dihapus', 'Data disaring dari daftar dan saldo.');
+      showToast('success', 'Transaksi dihapus', 'Daftar transaksi dan saldo telah diperbarui.');
     } catch (err) {
       setOptimisticTxMap((prev) => {
         if (!(id in prev)) return prev;
@@ -1063,7 +1332,7 @@ export default function App() {
       showToast(
         'error',
         'Gagal menghapus transaksi',
-        err instanceof Error ? err.message : 'Terjadi gangguan pada Firestore.'
+        err instanceof Error ? err.message : 'Terjadi gangguan koneksi ke server.'
       );
     }
   };
@@ -1093,7 +1362,7 @@ export default function App() {
       showToast(
         'error',
         'Gagal menambah kategori',
-        err instanceof Error ? err.message : 'Terjadi gangguan pada Firestore.'
+        err instanceof Error ? err.message : 'Terjadi gangguan koneksi ke server.'
       );
       return null;
     }
@@ -1150,7 +1419,7 @@ export default function App() {
       showToast(
         'error',
         'Gagal mengubah kategori',
-        err instanceof Error ? err.message : 'Terjadi gangguan pada Firestore.'
+        err instanceof Error ? err.message : 'Terjadi gangguan koneksi ke server.'
       );
       return null;
     }
@@ -1208,7 +1477,7 @@ export default function App() {
       showToast(
         'error',
         'Gagal menghapus kategori',
-        err instanceof Error ? err.message : 'Terjadi gangguan pada Firestore.'
+        err instanceof Error ? err.message : 'Terjadi gangguan koneksi ke server.'
       );
       return false;
     }
@@ -1243,6 +1512,36 @@ export default function App() {
           isSearchOpen || isFilterOpen ? 'hidden' : ''
         }`}
       >
+        {(pullDistance > 0 || isPullRefreshing) && (
+          <div
+            aria-live="polite"
+            style={{
+              height: `${isPullRefreshing ? 48 : Math.min(56, Math.round(pullDistance * 0.6))}px`,
+              opacity: isPullRefreshing ? 1 : Math.min(1, pullDistance / 36),
+            }}
+            className={`mb-2 flex items-center justify-center gap-2 overflow-hidden text-[13px] font-medium text-sky-300 ${
+              isPullReleasing ? 'transition-all duration-200 ease-out' : ''
+            }`}
+          >
+            {isPullRefreshing ? (
+              <>
+                <RefreshIcon className="w-4 h-4 animate-spin text-sky-300 shrink-0" />
+                <span>Mengupdate...</span>
+              </>
+            ) : pullDistance >= PULL_THRESHOLD_PX ? (
+              <>
+                <ArrowDownIcon className="w-4 h-4 rotate-180 text-sky-300 transition-transform duration-150 shrink-0" />
+                <span>Lepas untuk update</span>
+              </>
+            ) : (
+              <>
+                <ArrowDownIcon className="w-4 h-4 text-[#9ca3af] transition-transform duration-150 shrink-0" />
+                <span className="text-[#9ca3af]">Tarik untuk update</span>
+              </>
+            )}
+          </div>
+        )}
+
         {hasPendingWrites && (
           <div
             role="status"
@@ -1262,7 +1561,7 @@ export default function App() {
               <path d="M21 12a9 9 0 1 1-2.64-6.36" />
               <path d="M21 3v6h-6" />
             </svg>
-            <span>Menyinkronkan perubahan ke server...</span>
+            <span>Menyimpan perubahan...</span>
           </div>
         )}
 
@@ -1276,6 +1575,7 @@ export default function App() {
               onOpenMonthPicker={() => setIsMonthPickerOpen(true)}
               summary={monthlySummary}
               isSummaryReady={isSummaryReady}
+              deferOdometer={deferOdometer}
               hasActiveFilter={hasActiveFilter}
               typeFilter={typeFilter}
               categoryFilter={categoryFilter}
@@ -1301,12 +1601,12 @@ export default function App() {
         </div>
       </main>
 
-      {/* Low-key Footer (credit + pil abu-abu versi tanpa kata tambahan) */}
+      {/* Low-key Footer (lebih turun & rapat ke tepi bawah dengan safe-area aman) */}
       <footer
-        className="border-t border-[#1e2329] bg-[#090a0b] px-4 pt-5"
-        style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
+        className="border-t border-[#1e2329] bg-[#090a0b] px-4 pt-3.5"
+        style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
       >
-        <div className="mx-auto max-w-5xl flex flex-col items-center gap-2.5 text-center">
+        <div className="mx-auto max-w-5xl flex flex-col items-center gap-1.5 text-center">
           <PWAInstallControl />
           <p className="text-xs text-[#6b7280] tracking-tight">
             © 2026 — Developed by FIKRI
@@ -1322,13 +1622,13 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Fixed Floating Admin Add Button: Bulat sempurna, kaca gelap transparan, jarak aman di atas footer */}
+      {/* Fixed Floating Admin Add Button: Bulat sempurna, kaca gelap transparan, jarak aman di atas garis footer */}
       {isAdmin && !isSearchOpen && !isFilterOpen && (
         <button
           type="button"
           onClick={handleOpenCreateModal}
           aria-label="Tambah transaksi baru"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.25rem)' }}
+          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.5rem)' }}
           className="fixed right-5 z-30 inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-zinc-900/55 backdrop-blur-md text-white shadow-xl shadow-black/40 hover:bg-zinc-800/70 active:scale-95 transition-all"
         >
           <PlusIcon className="w-6 h-6" />
@@ -1355,6 +1655,10 @@ export default function App() {
 
       <FilterPage
         isOpen={isFilterOpen}
+        selectedYear={selectedYear}
+        selectedMonth={selectedMonth}
+        currentYear={currentWIB.year}
+        currentMonth={currentWIB.monthIndex}
         typeFilter={typeFilter}
         categoryFilter={categoryFilter}
         dateFilter={dateFilter}
@@ -1363,6 +1667,8 @@ export default function App() {
           setTypeFilter(next.typeFilter);
           setCategoryFilter(next.categoryFilter);
           setDateFilter(next.dateFilter);
+          setSelectedYear(next.monthYear.year);
+          setSelectedMonth(next.monthYear.monthIndex);
         }}
         onReset={handleResetFilters}
         onClose={() => setIsFilterOpen(false)}

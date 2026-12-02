@@ -507,3 +507,36 @@ export const NoteIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
     <path d="M4 6.5h16M4 12h16M4 17.5h10" />
   </svg>
 );
+
+export const RpIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M4.5 17V6h4.2a3.2 3.2 0 0 1 0 6.4H4.5M8.5 12.4 11.5 17" />
+    <path d="M14.8 20v-9.5h3.1a3.1 3.1 0 0 1 0 6.2h-3.1" />
+  </svg>
+);
+
+export const ArrowDownIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
+  <svg
+    className={className}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 5v14" />
+    <path d="m19 12-7 7-7-7" />
+  </svg>
+);
+

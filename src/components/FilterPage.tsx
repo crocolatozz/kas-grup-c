@@ -5,7 +5,7 @@ import type {
   DateFilterState,
   TransactionType,
 } from '../types/kas';
-import { formatShortDateID } from '../utils/formatters';
+import { formatMonthYearID, formatShortDateID } from '../utils/formatters';
 import {
   ArrowDownLeftIcon,
   ArrowLeftIcon,
@@ -14,14 +14,21 @@ import {
   CalendarIcon,
   CalendarRangeIcon,
   ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   GridIcon,
   SwapArrowsIcon,
   TagIcon,
 } from './icons/AppIcons';
 import { CATEGORY_COLOR_MAP, CategoryGlyph } from './icons/CategoryIcon';
+import { MonthPickerModal } from './MonthPickerModal';
 
 interface FilterPageProps {
   isOpen: boolean;
+  selectedYear: number;
+  selectedMonth: number;
+  currentYear: number;
+  currentMonth: number;
   typeFilter: 'all' | TransactionType;
   categoryFilter: string;
   dateFilter: DateFilterState;
@@ -30,6 +37,7 @@ interface FilterPageProps {
     typeFilter: 'all' | TransactionType;
     categoryFilter: string;
     dateFilter: DateFilterState;
+    monthYear: { year: number; monthIndex: number };
   }) => void;
   onReset: () => void;
   onClose: () => void;
@@ -37,6 +45,10 @@ interface FilterPageProps {
 
 export const FilterPage: React.FC<FilterPageProps> = ({
   isOpen,
+  selectedYear,
+  selectedMonth,
+  currentYear,
+  currentMonth,
   typeFilter,
   categoryFilter,
   dateFilter,
@@ -51,16 +63,25 @@ export const FilterPage: React.FC<FilterPageProps> = ({
   const [draftSingleDate, setDraftSingleDate] = useState(dateFilter.singleDate);
   const [draftStartDate, setDraftStartDate] = useState(dateFilter.startDate);
   const [draftEndDate, setDraftEndDate] = useState(dateFilter.endDate);
+  const [draftYear, setDraftYear] = useState(selectedYear);
+  const [draftMonth, setDraftMonth] = useState(selectedMonth);
+  const [isDraftMonthPickerOpen, setIsDraftMonthPickerOpen] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setIsDraftMonthPickerOpen(false);
+      return;
+    }
     setDraftType(typeFilter);
     setDraftCategory(categoryFilter);
     setDraftDateMode(dateFilter.mode);
     setDraftSingleDate(dateFilter.singleDate);
     setDraftStartDate(dateFilter.startDate);
     setDraftEndDate(dateFilter.endDate);
-  }, [isOpen, typeFilter, categoryFilter, dateFilter]);
+    setDraftYear(selectedYear);
+    setDraftMonth(selectedMonth);
+    setIsDraftMonthPickerOpen(false);
+  }, [isOpen, typeFilter, categoryFilter, dateFilter, selectedYear, selectedMonth]);
 
   if (!isOpen) return null;
 
@@ -86,14 +107,47 @@ export const FilterPage: React.FC<FilterPageProps> = ({
         startDate: normalizedStart,
         endDate: normalizedEnd,
       },
+      monthYear: {
+        year: draftYear,
+        monthIndex: draftMonth,
+      },
     });
     onClose();
   };
 
   const handleReset = () => {
+    setDraftType('all');
+    setDraftCategory('all');
+    setDraftDateMode('all');
+    setDraftSingleDate('');
+    setDraftStartDate('');
+    setDraftEndDate('');
+    setDraftYear(currentYear);
+    setDraftMonth(currentMonth);
+    setIsDraftMonthPickerOpen(false);
     onReset();
     onClose();
   };
+
+  const handleDraftPrevMonth = () => {
+    if (draftMonth === 0) {
+      setDraftYear((y) => y - 1);
+      setDraftMonth(11);
+    } else {
+      setDraftMonth((m) => m - 1);
+    }
+  };
+
+  const handleDraftNextMonth = () => {
+    if (draftMonth === 11) {
+      setDraftYear((y) => y + 1);
+      setDraftMonth(0);
+    } else {
+      setDraftMonth((m) => m + 1);
+    }
+  };
+
+  const draftMonthLabel = formatMonthYearID(draftYear, draftMonth);
 
   return (
     <div
@@ -240,6 +294,42 @@ export const FilterPage: React.FC<FilterPageProps> = ({
               })}
             </div>
 
+            {draftDateMode === 'all' && (
+              <div className="space-y-1.5 pt-1 animate-fade-in">
+                <span className="block text-[13px] font-medium text-[#9ca3af]">
+                  Pilih Bulan & Tahun
+                </span>
+                <div className="flex items-center h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] px-1">
+                  <button
+                    type="button"
+                    onClick={handleDraftPrevMonth}
+                    aria-label="Bulan sebelumnya"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
+                  >
+                    <ChevronLeftIcon className="w-5 h-5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsDraftMonthPickerOpen(true)}
+                    aria-label="Pilih bulan dan tahun filter"
+                    className="flex-1 h-full flex items-center justify-center px-2 text-sm font-medium text-[#f4f6f8] hover:bg-white/5 rounded-lg transition-colors truncate"
+                  >
+                    <span>{draftMonthLabel}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDraftNextMonth}
+                    aria-label="Bulan berikutnya"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
+                  >
+                    <ChevronRightIcon className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
             {draftDateMode === 'single' && (
               <div className="space-y-1.5 pt-1 animate-fade-in">
                 <label
@@ -369,6 +459,18 @@ export const FilterPage: React.FC<FilterPageProps> = ({
           </button>
         </div>
       </div>
+      <MonthPickerModal
+        isOpen={isDraftMonthPickerOpen}
+        selectedYear={draftYear}
+        selectedMonth={draftMonth}
+        currentYear={currentYear}
+        currentMonth={currentMonth}
+        onSelect={(y, m) => {
+          setDraftYear(y);
+          setDraftMonth(m);
+        }}
+        onClose={() => setIsDraftMonthPickerOpen(false)}
+      />
     </div>
   );
 };

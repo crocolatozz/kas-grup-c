@@ -4,6 +4,9 @@ import type { ToastVariant, UpdateMode, VersionManifest } from '../types/kas';
 
 const POST_UPDATE_STORAGE_KEY = 'kas_grup_c_updated_to';
 const LAST_SEEN_VERSION_KEY = 'kas_grup_c_last_seen_version_v1';
+const SESSION_DEFERRED_VERSION_KEY = 'kas_grup_c_update_deferred_v1';
+const SESSION_LAST_CHECK_AT_KEY = 'kas_grup_c_last_update_check_v1';
+const UPDATE_CHECK_COOLDOWN_MS = 10 * 60 * 1000;
 
 export interface UpdatePromptState {
   isOpen: boolean;
@@ -22,7 +25,8 @@ export function useAppUpdate(
     title: string,
     description?: string,
     durationMs?: number
-  ) => void
+  ) => void,
+  suppressPrompt = false
 ) {
   const [updateState, setUpdateState] = useState<UpdatePromptState>({
     isOpen: false,
@@ -34,6 +38,9 @@ export function useAppUpdate(
   });
 
   const hasNotifiedVersionToastRef = useRef(false);
+  const pendingPromptRef = useRef<UpdatePromptState | null>(null);
+  const suppressPromptRef = useRef(suppressPrompt);
+  suppressPromptRef.current = suppressPrompt;
 
   // Cold-start & post-update toast confirmation (hanya muncul sekali per kenaikan versi)
   useEffect(() => {
@@ -48,6 +55,7 @@ export function useAppUpdate(
         hasNotifiedVersionToastRef.current = true;
         localStorage.removeItem(POST_UPDATE_STORAGE_KEY);
         localStorage.setItem(LAST_SEEN_VERSION_KEY, APP_VERSION);
+        sessionStorage.removeItem(SESSION_DEFERRED_VERSION_KEY);
         showToast(
           'success',
           `Diperbarui ke v${APP_VERSION}`,
@@ -62,7 +70,7 @@ export function useAppUpdate(
     }
   }, [showToast]);
 
-  // Listen once when a new Service Worker controller activates on this client
+  // Listen once when a new version activates on this client
   useEffect(() => {
     if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
 
@@ -73,10 +81,11 @@ export function useAppUpdate(
         if (lastSeen && lastSeen !== APP_VERSION) {
           hasNotifiedVersionToastRef.current = true;
           localStorage.setItem(LAST_SEEN_VERSION_KEY, APP_VERSION);
+          sessionStorage.removeItem(SESSION_DEFERRED_VERSION_KEY);
           showToast(
             'success',
             `Diperbarui ke v${APP_VERSION}`,
-            'Service Worker versi baru aktif.',
+            'Versi terbaru aplikasi telah aktif.',
             3600
           );
         }
@@ -91,13 +100,82 @@ export function useAppUpdate(
     };
   }, [showToast]);
 
+  // Flush pending update modal cleanly once active form/modal finishes closing
+  useEffect(() => {
+    if (suppressPrompt || !pendingPromptRef.current) return;
+    const queued = pendingPromptRef.current;
+    pendingPromptRef.current = null;
+    setUpdateState(queued);
+  }, [suppressPrompt]);
+
+  const presentPromptIfAllowed = useCallback((nextState: UpdatePromptState) => {
+    if (nextState.mode === 'optional') {
+      try {
+        const deferred = sessionStorage.getItem(SESSION_DEFERRED_VERSION_KEY);
+        if (deferred && deferred === nextState.latestVersion) {
+          return;
+        }
+      } catch {
+        // Ignore sessionStorage errors
+      }
+    }
+
+    if (suppressPromptRef.current) {
+      pendingPromptRef.current = nextState;
+      return;
+    }
+
+    setUpdateState(nextState);
+  }, []);
+
   const checkForUpdates = useCallback(
     async (manualCheck = false) => {
+      if (!manualCheck) {
+        try {
+          const lastCheckRaw = sessionStorage.getItem(SESSION_LAST_CHECK_AT_KEY);
+          const lastCheckAt = lastCheckRaw ? parseInt(lastCheckRaw, 10) : 0;
+          if (Number.isFinite(lastCheckAt) && Date.now() - lastCheckAt < UPDATE_CHECK_COOLDOWN_MS) {
+            return;
+          }
+          sessionStorage.setItem(SESSION_LAST_CHECK_AT_KEY, String(Date.now()));
+        } catch {
+          // Ignore sessionStorage errors
+        }
+      }
+
       try {
+        let hasWaitingWorker = false;
+        if ('serviceWorker' in navigator) {
+          try {
+            const reg = await navigator.serviceWorker.getRegistration();
+            if (reg) {
+              await reg.update().catch(() => undefined);
+              hasWaitingWorker = Boolean(reg.waiting);
+            }
+          } catch {
+            // Ignore SW registration inspection errors
+          }
+        }
+
         const res = await fetch(`./version.json?t=${Date.now()}`, {
           cache: 'no-store',
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (hasWaitingWorker) {
+            presentPromptIfAllowed({
+              isOpen: true,
+              mode: 'optional',
+              currentVersion: APP_VERSION,
+              latestVersion: `${APP_VERSION}-baru`,
+              minRequiredVersion: APP_VERSION,
+              changes: [
+                'Versi aplikasi terbaru sudah siap dipasang tanpa mengganggu data yang sedang disimpan.',
+              ],
+              isApplying: false,
+            });
+          }
+          return;
+        }
 
         const manifest = (await res.json()) as Partial<VersionManifest>;
         const latestVersion = manifest.latestVersion || manifest.version || APP_VERSION;
@@ -106,11 +184,11 @@ export function useAppUpdate(
         const belowMinimum = compareSemver(APP_VERSION, minRequiredVersion) < 0;
         const hasNewer = compareSemver(APP_VERSION, latestVersion) < 0;
 
-        if (belowMinimum || hasNewer) {
+        if (belowMinimum || hasNewer || hasWaitingWorker) {
           const effectiveMode: UpdateMode =
             belowMinimum || manifest.updateMode === 'forced' ? 'forced' : 'optional';
 
-          setUpdateState({
+          presentPromptIfAllowed({
             isOpen: true,
             mode: effectiveMode,
             currentVersion: APP_VERSION,
@@ -129,17 +207,22 @@ export function useAppUpdate(
         }
       }
     },
-    [showToast]
+    [presentPromptIfAllowed, showToast]
   );
 
   useEffect(() => {
-    // Only check metadata version.json without downloading assets in background
+    // Only check metadata version.json without forcing reload
     void checkForUpdates(false);
   }, [checkForUpdates]);
 
   const dismissOptionalUpdate = useCallback(() => {
     setUpdateState((prev) => {
       if (prev.mode === 'forced') return prev;
+      try {
+        sessionStorage.setItem(SESSION_DEFERRED_VERSION_KEY, prev.latestVersion);
+      } catch {
+        // Ignore sessionStorage errors
+      }
       return { ...prev, isOpen: false };
     });
   }, []);
@@ -151,6 +234,7 @@ export function useAppUpdate(
         POST_UPDATE_STORAGE_KEY,
         updateState.latestVersion || APP_VERSION
       );
+      sessionStorage.removeItem(SESSION_DEFERRED_VERSION_KEY);
     } catch {
       // Ignore storage write errors
     }
@@ -159,7 +243,7 @@ export function useAppUpdate(
       if ('serviceWorker' in navigator) {
         const reg = await navigator.serviceWorker.getRegistration();
         if (reg) {
-          await reg.update();
+          await reg.update().catch(() => undefined);
           if (reg.waiting) {
             reg.waiting.postMessage({ type: 'APPLY_UPDATE' });
           } else if (reg.active) {

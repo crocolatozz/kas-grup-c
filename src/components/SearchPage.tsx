@@ -236,7 +236,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
               </p>
               {isLoadingHistory && (
                 <p className="mt-3 text-xs text-sky-300/80">
-                  Menyiapkan batch riwayat periode sebelumnya...
+                  Menyiapkan riwayat periode sebelumnya...
                 </p>
               )}
             </div>
@@ -249,7 +249,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
               </p>
               <p className="mt-1.5 text-[13px] text-[#9ca3af]">
                 {isLoadingHistory || (hasMoreHistory && !historyError)
-                  ? 'Memuat arsip transaksi periode sebelumnya secara bertahap.'
+                  ? 'Memuat riwayat transaksi sebelumnya secara bertahap.'
                   : historyError
                     ? historyError
                     : 'Coba gunakan kata kunci atau nominal yang berbeda.'}
@@ -260,7 +260,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                   onClick={() => void onLoadMoreHistory()}
                   className="mt-4 inline-flex h-10 items-center justify-center rounded-xl border border-sky-400/45 bg-sky-400/12 px-4 text-[13px] font-medium text-sky-300 hover:bg-sky-400/20 transition-colors"
                 >
-                  Coba muat arsip lagi
+                  Coba muat ulang
                 </button>
               )}
             </div>
@@ -270,9 +270,9 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                 <div className="px-4 py-2.5 bg-[#15181c] flex items-center justify-between gap-2 text-[13px] sm:text-sm font-medium text-sky-300 tabular-nums">
                   <span>Ditemukan {results.length} transaksi di riwayat</span>
                   {isLoadingHistory ? (
-                    <span className="text-xs font-normal text-[#9ca3af]">Memuat batch...</span>
+                    <span className="text-xs font-normal text-[#9ca3af]">Memuat...</span>
                   ) : hasMoreHistory ? (
-                    <span className="text-xs font-normal text-[#9ca3af]">Arsip bertahap</span>
+                    <span className="text-xs font-normal text-[#9ca3af]">Riwayat bertahap</span>
                   ) : null}
                 </div>
                 {visibleResults.map((tx) => {
@@ -350,7 +350,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                       ? `Tampilkan lebih banyak (${results.length - visibleResults.length} lagi)`
                       : isLoadingHistory
                         ? 'Memuat riwayat lebih lama...'
-                        : 'Muat riwayat lebih lama (batch berikutnya)'}
+                        : 'Muat riwayat lebih lama'}
                   </button>
                 </div>
               )}

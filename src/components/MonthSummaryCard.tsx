@@ -20,6 +20,7 @@ interface MonthSummaryCardProps {
   onOpenMonthPicker: () => void;
   summary: MonthlySummary;
   isSummaryReady?: boolean;
+  deferOdometer?: boolean;
   hasActiveFilter: boolean;
   typeFilter: 'all' | TransactionType;
   categoryFilter: string;
@@ -68,7 +69,7 @@ const OdometerDigit: React.FC<OdometerDigitProps> = ({
         className={`absolute left-0 right-0 top-0 flex flex-col will-change-transform ${
           reducedMotion
             ? ''
-            : 'transition-transform duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+            : 'transition-transform duration-[390ms] ease-out'
         }`}
         style={{
           transform: `translate3d(0, -${renderedDigit * 1.15}em, 0)`,
@@ -153,6 +154,7 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
   onOpenMonthPicker,
   summary,
   isSummaryReady = true,
+  deferOdometer = false,
   hasActiveFilter,
   typeFilter,
   categoryFilter,
@@ -163,19 +165,19 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
   const monthLabel = formatMonthYearID(year, monthIndex);
 
   // Tahan tampilan angka sampai snapshot awal + Saldo Lalu selesai dimuat;
-  // saat berganti bulan atau mutasi data, tahan nilai terakhir yang sudah settled
-  // agar odometer tidak pernah reset ke 0 di tengah transisi.
+  // saat berganti bulan atau menunggu modal transaksi menutup, tahan nilai terakhir yang sudah settled
+  // agar odometer tidak pernah reset ke 0 atau bertabrakan dengan transisi tutup modal.
   const hasSettledOnceRef = useRef(isSummaryReady);
   const [settledSummary, setSettledSummary] = useState<MonthlySummary>(summary);
 
   useEffect(() => {
-    if (!isSummaryReady) return;
+    if (!isSummaryReady || deferOdometer) return;
     hasSettledOnceRef.current = true;
     setSettledSummary(summary);
-  }, [isSummaryReady, summary]);
+  }, [isSummaryReady, deferOdometer, summary]);
 
   const showColdStartSkeleton = !hasSettledOnceRef.current && !isSummaryReady;
-  const activeSummary = isSummaryReady ? summary : settledSummary;
+  const activeSummary = isSummaryReady && !deferOdometer ? summary : settledSummary;
 
   const filterCriteriaParts: string[] = [];
   if (typeFilter === 'income') filterCriteriaParts.push('Pemasukan');
@@ -186,7 +188,7 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
   } else if (dateFilter.mode === 'range' && (dateFilter.startDate || dateFilter.endDate)) {
     const startLabel = dateFilter.startDate ? formatShortDateID(dateFilter.startDate) : '...';
     const endLabel = dateFilter.endDate ? formatShortDateID(dateFilter.endDate) : '...';
-    filterCriteriaParts.push(`${startLabel} s/d ${endLabel}`);
+    filterCriteriaParts.push(`${startLabel} — ${endLabel}`);
   } else {
     filterCriteriaParts.push(monthLabel);
   }

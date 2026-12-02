@@ -1,6 +1,6 @@
-/* Kas Grup C Service Worker - v1.2.6 */
+/* Kas Grup C Service Worker - v1.3.0 */
 const CACHE_PREFIX = 'kas-grup-c-';
-const APP_VERSION = '1.2.6';
+const APP_VERSION = '1.3.0';
 const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}`;
 
 const CORE_ASSETS = [
@@ -13,13 +13,25 @@ const CORE_ASSETS = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
   './splash/apple-splash.png',
+  './splash/apple-splash-1320x2868.png',
+  './splash/apple-splash-1290x2796.png',
+  './splash/apple-splash-1284x2778.png',
+  './splash/apple-splash-1242x2688.png',
+  './splash/apple-splash-1206x2622.png',
+  './splash/apple-splash-1179x2556.png',
+  './splash/apple-splash-1170x2532.png',
+  './splash/apple-splash-1125x2436.png',
+  './splash/apple-splash-828x1792.png',
+  './splash/apple-splash-750x1334.png',
 ];
 
 self.addEventListener('install', (event) => {
   // Do NOT call self.skipWaiting() blindly so new SW never activates in background without user confirmation
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(CORE_ASSETS).catch(() => undefined);
+      return Promise.allSettled(
+        CORE_ASSETS.map((assetUrl) => cache.add(assetUrl).catch(() => undefined))
+      );
     })
   );
 });

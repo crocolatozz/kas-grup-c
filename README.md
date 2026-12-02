@@ -1,4 +1,4 @@
-# Kas Grup C (`v1.2.6`)
+# Kas Grup C (`v1.3.0`)
 
 Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan **Kas Grup C** bernuansa *native app* untuk iOS Safari dan desktop, menggunakan tema gelap **Carbon** (`#090a0b`) dengan aksen **Electric Cyan** (`#38bdf8`) yang terukur serta tipografi angka sejajar (`tabular-nums`).
 
@@ -16,12 +16,12 @@ Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan
 - **Navigasi Bulan, Month Picker & Standar Tanggal `DD/MM/YYYY`**:
   - Label bulan/tahun rata tengah berukuran tegas membuka **Month Picker** dengan penanda outline biru untuk memilih bulan dan tahun secara langsung.
   - Format tanggal singkat diseragamkan ke `DD/MM/YYYY` tanpa tampilan jam di UI (timestamp lengkap tetap tersimpan di balik layar untuk akurasi urutan), dan field tanggal di form transaksi memakai format tanggal panjang dengan stepper `<` / `>`.
-  - `Saldo Lalu` dihitung kumulatif dari seluruh transaksi aktif sebelum awal bulan aktif; kartu ringkasan menampilkan **Saldo Akhir** dengan efek *Odometer rolling number* (`250ms` + *cold-start readiness gate*) dan 3 kolom sejajar (`Saldo Lalu` | `Masuk` | `Keluar`).
+  - `Saldo Lalu` dihitung kumulatif dari seluruh transaksi aktif sebelum awal bulan aktif; kartu ringkasan menampilkan **Saldo Akhir** dengan efek *Odometer rolling number* (`390ms ease-out` + *cold-start readiness gate* + jeda pasca-tutup modal) dan 3 kolom sejajar (`Saldo Lalu` | `Masuk` | `Keluar`), serta mendukung gestur **tarik untuk memperbarui (*Pull-to-Refresh*)** di halaman utama.
 - **Halaman Penuh Pencarian Lintas Riwayat & Filter**:
   - Pencarian tampil sebagai **halaman penuh (*full page view*)** berlatar solid gelap yang menelusuri seluruh riwayat transaksi serta bebas dari dobel tombol `x`.
-  - Filter tampil sebagai **halaman penuh (*full page view*)** dengan ikon SVG pada setiap label dan pil (`Tipe Transaksi`, `Kategori`, `Filter Tanggal`), tombol **Reset** merah, serta kartu hasil filter 2 baris + 3 kolom metrik (`Masuk`, `Keluar`, `Selisih`).
-- **Ikon Kantong Uang Rp SVG, Anti-Zoom iOS Safari & GitHub Pages**:
-  - Aset PWA (`favicon`, `apple-touch-icon`, `192x192`, `512x512`, `maskable`, dan *splash screen*) menggunakan ikon kantong uang berlabel `Rp` bertema Electric Cyan di atas latar gelap Carbon.
+  - Filter tampil sebagai **halaman penuh (*full page view*)** dengan ikon SVG pada setiap label dan pil (`Tipe Transaksi`, `Kategori`, `Filter Tanggal` termasuk pemilih bulan mandiri pada tab `Per Bulan`), tombol **Reset** merah, serta kartu hasil filter 2 baris + 3 kolom metrik (`Masuk`, `Keluar`, `Selisih`).
+- **Ikon Kantong Uang Rp SVG, Splash Screen iOS, Anti-Zoom & GitHub Pages**:
+  - Aset PWA (`favicon`, `apple-touch-icon`, `192x192`, `512x512`, `maskable`, dan *splash screen* statis portret `#090a0b` di `public/splash/`) menggunakan ikon kantong uang berlabel `Rp` bertema Electric Cyan di atas latar gelap Carbon, lengkap dengan konfirmasi pembaruan (`Perbarui Sekarang` / `Nanti`).
   - Anti-pinch/double-tap zoom, ukuran font input minimal `16px` (`text-base`) agar bebas auto-zoom keyboard iOS, serta deploy otomatis ke GitHub Pages (`kas-grup-c`) via `.github/workflows/deploy.yml` (Node.js 24 LTS) dengan `base: './'`.
 
 ## Struktur Koleksi Firestore

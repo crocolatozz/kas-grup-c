@@ -20,7 +20,6 @@ import {
   AccountIcon,
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
-  BanknoteIcon,
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -28,9 +27,9 @@ import {
   EditIcon,
   NoteIcon,
   PlusIcon,
+  RpIcon,
   TagIcon,
   TrashIcon,
-  WalletIcon,
 } from './icons/AppIcons';
 import {
   CATEGORY_COLOR_MAP,
@@ -458,7 +457,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               {isAdmin && confirmDeleteOpen && (
                 <div className="animate-fade-in rounded-2xl border border-rose-400/35 bg-rose-400/10 p-4 space-y-3">
                   <p className="text-[13px] font-medium text-rose-200 leading-relaxed">
-                    Hapus transaksi ini? Data akan ditandai terhapus (soft-delete) dan saldo otomatis diperbarui.
+                    Hapus transaksi ini? Daftar transaksi dan saldo akan otomatis diperbarui.
                   </p>
                   <div className="grid grid-cols-2 gap-2.5">
                     <button
@@ -565,73 +564,71 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
               </div>
 
-              {/* Nominal: ikon di kiri, input Rp 0 di kanan (min-w-0 flex-1, >= 16px text-base) */}
-              <div className="flex items-center gap-2.5">
+              {/* Nominal & Sumber Dana sejajar: ikon Rp biru statis + kotak nominal 9 digit + Tunai (hijau) & Bank (biru) */}
+              <div className="flex items-center gap-2 min-w-0">
                 <label
                   htmlFor="tx-amount"
                   aria-label="Nominal transaksi"
-                  className="inline-flex h-11 w-6 items-center justify-center text-sky-300 shrink-0 cursor-pointer"
+                  className="inline-flex h-11 w-6 items-center justify-center text-sky-400 shrink-0 cursor-pointer"
                 >
-                  <BanknoteIcon className="w-5 h-5" />
+                  <RpIcon className="w-5 h-5" />
                 </label>
-                <div className="relative min-w-0 flex-1">
-                  <span
-                    className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-base font-semibold transition-colors ${nominalAccentClass}`}
-                  >
-                    Rp
-                  </span>
-                  <input
-                    id="tx-amount"
-                    name="tx-nominal-input"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                    aria-autocomplete="none"
-                    data-form-type="other"
-                    placeholder="0"
-                    value={amountInput}
-                    onChange={(e) => {
-                      setAmountInput(formatThousandInput(e.target.value));
-                      if (formError) setFormError('');
-                    }}
-                    className={`w-full h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-10 pr-3.5 text-base font-semibold tabular-nums placeholder:text-[#6b7280] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40 transition-colors ${nominalAccentClass}`}
-                  />
-                </div>
-              </div>
 
-              {/* Sumber Dana: tanpa label teks, 1 ikon di sisi kiri + ikon di dalam tombol Tunai & Bank */}
-              <div className="flex items-center gap-2.5">
-                <span
+                <input
+                  id="tx-amount"
+                  name="tx-nominal-input"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  aria-autocomplete="none"
+                  data-form-type="other"
+                  maxLength={11}
+                  placeholder="0"
+                  value={amountInput}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, '').slice(0, 9);
+                    setAmountInput(formatThousandInput(digits));
+                    if (formError) setFormError('');
+                  }}
+                  className={`w-[162px] sm:w-[276px] shrink-0 h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3 text-base font-semibold tabular-nums placeholder:text-[#6b7280] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40 transition-colors ${nominalAccentClass}`}
+                />
+
+                <div
+                  role="group"
                   aria-label="Sumber dana"
-                  className="inline-flex h-10 w-6 items-center justify-center text-sky-300 shrink-0"
+                  className="ml-auto flex items-center gap-1.5 shrink-0"
                 >
-                  <WalletIcon className="w-5 h-5" />
-                </span>
-                <div className="min-w-0 flex-1 grid grid-cols-2 gap-2">
-                  {(['Tunai', 'Bank'] as const).map((src) => {
-                    const active = account === src;
-                    return (
-                      <button
-                        key={src}
-                        type="button"
-                        onClick={() => setAccount(src)}
-                        className={`inline-flex h-10 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors ${
-                          active
-                            ? 'border-sky-400/60 bg-sky-400/12 text-sky-300'
-                            : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-[#f4f6f8]'
-                        }`}
-                      >
-                        <AccountIcon
-                          account={src}
-                          className={`w-4 h-4 shrink-0 ${active ? 'text-sky-300' : 'text-[#9ca3af]'}`}
-                        />
-                        <span>{src}</span>
-                      </button>
-                    );
-                  })}
+                  <button
+                    type="button"
+                    onClick={() => setAccount('Tunai')}
+                    aria-label="Tunai"
+                    aria-pressed={account === 'Tunai'}
+                    title="Tunai"
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
+                      account === 'Tunai'
+                        ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-300'
+                        : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-emerald-300'
+                    }`}
+                  >
+                    <AccountIcon account="Tunai" className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAccount('Bank')}
+                    aria-label="Bank"
+                    aria-pressed={account === 'Bank'}
+                    title="Bank"
+                    className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
+                      account === 'Bank'
+                        ? 'border-sky-400/60 bg-sky-400/15 text-sky-300'
+                        : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-sky-300'
+                    }`}
+                  >
+                    <AccountIcon account="Bank" className="w-5 h-5" />
+                  </button>
                 </div>
               </div>
 
