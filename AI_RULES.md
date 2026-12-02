@@ -31,8 +31,9 @@ Dokumen ini menjadi pedoman wajib bagi setiap pembaruan kode pada repositori **K
 - **Nol Emoji & Nol Dialog Bawaan Browser**:
   - Dilarang menggunakan emoji di kode maupun UI; gunakan inline SVG kontekstual.
   - Dilarang menggunakan `alert()`, `confirm()`, atau `prompt()` bawaan browser; gunakan In-App Toast 4-varian (`success`, `info`, `warning`, `error`) atau Custom Modal.
-- **iOS Safari PWA Safe-Area**:
-  - Gunakan `viewport-fit=cover`, `overflow-x: clip`, `env(safe-area-inset-top)`, dan `env(safe-area-inset-bottom)` pada header, toast, modal, tombol aksi, dan footer.
+- **iOS Safari PWA Safe-Area & Anti-Zoom**:
+  - Gunakan `viewport-fit=cover`, `maximum-scale=1.0, user-scalable=no`, `touch-action: manipulation`, `overflow-x: clip`, `env(safe-area-inset-top)`, dan `env(safe-area-inset-bottom)` pada header, toast, modal, tombol aksi, dan footer.
+  - Pastikan seluruh `<input>` dan `<textarea>` berukuran font minimal `16px` (`text-base`) untuk mencegah auto-zoom keyboard iOS Safari, dan gunakan latar solid gelap `#090a0b` (tanpa `backdrop-blur`) pada header/area atas layar.
   - Gunakan *single-layer static PNG splash screen* dan transisi tampilan *pure opacity fade-in*.
 - **Credit Footer**:
   - Wajib menampilkan footer *low-key* dengan teks persis:
@@ -45,8 +46,10 @@ Dokumen ini menjadi pedoman wajib bagi setiap pembaruan kode pada repositori **K
   - Publik bersifat *read-only*.
   - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header lalu validasi PIN `170057` terhadap SHA-256 `adminHash` (`77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da`); setelah berhasil, status *unlocked* disimpan permanen di `localStorage` perangkat dan trigger tap 5x judul dinonaktifkan.
 - **Soft-Delete & Admin Hash**:
-  - Seluruh operasi tulis (create, update, soft-delete, create category, dan auto-seed) wajib menyertakan `adminHash` yang valid.
-  - Penghapusan transaksi wajib menggunakan *soft-delete* (`isDeleted: true`) dan seluruh daftar serta perhitungan saldo (termasuk carry-over `Saldo Lalu`) wajib menyaring dokumen `isDeleted === true`.
+  - Seluruh operasi tulis (create, update, soft-delete, create/update/delete category, dan auto-seed) wajib menyertakan `adminHash` yang valid.
+  - Penghapusan transaksi maupun kategori kustom wajib menggunakan *soft-delete* (`isDeleted: true`) dan penghapusan kategori kustom harus memigrasikan transaksi terkait ke `Lainnya`; seluruh daftar serta perhitungan saldo (termasuk carry-over `Saldo Lalu`) wajib menyaring dokumen `isDeleted === true`.
+- **Windowed Firestore & Indeks Komposit**:
+  - Listener realtime aktif dibatasi ke rentang bulan terbaru sementara bulan lawas dimuat *on-demand*, selaras dengan definisi di `firestore.indexes.json` (disertai fallback single-field aman).
 
 ## 4. Alur Dual-Mode Update & Toast Pasca-Update
 

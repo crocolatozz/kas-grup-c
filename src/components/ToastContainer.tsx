@@ -78,7 +78,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto animate-fade-in w-full max-w-md flex items-center gap-3 rounded-2xl border ${style.border} bg-[#111316]/95 backdrop-blur-md px-4 py-3 shadow-2xl shadow-black/60`}
+            className={`pointer-events-auto animate-fade-in w-full max-w-md flex items-center gap-3 rounded-2xl border ${style.border} bg-[#111316] px-4 py-3 shadow-2xl shadow-black/60`}
           >
             <VariantSvg
               variant={toast.variant}
@@ -87,7 +87,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-[#f4f6f8] leading-snug">{toast.title}</p>
               {toast.description && (
-                <p className="mt-0.5 text-xs text-[#9ca3af] leading-snug">
+                <p className="mt-0.5 text-[13px] text-[#9ca3af] leading-snug">
                   {toast.description}
                 </p>
               )}

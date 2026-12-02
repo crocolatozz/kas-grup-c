@@ -45,7 +45,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 pt-safe bg-[#090a0b]/90 backdrop-blur-md border-b border-[#1e2329]">
+    <header className="sticky top-0 z-30 pt-safe bg-[#090a0b] border-b border-[#1e2329]">
       <div className="mx-auto max-w-5xl px-4 h-14 grid grid-cols-[44px_1fr_44px] items-center">
         {/* Kiri: Tombol Filter */}
         <button

@@ -9,7 +9,7 @@ interface ChangelogModalProps {
 
 export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose }) => {
   const [openVersion, setOpenVersion] = useState<string>(
-    CHANGELOG_RELEASES[0]?.version ?? '1.2.3'
+    CHANGELOG_RELEASES[0]?.version ?? '1.2.5'
   );
 
   if (!isOpen) return null;
@@ -31,7 +31,7 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
             <h2 id="changelog-modal-title" className="text-base font-semibold text-[#f4f6f8]">
               Riwayat Pembaruan
             </h2>
-            <p className="text-xs text-[#9ca3af]">Catatan rilis Kas Grup C</p>
+            <p className="text-[13px] text-[#9ca3af]">Catatan rilis Kas Grup C</p>
           </div>
           <button
             type="button"

@@ -2,13 +2,17 @@ import {
   collection,
   doc,
   documentId,
+  getAggregateFromServer,
   getDocs,
   onSnapshot,
+  orderBy,
   query,
   setDoc,
+  sum,
   updateDoc,
   where,
   writeBatch,
+  type QueryConstraint,
   type Unsubscribe,
 } from 'firebase/firestore';
 import {
@@ -53,6 +57,16 @@ function writeLocalCache<T>(key: string, items: T[]): void {
   } catch {
     // Ignore storage quota errors
   }
+}
+
+function isMissingIndexError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = (err as { code?: string }).code;
+  const message = (err as { message?: string }).message ?? '';
+  return (
+    code === 'failed-precondition' ||
+    message.toLowerCase().includes('requires an index')
+  );
 }
 
 function normalizeTransaction(id: string, data: Record<string, unknown>): TransactionItem {
@@ -100,7 +114,7 @@ function normalizeCategory(id: string, data: Record<string, unknown>): CategoryI
     icon: canonical?.icon ?? ((typeof data.icon === 'string' ? data.icon : 'lainnya') as CategoryIconKey),
     color: canonical?.color ?? ((typeof data.color === 'string' ? data.color : 'slate') as CategoryColorKey),
     isDefault: canonical ? true : data.isDefault === true,
-    isDeleted: data.isDeleted === true,
+    isDeleted: canonical ? false : data.isDeleted === true,
     order: canonical?.order ?? (typeof data.order === 'number' ? data.order : 99),
     createdAt: typeof data.createdAt === 'string' ? data.createdAt : undefined,
   };
@@ -138,6 +152,48 @@ function mergeSeedIntoLocalCache(forceOverwriteNonDeleted: boolean): number {
   }
   writeLocalCache(LOCAL_CAT_CACHE_KEY, Array.from(catMap.values()));
   return changed;
+}
+
+function mergeWindowIntoLocalCache(
+  windowStartMs: number,
+  activeWindowItems: TransactionItem[]
+): void {
+  const existing = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
+  const preservedBeforeWindow = existing.filter(
+    (item) => item.timestampMs < windowStartMs
+  );
+  const merged = new Map<string, TransactionItem>();
+
+  for (const item of preservedBeforeWindow) {
+    merged.set(item.id, item);
+  }
+  for (const item of activeWindowItems) {
+    merged.set(item.id, item);
+  }
+
+  writeLocalCache(LOCAL_TX_CACHE_KEY, Array.from(merged.values()));
+}
+
+function mergeRangeIntoLocalCache(
+  startMs: number,
+  endMs: number | null,
+  activeItems: TransactionItem[]
+): void {
+  const existing = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
+  const merged = new Map<string, TransactionItem>();
+
+  for (const item of existing) {
+    const insideRange =
+      item.timestampMs >= startMs && (endMs === null || item.timestampMs < endMs);
+    if (!insideRange) {
+      merged.set(item.id, item);
+    }
+  }
+  for (const item of activeItems) {
+    merged.set(item.id, item);
+  }
+
+  writeLocalCache(LOCAL_TX_CACHE_KEY, Array.from(merged.values()));
 }
 
 /**
@@ -361,7 +417,13 @@ export async function resyncSeedToFirestore(
   };
 }
 
-export function subscribeTransactions(
+/**
+ * Windowed real-time subscription: hanya mendengarkan transaksi dari `windowStartMs` ke depan
+ * agar hemat kuota baca Firestore saat koleksi bertumbuh. Otomatis fallback ke single-field range query
+ * bila index komposit `(isDeleted, timestampMs)` belum dideploy di Firestore.
+ */
+export function subscribeTransactionsWindow(
+  windowStartMs: number,
   onData: (items: TransactionItem[]) => void,
   onError: (err: Error) => void
 ): Unsubscribe {
@@ -369,37 +431,258 @@ export function subscribeTransactions(
     const cached =
       readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
     writeLocalCache(LOCAL_TX_CACHE_KEY, cached);
-    onData(cached.filter((t) => !t.isDeleted).sort((a, b) => b.timestampMs - a.timestampMs));
+    onData(
+      cached
+        .filter((t) => t.isDeleted !== true && t.timestampMs >= windowStartMs)
+        .sort((a, b) => b.timestampMs - a.timestampMs)
+    );
     return () => undefined;
   }
 
   const db = getFirestoreDb();
   const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
+  let disposed = false;
+  let activeUnsub: Unsubscribe | null = null;
 
-  return onSnapshot(
-    txCol,
-    (snapshot) => {
-      const all: TransactionItem[] = snapshot.docs.map((d) =>
-        normalizeTransaction(d.id, d.data() as Record<string, unknown>)
-      );
-      writeLocalCache(LOCAL_TX_CACHE_KEY, all);
-      const active = all
-        .filter((t) => t.isDeleted !== true)
+  const attachListener = (useCompositeQuery: boolean) => {
+    if (disposed) return;
+
+    const constraints: QueryConstraint[] = useCompositeQuery
+      ? [
+          where('isDeleted', '==', false),
+          where('timestampMs', '>=', windowStartMs),
+          orderBy('timestampMs', 'desc'),
+        ]
+      : [where('timestampMs', '>=', windowStartMs), orderBy('timestampMs', 'desc')];
+
+    const windowedQuery = query(txCol, ...constraints);
+
+    activeUnsub = onSnapshot(
+      windowedQuery,
+      (snapshot) => {
+        if (disposed) return;
+        const active = snapshot.docs
+          .map((d) => normalizeTransaction(d.id, d.data() as Record<string, unknown>))
+          .filter((t) => t.isDeleted !== true)
+          .sort((a, b) => b.timestampMs - a.timestampMs);
+
+        mergeWindowIntoLocalCache(windowStartMs, active);
+        onData(active);
+      },
+      (error) => {
+        if (disposed) return;
+        if (useCompositeQuery && isMissingIndexError(error)) {
+          if (activeUnsub) activeUnsub();
+          attachListener(false);
+          return;
+        }
+
+        const cached = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY);
+        if (cached && cached.length > 0) {
+          onData(
+            cached
+              .filter((t) => t.isDeleted !== true && t.timestampMs >= windowStartMs)
+              .sort((a, b) => b.timestampMs - a.timestampMs)
+          );
+        }
+        onError(error);
+      }
+    );
+  };
+
+  attachListener(true);
+
+  return () => {
+    disposed = true;
+    if (activeUnsub) activeUnsub();
+  };
+}
+
+/**
+ * Memuat transaksi untuk rentang waktu tertentu secara on-demand (mis. bulan lawas atau filter tanggal).
+ */
+export async function fetchTransactionsInRange(
+  startMs: number,
+  endMs: number | null
+): Promise<TransactionItem[]> {
+  if (!isFirebaseConfigured()) {
+    const cached =
+      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
+    return cached
+      .filter(
+        (t) =>
+          t.isDeleted !== true &&
+          t.timestampMs >= startMs &&
+          (endMs === null || t.timestampMs < endMs)
+      )
+      .sort((a, b) => b.timestampMs - a.timestampMs);
+  }
+
+  const db = getFirestoreDb();
+  const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
+
+  const runQuery = async (useCompositeQuery: boolean) => {
+    const constraints: QueryConstraint[] = [];
+    if (useCompositeQuery) {
+      constraints.push(where('isDeleted', '==', false));
+    }
+    constraints.push(where('timestampMs', '>=', startMs));
+    if (endMs !== null) {
+      constraints.push(where('timestampMs', '<', endMs));
+    }
+    constraints.push(orderBy('timestampMs', 'desc'));
+    return getDocs(query(txCol, ...constraints));
+  };
+
+  try {
+    let snapshot;
+    try {
+      snapshot = await runQuery(true);
+    } catch (err) {
+      if (!isMissingIndexError(err)) throw err;
+      snapshot = await runQuery(false);
+    }
+
+    const active = snapshot.docs
+      .map((d) => normalizeTransaction(d.id, d.data() as Record<string, unknown>))
+      .filter((t) => t.isDeleted !== true)
+      .sort((a, b) => b.timestampMs - a.timestampMs);
+
+    mergeRangeIntoLocalCache(startMs, endMs, active);
+    return active;
+  } catch (err) {
+    const cached = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY);
+    if (cached && cached.length > 0) {
+      return cached
+        .filter(
+          (t) =>
+            t.isDeleted !== true &&
+            t.timestampMs >= startMs &&
+            (endMs === null || t.timestampMs < endMs)
+        )
         .sort((a, b) => b.timestampMs - a.timestampMs);
-      onData(active);
-    },
-    (error) => {
+    }
+    throw err;
+  }
+}
+
+/**
+ * Memuat seluruh transaksi aktif sebelum `beforeMs` secara on-demand (untuk Pencarian lintas riwayat
+ * atau filter rentang terbuka).
+ */
+export async function fetchTransactionsBefore(
+  beforeMs: number
+): Promise<TransactionItem[]> {
+  if (!isFirebaseConfigured()) {
+    const cached =
+      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
+    return cached
+      .filter((t) => t.isDeleted !== true && t.timestampMs < beforeMs)
+      .sort((a, b) => b.timestampMs - a.timestampMs);
+  }
+
+  const db = getFirestoreDb();
+  const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
+
+  const runQuery = async (useCompositeQuery: boolean) => {
+    const constraints: QueryConstraint[] = useCompositeQuery
+      ? [
+          where('isDeleted', '==', false),
+          where('timestampMs', '<', beforeMs),
+          orderBy('timestampMs', 'desc'),
+        ]
+      : [where('timestampMs', '<', beforeMs), orderBy('timestampMs', 'desc')];
+    return getDocs(query(txCol, ...constraints));
+  };
+
+  let snapshot;
+  try {
+    snapshot = await runQuery(true);
+  } catch (err) {
+    if (!isMissingIndexError(err)) throw err;
+    snapshot = await runQuery(false);
+  }
+
+  const active = snapshot.docs
+    .map((d) => normalizeTransaction(d.id, d.data() as Record<string, unknown>))
+    .filter((t) => t.isDeleted !== true)
+    .sort((a, b) => b.timestampMs - a.timestampMs);
+
+  mergeRangeIntoLocalCache(0, beforeMs, active);
+  return active;
+}
+
+export interface CarryOverResult {
+  carryOver: number;
+  fallbackItemsBefore?: TransactionItem[];
+}
+
+/**
+ * Menghitung kumulatif Saldo Lalu (`timestampMs < targetMs`) langsung di server Firestore
+ * memakai `getAggregateFromServer` (hanya 2 agregasi ringan). Jika index komposit belum dideploy,
+ * fallback otomatis ke query range tunggal dan mengembalikan item agar tidak dibaca ulang.
+ */
+export async function fetchCarryOverBefore(targetMs: number): Promise<CarryOverResult> {
+  if (!isFirebaseConfigured()) {
+    const cached =
+      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
+    let carryOver = 0;
+    for (const tx of cached) {
+      if (tx.isDeleted !== true && tx.timestampMs < targetMs) {
+        carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
+      }
+    }
+    return { carryOver };
+  }
+
+  const db = getFirestoreDb();
+  const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
+
+  try {
+    const incomeQuery = query(
+      txCol,
+      where('isDeleted', '==', false),
+      where('type', '==', 'income'),
+      where('timestampMs', '<', targetMs)
+    );
+    const expenseQuery = query(
+      txCol,
+      where('isDeleted', '==', false),
+      where('type', '==', 'expense'),
+      where('timestampMs', '<', targetMs)
+    );
+
+    const [incomeSnap, expenseSnap] = await Promise.all([
+      getAggregateFromServer(incomeQuery, { total: sum('amount') }),
+      getAggregateFromServer(expenseQuery, { total: sum('amount') }),
+    ]);
+
+    const totalIncome = Number(incomeSnap.data().total ?? 0);
+    const totalExpense = Number(expenseSnap.data().total ?? 0);
+    return { carryOver: Math.round(totalIncome - totalExpense) };
+  } catch (err) {
+    if (!isMissingIndexError(err)) {
       const cached = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY);
       if (cached && cached.length > 0) {
-        onData(
-          cached
-            .filter((t) => t.isDeleted !== true)
-            .sort((a, b) => b.timestampMs - a.timestampMs)
-        );
+        let carryOver = 0;
+        for (const tx of cached) {
+          if (tx.isDeleted !== true && tx.timestampMs < targetMs) {
+            carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
+          }
+        }
+        return { carryOver };
       }
-      onError(error);
+      throw err;
     }
-  );
+
+    // Composite index belum tersedia: fallback single-field query sekali saja
+    const itemsBefore = await fetchTransactionsBefore(targetMs);
+    let carryOver = 0;
+    for (const tx of itemsBefore) {
+      carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
+    }
+    return { carryOver, fallbackItemsBefore: itemsBefore };
+  }
 }
 
 export function subscribeCategories(
@@ -574,11 +857,203 @@ export async function createCategory(
 
   if (!isFirebaseConfigured()) {
     const cached = readLocalCache<CategoryItem>(LOCAL_CAT_CACHE_KEY) ?? DEFAULT_CATEGORIES;
-    writeLocalCache(LOCAL_CAT_CACHE_KEY, [...cached, item]);
+    const exists = cached.some((c) => c.id === id);
+    writeLocalCache(
+      LOCAL_CAT_CACHE_KEY,
+      exists ? cached.map((c) => (c.id === id ? item : c)) : [...cached, item]
+    );
     return item;
   }
 
   const db = getFirestoreDb();
   await setDoc(doc(db, COLLECTIONS.CATEGORIES, id), item);
   return item;
+}
+
+/**
+ * Edit cepat kategori kustom (bukan kategori bawaan default).
+ * Apabila nama kategori berubah, seluruh transaksi terkait ikut diperbarui dalam batch.
+ */
+export async function updateCategory(
+  existing: CategoryItem,
+  input: { name: string; icon: CategoryIconKey; color: CategoryColorKey },
+  adminHash: string
+): Promise<CategoryItem> {
+  const isProtectedDefault =
+    existing.isDefault ||
+    DEFAULT_CATEGORIES.some(
+      (d) =>
+        d.id === existing.id ||
+        d.name.toLowerCase() === existing.name.trim().toLowerCase()
+    );
+  if (isProtectedDefault) {
+    throw new Error('Kategori bawaan tidak dapat diubah.');
+  }
+
+  const nextName = input.name.trim();
+  const updated: CategoryItem = {
+    ...existing,
+    name: nextName,
+    icon: input.icon,
+    color: input.color,
+    adminHash,
+  };
+  const nameChanged = existing.name !== nextName;
+
+  if (!isFirebaseConfigured()) {
+    const cachedCats =
+      readLocalCache<CategoryItem>(LOCAL_CAT_CACHE_KEY) ?? DEFAULT_CATEGORIES;
+    writeLocalCache(
+      LOCAL_CAT_CACHE_KEY,
+      cachedCats.map((c) => (c.id === existing.id ? updated : c))
+    );
+
+    if (nameChanged) {
+      const cachedTx = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
+      const nowISO = new Date().toISOString();
+      writeLocalCache(
+        LOCAL_TX_CACHE_KEY,
+        cachedTx.map((tx) =>
+          tx.category === existing.name
+            ? { ...tx, category: nextName, updatedAt: nowISO, adminHash }
+            : tx
+        )
+      );
+    }
+    return updated;
+  }
+
+  const db = getFirestoreDb();
+  await updateDoc(doc(db, COLLECTIONS.CATEGORIES, existing.id), {
+    name: nextName,
+    icon: input.icon,
+    color: input.color,
+    adminHash,
+  });
+
+  if (nameChanged) {
+    const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
+    const matchingQuery = query(txCol, where('category', '==', existing.name));
+    const snap = await getDocs(matchingQuery);
+    if (!snap.empty) {
+      const nowISO = new Date().toISOString();
+      const CHUNK_SIZE = 450;
+      for (let i = 0; i < snap.docs.length; i += CHUNK_SIZE) {
+        const batch = writeBatch(db);
+        const slice = snap.docs.slice(i, i + CHUNK_SIZE);
+        for (const d of slice) {
+          batch.update(d.ref, {
+            category: nextName,
+            updatedAt: nowISO,
+            adminHash,
+          });
+        }
+        await batch.commit();
+      }
+    }
+  }
+
+  return updated;
+}
+
+/**
+ * Hapus (soft-delete sesuai aturan Firestore) kategori kustom milik Admin dan
+ * migrasikan otomatis seluruh transaksi yang memakainya ke kategori `Lainnya`.
+ */
+export async function deleteCategoryAndMigrate(
+  existing: CategoryItem,
+  adminHash: string
+): Promise<{ migratedCount: number }> {
+  const isProtectedDefault =
+    existing.isDefault ||
+    DEFAULT_CATEGORIES.some(
+      (d) =>
+        d.id === existing.id ||
+        d.name.toLowerCase() === existing.name.trim().toLowerCase()
+    );
+
+  if (isProtectedDefault) {
+    throw new Error('Kategori bawaan tidak dapat dihapus.');
+  }
+
+  const nowISO = new Date().toISOString();
+
+  if (!isFirebaseConfigured()) {
+    const cachedCats =
+      readLocalCache<CategoryItem>(LOCAL_CAT_CACHE_KEY) ?? DEFAULT_CATEGORIES;
+    writeLocalCache(
+      LOCAL_CAT_CACHE_KEY,
+      cachedCats.map((c) =>
+        c.id === existing.id ? { ...c, isDeleted: true, adminHash } : c
+      )
+    );
+
+    const cachedTx = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
+    let migratedCount = 0;
+    const nextTx = cachedTx.map((tx) => {
+      if (tx.category === existing.name) {
+        migratedCount += 1;
+        return { ...tx, category: 'Lainnya', updatedAt: nowISO, adminHash };
+      }
+      return tx;
+    });
+    writeLocalCache(LOCAL_TX_CACHE_KEY, nextTx);
+    return { migratedCount };
+  }
+
+  const db = getFirestoreDb();
+  const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
+  const matchingQuery = query(txCol, where('category', '==', existing.name));
+  const snap = await getDocs(matchingQuery);
+
+  let migratedCount = 0;
+  if (!snap.empty) {
+    const CHUNK_SIZE = 450;
+    for (let i = 0; i < snap.docs.length; i += CHUNK_SIZE) {
+      const batch = writeBatch(db);
+      const slice = snap.docs.slice(i, i + CHUNK_SIZE);
+      for (const d of slice) {
+        const data = d.data() as Record<string, unknown>;
+        if (data.isDeleted !== true) {
+          migratedCount += 1;
+        }
+        batch.update(d.ref, {
+          category: 'Lainnya',
+          updatedAt: nowISO,
+          adminHash,
+        });
+      }
+      await batch.commit();
+    }
+  }
+
+  await updateDoc(doc(db, COLLECTIONS.CATEGORIES, existing.id), {
+    isDeleted: true,
+    deletedAt: nowISO,
+    adminHash,
+  });
+
+  // Sinkronkan juga cache lokal agar tetap konsisten saat offline
+  const cachedCats = readLocalCache<CategoryItem>(LOCAL_CAT_CACHE_KEY);
+  if (cachedCats) {
+    writeLocalCache(
+      LOCAL_CAT_CACHE_KEY,
+      cachedCats.map((c) =>
+        c.id === existing.id ? { ...c, isDeleted: true, adminHash } : c
+      )
+    );
+  }
+  const cachedTx = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY);
+  if (cachedTx) {
+    writeLocalCache(
+      LOCAL_TX_CACHE_KEY,
+      cachedTx.map((tx) =>
+        tx.category === existing.name
+          ? { ...tx, category: 'Lainnya', updatedAt: nowISO, adminHash }
+          : tx
+      )
+    );
+  }
+
+  return { migratedCount };
 }

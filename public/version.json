@@ -1,17 +1,16 @@
 {
-  "version": "1.2.3",
-  "latestVersion": "1.2.3",
+  "version": "1.2.5",
+  "latestVersion": "1.2.5",
   "minRequiredVersion": "1.0.0",
   "updateMode": "optional",
   "updateType": "Bug Fix",
-  "releasedAt": "2026-12-01T23:30:00+07:00",
-  "notes": "Perbaikan bug & penyempurnaan UI v1.2.3: ikon SVG standalone tanpa frame + ikon label form, stepper tanggal < / >, nominal dinamis emerald/rose, FAB + di atas footer, desain ulang kartu hasil filter, skala font minimal 12px & anti-seleksi teks UI, serta state optimistik aman dan package-lock.json deterministik.",
+  "releasedAt": "2026-12-01T23:59:00+07:00",
+  "notes": "Perbaikan bug & kalibrasi UX v1.2.5: penyeragaman baris Sumber Dana & Catatan modal 1 halaman tanpa label (ikon kiri + input Catatan 16px), kalibrasi hierarki ukuran font agar bebas sesak tanpa membesarkan Saldo Akhir, hapus kategori kustom Admin dengan migrasi otomatis ke Lainnya, windowed Firestore subscription + muat bulan lawas on-demand, serta rotasi cache SW kas-grup-c-v1.2.5.",
   "changes": [
-    "Ikon SVG berdiri sendiri tanpa kotak/frame luar yang proporsional serta penambahan ikon SVG pada seluruh 6 label form TransactionModal.",
-    "Stepper tanggal (< / >) berbasis WIB +07:00 tanpa dropdown chevron pada modal Tambah/Edit Transaksi.",
-    "Label Nominal dinamis berwarna hijau (Pemasukan) / merah (Pengeluaran) dengan placeholder 0 abu-abu.",
-    "Tombol floating + diposisikan tepat di atas garis batas footer dan safe-area iOS tanpa menutupi item transaksi.",
-    "Saat filter aktif, Month Switcher & Saldo Akhir disembunyikan dan kartu hasil filter menampilkan 2 baris kriteria + tombol Reset merah + 3 kolom metrik.",
-    "Skala font minimal 12px, anti-seleksi teks native app, state optimistik terdeduplikasi dengan rollback aman, smooth auto-scroll khusus aksi user, dan sinkronisasi package-lock.json + cache SW v1.2.3."
+    "Penyeragaman baris Sumber Dana & Catatan pada modal Tambah/Edit Transaksi (ikon di kiri tanpa label teks, ikon tetap di tombol Tunai/Bank, input Catatan placeholder 16px, tetap muat 1 halaman HP tanpa scroll).",
+    "Kalibrasi hierarki font di seluruh komponen agar seimbang dengan input 16px tanpa membesarkan Saldo Akhir maupun judul header.",
+    "Hapus kategori kustom milik Admin (bukan kategori bawaan) lengkap dengan migrasi otomatis seluruh transaksi terkait ke Lainnya.",
+    "Windowed Firestore subscription untuk 3 bulan terbaru + agregasi Saldo Lalu di server serta pemuatan bulan lawas dan pencarian on-demand yang selaras dengan firestore.indexes.json.",
+    "Rotasi cache Service Worker ke kas-grup-c-v1.2.5."
   ]
 }

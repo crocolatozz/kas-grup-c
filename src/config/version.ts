@@ -1,5 +1,5 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.2.3';
+export const APP_VERSION = '1.2.5';
 export const APP_UPDATE_TYPE = 'Bug Fix';
 
 export interface ChangelogRelease {
@@ -10,6 +10,30 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.2.5',
+    type: 'Bug Fix',
+    date: '01 Des 2026',
+    items: [
+      'Penyeragaman baris Sumber Dana & Catatan pada modal Tambah/Edit Transaksi: label teks dihapus dengan 1 ikon SVG di sisi kiri, ikon tetap di dalam tombol Tunai/Bank, input Catatan memakai placeholder="Catatan" berukuran 16px (text-base), serta form tetap muat 1 halaman HP tanpa scroll.',
+      'Kalibrasi hierarki ukuran font di seluruh antarmuka (label metrik, header harian, filter, dan modal) agar serasi dengan input 16px tanpa membesarkan Saldo Akhir maupun judul utama dan bebas overflow.',
+      'Aksi hapus kategori kustom milik Admin (bukan kategori bawaan) dengan konfirmasi inline dan migrasi otomatis seluruh transaksi terkait ke kategori Lainnya.',
+      'Windowed Firestore subscription untuk 3 bulan terbaru + agregasi Saldo Lalu di server serta pemuatan bulan lawas/pencarian on-demand lengkap dengan penyelarasan firestore.indexes.json dan fallback aman.',
+      'Rotasi cache Service Worker ke kas-grup-c-v1.2.5 serta sinkronisasi versi serentak di seluruh metadata rilis.',
+    ],
+  },
+  {
+    version: '1.2.4',
+    type: 'Bug Fix',
+    date: '01 Des 2026',
+    items: [
+      'Tombol floating + berbasis layar (position: fixed) berbentuk bulat sempurna dengan efek kaca gelap transparan (bg-zinc-900/55 backdrop-blur-md border-white/20) di right-5 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] di atas footer, ditambah bottom padding memadai agar item terbawah tidak tertutup.',
+      'Penyederhanaan modal Tambah/Edit Transaksi agar muat 1 halaman HP tanpa scroll: ikon SVG langsung di dalam tombol Pemasukan/Pengeluaran (tanpa label), ikon kalender + kontrol < tanggal > di kanan, serta ikon nominal + input Rp 0 dinamis di kanan.',
+      'Anti-zoom pinch/double-tap, ukuran font seluruh input/textarea >= 16px (text-base) untuk mencegah auto-zoom keyboard iOS Safari, serta penghapusan efek backdrop-blur di header/area atas layar menjadi latar solid gelap.',
+      'Pembersihan optimistic state deterministik berdasarkan pencocokan ID & field snapshot (bebas ketergantungan jam perangkat) serta rotasi cache Service Worker ke kas-grup-c-v1.2.4.',
+      'Upgrade Node.js CI ke v24 LTS pada deploy.yml (bebas warning EBADENGINE), fitur edit cepat kategori kustom milik Admin (nama, ikon, warna + sinkronisasi batch transaksi), serta strategi skalabilitas firestore.indexes.json & paginasi daftar/pencarian otomatis (>1.500 dokumen).',
+    ],
+  },
   {
     version: '1.2.3',
     type: 'Bug Fix',

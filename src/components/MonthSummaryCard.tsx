@@ -96,7 +96,7 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
           {/* Main Balance Summary Card */}
           <div className="rounded-2xl border border-[#1e2329] bg-[#111316] p-4 sm:p-5">
             <div className="flex flex-col items-center text-center pb-4 border-b border-[#1e2329]">
-              <span className="text-xs sm:text-[13px] font-medium text-[#9ca3af]">
+              <span className="text-[13px] font-medium text-[#9ca3af]">
                 Saldo Akhir
               </span>
               <p
@@ -110,19 +110,19 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
 
             <div className="grid grid-cols-3 divide-x divide-[#1e2329] pt-4 text-center">
               <div className="px-1.5 min-w-0">
-                <p className="text-xs font-medium text-[#9ca3af]">Saldo Lalu</p>
+                <p className="text-[13px] font-medium text-[#9ca3af]">Saldo Lalu</p>
                 <p className="mt-1 text-[13px] sm:text-sm font-semibold text-[#d1d5db] tabular-nums truncate">
                   {formatRupiah(summary.carryOver)}
                 </p>
               </div>
               <div className="px-1.5 min-w-0">
-                <p className="text-xs font-medium text-[#9ca3af]">Masuk</p>
+                <p className="text-[13px] font-medium text-[#9ca3af]">Masuk</p>
                 <p className="mt-1 text-[13px] sm:text-sm font-semibold text-emerald-400 tabular-nums truncate">
                   {formatRupiah(summary.income)}
                 </p>
               </div>
               <div className="px-1.5 min-w-0">
-                <p className="text-xs font-medium text-[#9ca3af]">Keluar</p>
+                <p className="text-[13px] font-medium text-[#9ca3af]">Keluar</p>
                 <p className="mt-1 text-[13px] sm:text-sm font-semibold text-rose-400 tabular-nums truncate">
                   {formatRupiah(summary.expense)}
                 </p>
@@ -140,14 +140,14 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
               <p className="text-sm font-semibold text-sky-300 tabular-nums">
                 Hasil Filter ({filteredSummary.count} transaksi)
               </p>
-              <p className="text-xs text-[#9ca3af] tabular-nums leading-relaxed break-words">
+              <p className="text-[13px] text-[#9ca3af] tabular-nums leading-relaxed break-words">
                 {filterCriteriaText}
               </p>
             </div>
             <button
               type="button"
               onClick={onResetFilters}
-              className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-rose-400/45 bg-rose-500/12 px-3.5 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 active:scale-95 transition-all"
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-rose-400/45 bg-rose-500/12 px-3.5 text-[13px] font-semibold text-rose-300 hover:bg-rose-500/20 active:scale-95 transition-all"
             >
               Reset
             </button>
@@ -155,19 +155,19 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
 
           <div className="grid grid-cols-3 divide-x divide-[#1e2329] pt-3.5 text-center">
             <div className="px-1.5 min-w-0">
-              <p className="text-xs font-medium text-[#9ca3af]">Masuk</p>
+              <p className="text-[13px] font-medium text-[#9ca3af]">Masuk</p>
               <p className="mt-1 text-[13px] sm:text-sm font-semibold text-emerald-400 tabular-nums truncate">
                 {formatRupiah(filteredSummary.income)}
               </p>
             </div>
             <div className="px-1.5 min-w-0">
-              <p className="text-xs font-medium text-[#9ca3af]">Keluar</p>
+              <p className="text-[13px] font-medium text-[#9ca3af]">Keluar</p>
               <p className="mt-1 text-[13px] sm:text-sm font-semibold text-rose-400 tabular-nums truncate">
                 {formatRupiah(filteredSummary.expense)}
               </p>
             </div>
             <div className="px-1.5 min-w-0">
-              <p className="text-xs font-medium text-[#9ca3af]">Selisih</p>
+              <p className="text-[13px] font-medium text-[#9ca3af]">Selisih</p>
               <p
                 className={`mt-1 text-[13px] sm:text-sm font-semibold tabular-nums truncate ${
                   filteredSummary.net < 0 ? 'text-rose-400' : 'text-[#f4f6f8]'

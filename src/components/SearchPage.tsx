@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { CategoryItem, TransactionItem } from '../types/kas';
 import {
   formatRupiah,
@@ -19,9 +19,12 @@ interface SearchPageProps {
   onQueryChange: (q: string) => void;
   transactions: TransactionItem[];
   categories: CategoryItem[];
+  isLoadingHistory?: boolean;
   onSelectTransaction: (tx: TransactionItem) => void;
   onClose: () => void;
 }
+
+const SEARCH_PAGE_SIZE = 60;
 
 export const SearchPage: React.FC<SearchPageProps> = ({
   isOpen,
@@ -29,10 +32,13 @@ export const SearchPage: React.FC<SearchPageProps> = ({
   onQueryChange,
   transactions,
   categories,
+  isLoadingHistory = false,
   onSelectTransaction,
   onClose,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const [visibleLimit, setVisibleLimit] = useState(SEARCH_PAGE_SIZE);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -49,6 +55,10 @@ export const SearchPage: React.FC<SearchPageProps> = ({
   }, [categories]);
 
   const trimmedQuery = query.trim();
+
+  useEffect(() => {
+    setVisibleLimit(SEARCH_PAGE_SIZE);
+  }, [trimmedQuery, isOpen]);
 
   const results = useMemo(() => {
     if (!trimmedQuery) return [];
@@ -72,16 +82,39 @@ export const SearchPage: React.FC<SearchPageProps> = ({
       .sort((a, b) => b.timestampMs - a.timestampMs);
   }, [transactions, trimmedQuery]);
 
+  const visibleResults = useMemo(
+    () => results.slice(0, visibleLimit),
+    [results, visibleLimit]
+  );
+  const hasMore = visibleResults.length < results.length;
+
+  useEffect(() => {
+    if (!isOpen || !hasMore) return;
+    const target = loadMoreRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleLimit((prev) => prev + SEARCH_PAGE_SIZE);
+        }
+      },
+      { rootMargin: '200px 0px' }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [isOpen, hasMore]);
+
   if (!isOpen) return null;
 
   return (
     <div
-      className="fixed inset-0 z-40 flex flex-col bg-[#090a0b]/90 backdrop-blur-xl pt-safe animate-fade-in"
+      className="fixed inset-0 z-40 flex flex-col bg-[#090a0b] pt-safe animate-fade-in"
       role="region"
       aria-label="Halaman pencarian lintas riwayat"
     >
-      {/* Top Bar dengan Navigasi Kembali */}
-      <header className="border-b border-[#1e2329] bg-[#090a0b]/95 backdrop-blur-md shrink-0">
+      {/* Top Bar Solid Gelap dengan Navigasi Kembali */}
+      <header className="border-b border-[#1e2329] bg-[#090a0b] shrink-0">
         <div className="mx-auto max-w-3xl px-4 h-14 flex items-center gap-3">
           <button
             type="button"
@@ -96,7 +129,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
           </h1>
         </div>
 
-        {/* Input Pencarian Penuh (type="text" mencegah dobel tombol clear native) */}
+        {/* Input Pencarian Penuh (minimal 16px text-base cegah auto-zoom Safari) */}
         <div className="mx-auto max-w-3xl px-4 pb-3.5">
           <div className="relative flex items-center">
             <span className="pointer-events-none absolute left-3.5 text-sky-300">
@@ -112,7 +145,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
               onChange={(e) => onQueryChange(e.target.value)}
               placeholder="Cari catatan, keterangan, kategori, atau nominal..."
               aria-label="Kata kunci pencarian transaksi"
-              className="w-full h-12 rounded-xl border border-[#1e2329] bg-[#111316] pl-10 pr-11 text-sm text-[#f4f6f8] placeholder-[#6b7280] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40 transition-colors"
+              className="w-full h-12 rounded-xl border border-[#1e2329] bg-[#111316] pl-10 pr-11 text-base text-[#f4f6f8] placeholder-[#6b7280] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40 transition-colors"
             />
             {query.length > 0 && (
               <button
@@ -146,74 +179,102 @@ export const SearchPage: React.FC<SearchPageProps> = ({
               <p className="mt-1.5 text-[13px] sm:text-sm text-[#9ca3af] max-w-sm leading-relaxed">
                 Ketik kata kunci catatan, kategori, sumber dana (Tunai/Bank), atau nominal Rupiah lintas semua bulan.
               </p>
+              {isLoadingHistory && (
+                <p className="mt-3 text-xs text-sky-300/80">
+                  Menyiapkan riwayat periode sebelumnya...
+                </p>
+              )}
             </div>
           ) : results.length === 0 ? (
-            <div className="rounded-2xl border border-[#1e2329] bg-[#111316]/90 px-6 py-12 text-center">
+            <div className="rounded-2xl border border-[#1e2329] bg-[#111316] px-6 py-12 text-center">
               <p className="text-sm font-medium text-[#f4f6f8]">
-                Tidak ada hasil untuk &ldquo;{trimmedQuery}&rdquo;
+                {isLoadingHistory
+                  ? 'Memuat riwayat transaksi...'
+                  : `Tidak ada hasil untuk "${trimmedQuery}"`}
               </p>
-              <p className="mt-1.5 text-xs sm:text-[13px] text-[#9ca3af]">
-                Coba gunakan kata kunci atau nominal yang berbeda.
+              <p className="mt-1.5 text-[13px] text-[#9ca3af]">
+                {isLoadingHistory
+                  ? 'Mohon tunggu sebentar selagi riwayat lama dimuat.'
+                  : 'Coba gunakan kata kunci atau nominal yang berbeda.'}
               </p>
             </div>
           ) : (
-            <div className="rounded-2xl border border-[#1e2329] bg-[#111316]/95 overflow-hidden divide-y divide-[#1e2329]">
-              <div className="px-4 py-2.5 bg-[#15181c] text-[13px] font-medium text-sky-300 tabular-nums">
-                Ditemukan {results.length} transaksi di seluruh riwayat
-              </div>
-              {results.map((tx) => {
-                const { dateStr } = getWIBComponents(tx.timestampMs);
-                const catMeta = categoryMap.get(tx.category.toLowerCase());
-                const appearance = catMeta
-                  ? { icon: catMeta.icon, color: catMeta.color }
-                  : inferCategoryAppearance(tx.category);
+            <div className="space-y-3">
+              <div className="rounded-2xl border border-[#1e2329] bg-[#111316] overflow-hidden divide-y divide-[#1e2329]">
+                <div className="px-4 py-2.5 bg-[#15181c] flex items-center justify-between gap-2 text-[13px] sm:text-sm font-medium text-sky-300 tabular-nums">
+                  <span>Ditemukan {results.length} transaksi di seluruh riwayat</span>
+                  {isLoadingHistory && (
+                    <span className="text-xs font-normal text-[#9ca3af]">Memuat arsip...</span>
+                  )}
+                </div>
+                {visibleResults.map((tx) => {
+                  const { dateStr } = getWIBComponents(tx.timestampMs);
+                  const catMeta = categoryMap.get(tx.category.toLowerCase());
+                  const appearance = catMeta
+                    ? { icon: catMeta.icon, color: catMeta.color }
+                    : inferCategoryAppearance(tx.category);
 
-                return (
-                  <button
-                    key={tx.id}
-                    type="button"
-                    onClick={() => onSelectTransaction(tx)}
-                    className="w-full text-left px-4 py-3.5 flex items-center gap-3.5 hover:bg-white/[0.03] active:bg-white/[0.05] transition-colors"
-                  >
-                    <CategoryIcon icon={appearance.icon} color={appearance.color} />
+                  return (
+                    <button
+                      key={tx.id}
+                      type="button"
+                      onClick={() => onSelectTransaction(tx)}
+                      className="w-full text-left px-4 py-3.5 flex items-center gap-3.5 hover:bg-white/[0.03] active:bg-white/[0.05] transition-colors"
+                    >
+                      <CategoryIcon icon={appearance.icon} color={appearance.color} />
 
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[15px] font-semibold text-[#f4f6f8] truncate">
-                          {tx.category}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[15px] font-semibold text-[#f4f6f8] truncate">
+                            {tx.category}
+                          </span>
+                        </div>
+
+                        {tx.note && (
+                          <p className="mt-0.5 text-[13px] sm:text-sm text-[#d1d5db] truncate">
+                            {tx.note}
+                          </p>
+                        )}
+
+                        {tx.description && (
+                          <p className="mt-0.5 text-xs sm:text-[13px] text-[#6b7280] truncate">
+                            {tx.description}
+                          </p>
+                        )}
+
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs sm:text-[13px] text-[#6b7280]">
+                          <span className="tabular-nums">{formatShortDateID(dateStr)}</span>
+                          <span aria-hidden="true">·</span>
+                          <AccountIcon account={tx.account} className="w-3.5 h-3.5 shrink-0" />
+                          <span>{tx.account}</span>
+                        </div>
+                      </div>
+
+                      <div className="shrink-0 text-right">
+                        <span
+                          className={`text-[15px] font-semibold tabular-nums ${
+                            tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
+                          }`}
+                        >
+                          {formatRupiah(tx.amount, tx.type)}
                         </span>
                       </div>
+                    </button>
+                  );
+                })}
+              </div>
 
-                      {tx.note && (
-                        <p className="mt-0.5 text-[13px] text-[#d1d5db] truncate">{tx.note}</p>
-                      )}
-
-                      {tx.description && (
-                        <p className="mt-0.5 text-xs text-[#6b7280] truncate">
-                          {tx.description}
-                        </p>
-                      )}
-
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[#6b7280]">
-                        <span className="tabular-nums">{formatShortDateID(dateStr)}</span>
-                        <span aria-hidden="true">·</span>
-                        <AccountIcon account={tx.account} className="w-3.5 h-3.5 shrink-0" />
-                        <span>{tx.account}</span>
-                      </div>
-                    </div>
-
-                    <div className="shrink-0 text-right">
-                      <span
-                        className={`text-[15px] font-semibold tabular-nums ${
-                          tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
-                        }`}
-                      >
-                        {formatRupiah(tx.amount, tx.type)}
-                      </span>
-                    </div>
+              {hasMore && (
+                <div ref={loadMoreRef} className="flex justify-center py-2">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit((prev) => prev + SEARCH_PAGE_SIZE)}
+                    className="h-10 rounded-xl border border-[#1e2329] bg-[#111316] px-4 text-[13px] font-medium text-[#d1d5db] hover:text-sky-300 hover:border-sky-400/40 tabular-nums transition-colors"
+                  >
+                    Tampilkan lebih banyak ({results.length - visibleResults.length} lagi)
                   </button>
-                );
-              })}
+                </div>
+              )}
             </div>
           )}
         </div>

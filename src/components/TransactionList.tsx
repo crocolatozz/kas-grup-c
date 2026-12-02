@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { CategoryItem, TransactionItem } from '../types/kas';
 import {
   formatDayHeaderID,
@@ -14,6 +14,7 @@ interface TransactionListProps {
   isLoading: boolean;
   isAdmin: boolean;
   hasActiveFilter: boolean;
+  ensureVisibleTxId?: string | null;
   onSelectTransaction: (tx: TransactionItem) => void;
   onQuickAdd?: () => void;
   onResetFilter?: () => void;
@@ -27,16 +28,58 @@ interface DayGroup {
   items: TransactionItem[];
 }
 
+const TX_PAGE_SIZE = 60;
+
 export const TransactionList: React.FC<TransactionListProps> = ({
   transactions,
   categories,
   isLoading,
   isAdmin,
   hasActiveFilter,
+  ensureVisibleTxId,
   onSelectTransaction,
   onQuickAdd,
   onResetFilter,
 }) => {
+  const [visibleLimit, setVisibleLimit] = useState(TX_PAGE_SIZE);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!ensureVisibleTxId) {
+      setVisibleLimit(TX_PAGE_SIZE);
+      return;
+    }
+    const idx = transactions.findIndex((t) => t.id === ensureVisibleTxId);
+    if (idx >= 0) {
+      setVisibleLimit((prev) => Math.max(prev, idx + 10, TX_PAGE_SIZE));
+    } else {
+      setVisibleLimit(TX_PAGE_SIZE);
+    }
+  }, [transactions, ensureVisibleTxId]);
+
+  const visibleTransactions = useMemo(
+    () => transactions.slice(0, visibleLimit),
+    [transactions, visibleLimit]
+  );
+  const hasMore = visibleTransactions.length < transactions.length;
+
+  useEffect(() => {
+    if (!hasMore) return;
+    const target = loadMoreRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleLimit((prev) => prev + TX_PAGE_SIZE);
+        }
+      },
+      { rootMargin: '240px 0px' }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore]);
+
   const categoryMap = useMemo(() => {
     const map = new Map<string, CategoryItem>();
     for (const cat of categories) {
@@ -48,7 +91,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   const groupedDays = useMemo<DayGroup[]>(() => {
     const map = new Map<string, DayGroup>();
 
-    for (const tx of transactions) {
+    for (const tx of visibleTransactions) {
       const { dateStr } = getWIBComponents(tx.timestampMs);
       let group = map.get(dateStr);
       if (!group) {
@@ -78,7 +121,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
       g.items.sort((a, b) => b.timestampMs - a.timestampMs);
     }
     return groups;
-  }, [transactions]);
+  }, [visibleTransactions]);
 
   if (isLoading) {
     return (
@@ -122,12 +165,12 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           <rect x="4" y="4" width="16" height="16" rx="3" />
           <path d="M8 9h8M8 13h5" />
         </svg>
-        <h3 className="mt-4 text-[15px] font-semibold text-[#f4f6f8]">
+        <h3 className="mt-4 text-base font-semibold text-[#f4f6f8]">
           {hasActiveFilter
             ? 'Tidak ada transaksi yang cocok'
             : 'Belum ada transaksi di bulan ini'}
         </h3>
-        <p className="mt-1.5 text-[13px] text-[#9ca3af] max-w-xs mx-auto leading-relaxed">
+        <p className="mt-1.5 text-[13px] sm:text-sm text-[#9ca3af] max-w-xs mx-auto leading-relaxed">
           {hasActiveFilter
             ? 'Coba ubah kriteria atau reset filter yang sedang aktif.'
             : 'Gunakan tombol bulan di atas untuk menelusuri riwayat kas periode sebelumnya.'}
@@ -136,7 +179,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           <button
             type="button"
             onClick={onResetFilter}
-            className="mt-5 inline-flex h-10 items-center justify-center rounded-xl border border-rose-400/45 bg-rose-500/12 px-4 text-xs font-semibold text-rose-300 hover:bg-rose-500/20 transition-colors"
+            className="mt-5 inline-flex h-10 items-center justify-center rounded-xl border border-rose-400/45 bg-rose-500/12 px-4 text-[13px] font-semibold text-rose-300 hover:bg-rose-500/20 transition-colors"
           >
             Reset Filter
           </button>
@@ -164,10 +207,10 @@ export const TransactionList: React.FC<TransactionListProps> = ({
         >
           {/* Daily Group Header */}
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#15181c] border-b border-[#1e2329]">
-            <h2 className="text-[13px] font-semibold text-[#d1d5db] tabular-nums">
+            <h2 className="text-[13px] sm:text-sm font-semibold text-[#d1d5db] tabular-nums">
               {group.headerLabel}
             </h2>
-            <div className="flex items-center gap-3 text-xs font-medium tabular-nums">
+            <div className="flex items-center gap-3 text-[13px] font-medium tabular-nums">
               {group.dayIncome > 0 && (
                 <span className="text-emerald-400">
                   +{formatRupiah(group.dayIncome).replace('Rp ', '')}
@@ -207,16 +250,18 @@ export const TransactionList: React.FC<TransactionListProps> = ({
                     </div>
 
                     {tx.note && (
-                      <p className="mt-0.5 text-[13px] text-[#9ca3af] truncate">{tx.note}</p>
+                      <p className="mt-0.5 text-[13px] sm:text-sm text-[#9ca3af] truncate">
+                        {tx.note}
+                      </p>
                     )}
 
                     {tx.description && (
-                      <p className="mt-0.5 text-xs text-[#6b7280] truncate">
+                      <p className="mt-0.5 text-xs sm:text-[13px] text-[#6b7280] truncate">
                         {tx.description}
                       </p>
                     )}
 
-                    <div className="mt-1 flex items-center gap-1.5 text-xs text-[#6b7280]">
+                    <div className="mt-1 flex items-center gap-1.5 text-xs sm:text-[13px] text-[#6b7280]">
                       <AccountIcon account={tx.account} className="w-3.5 h-3.5 shrink-0" />
                       <span>{tx.account}</span>
                     </div>
@@ -237,6 +282,18 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           </div>
         </section>
       ))}
+
+      {hasMore && (
+        <div ref={loadMoreRef} className="flex justify-center pt-1 pb-2">
+          <button
+            type="button"
+            onClick={() => setVisibleLimit((prev) => prev + TX_PAGE_SIZE)}
+            className="h-10 rounded-xl border border-[#1e2329] bg-[#111316] px-4 text-[13px] font-medium text-[#d1d5db] hover:text-sky-300 hover:border-sky-400/40 tabular-nums transition-colors"
+          >
+            Muat lebih banyak ({transactions.length - visibleTransactions.length} lagi)
+          </button>
+        </div>
+      )}
     </div>
   );
 };

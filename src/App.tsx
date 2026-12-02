@@ -23,11 +23,16 @@ import { useToast } from './hooks/useToast';
 import {
   createCategory,
   createTransaction,
+  deleteCategoryAndMigrate,
   ensureSeededData,
+  fetchCarryOverBefore,
+  fetchTransactionsBefore,
+  fetchTransactionsInRange,
   generateTransactionId,
   softDeleteTransaction,
   subscribeCategories,
-  subscribeTransactions,
+  subscribeTransactionsWindow,
+  updateCategory,
   updateTransaction,
 } from './services/firestoreService';
 import type {
@@ -47,6 +52,7 @@ import {
   getCurrentWIBMonthYear,
   getMonthRangeWIB,
   getWIBComponents,
+  shiftWIBDateStr,
 } from './utils/formatters';
 
 const DEFAULT_DATE_FILTER: DateFilterState = {
@@ -57,6 +63,25 @@ const DEFAULT_DATE_FILTER: DateFilterState = {
 };
 
 const ADMIN_UNLOCK_STORAGE_KEY = 'kas_grup_c_admin_unlocked_v1';
+// Listener realtime aktif hanya berlangganan 3 bulan terakhir (hemat kuota baca Firestore)
+const REALTIME_PAST_MONTHS = 2;
+
+interface OptimisticEntry {
+  item: TransactionItem;
+  settled: boolean;
+}
+
+function isSnapshotSynced(snap: TransactionItem, opt: TransactionItem): boolean {
+  return (
+    snap.type === opt.type &&
+    snap.amount === opt.amount &&
+    snap.category === opt.category &&
+    snap.account === opt.account &&
+    snap.note === opt.note &&
+    snap.timestampMs === opt.timestampMs &&
+    snap.isDeleted === opt.isDeleted
+  );
+}
 
 function readPersistedAdminState(): boolean {
   try {
@@ -71,27 +96,57 @@ function readPersistedAdminState(): boolean {
   }
 }
 
+function getWindowStartYearMonth(currentYear: number, currentMonthIndex: number) {
+  let y = currentYear;
+  let m = currentMonthIndex - REALTIME_PAST_MONTHS;
+  while (m < 0) {
+    m += 12;
+    y -= 1;
+  }
+  return { year: y, monthIndex: m };
+}
+
+function monthKey(year: number, monthIndex: number): string {
+  return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+}
+
 export default function App() {
   const { toasts, showToast, dismissToast } = useToast();
   const { updateState, dismissOptionalUpdate, applyUpdate } =
     useAppUpdate(showToast);
-
-  // Data state + optimistic overlay keyed by transaction ID
-  const [transactions, setTransactions] = useState<TransactionItem[]>([]);
-  const [optimisticTxMap, setOptimisticTxMap] = useState<
-    Record<string, TransactionItem>
-  >({});
-  const [categories, setCategories] = useState<CategoryItem[]>(DEFAULT_CATEGORIES);
-  const [isLoading, setIsLoading] = useState(true);
-
-  // Smooth auto-scroll target set strictly on user add/edit action
-  const pendingScrollTxIdRef = useRef<string | null>(null);
 
   // Month navigation (anchored to +07:00)
   const currentWIB = useMemo(() => getCurrentWIBMonthYear(), []);
   const [selectedYear, setSelectedYear] = useState(currentWIB.year);
   const [selectedMonth, setSelectedMonth] = useState(currentWIB.monthIndex);
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
+
+  // Batas bawah realtime windowed subscription (awal 2 bulan sebelum bulan berjalan)
+  const windowStartMs = useMemo(() => {
+    const startYM = getWindowStartYearMonth(currentWIB.year, currentWIB.monthIndex);
+    return getMonthRangeWIB(startYM.year, startYM.monthIndex).startMs;
+  }, [currentWIB.year, currentWIB.monthIndex]);
+
+  // Realtime window data + on-demand archive cache + server carry-over cache
+  const [windowTransactions, setWindowTransactions] = useState<TransactionItem[]>([]);
+  const [archiveTxById, setArchiveTxById] = useState<Record<string, TransactionItem>>({});
+  const [windowBaseCarryOver, setWindowBaseCarryOver] = useState<number>(0);
+  const [carryOverByStartMs, setCarryOverByStartMs] = useState<Record<number, number>>({});
+  const [fullHistoryLoaded, setFullHistoryLoaded] = useState(false);
+
+  const loadedMonthsRef = useRef<Set<string>>(new Set());
+  const fullHistoryLoadingRef = useRef<Promise<void> | null>(null);
+
+  const [optimisticTxMap, setOptimisticTxMap] = useState<
+    Record<string, OptimisticEntry>
+  >({});
+  const [categories, setCategories] = useState<CategoryItem[]>(DEFAULT_CATEGORIES);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isArchiveLoading, setIsArchiveLoading] = useState(false);
+
+  // Smooth auto-scroll target set strictly on user add/edit action
+  const pendingScrollTxIdRef = useRef<string | null>(null);
+  const [ensureVisibleTxId, setEnsureVisibleTxId] = useState<string | null>(null);
 
   // Full-page Search & Filter views
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -118,7 +173,59 @@ export default function App() {
     null
   );
 
-  // Firestore auto-seed + real-time listeners
+  // Helper: refresh server-side carry-over before windowStartMs
+  const refreshWindowCarryOver = useCallback(async () => {
+    try {
+      const res = await fetchCarryOverBefore(windowStartMs);
+      setWindowBaseCarryOver(res.carryOver);
+      if (res.fallbackItemsBefore) {
+        const mapped: Record<string, TransactionItem> = {};
+        for (const tx of res.fallbackItemsBefore) {
+          if (tx.isDeleted !== true) mapped[tx.id] = tx;
+        }
+        setArchiveTxById((prev) => ({ ...mapped, ...prev }));
+        setFullHistoryLoaded(true);
+      }
+    } catch {
+      // Tetap gunakan carry-over terakhir atau hitung dari data lokal bila offline
+    }
+  }, [windowStartMs]);
+
+  // Helper: muat seluruh histori sebelum windowStartMs sekali saja (saat Pencarian dibuka atau filter rentang terbuka)
+  const ensureFullHistoryLoaded = useCallback(async () => {
+    if (fullHistoryLoaded) return;
+    if (fullHistoryLoadingRef.current) {
+      await fullHistoryLoadingRef.current;
+      return;
+    }
+
+    const task = (async () => {
+      setIsArchiveLoading(true);
+      try {
+        const itemsBefore = await fetchTransactionsBefore(windowStartMs);
+        setArchiveTxById((prev) => {
+          const next = { ...prev };
+          for (const tx of itemsBefore) {
+            if (tx.isDeleted !== true) {
+              next[tx.id] = tx;
+            }
+          }
+          return next;
+        });
+        setFullHistoryLoaded(true);
+      } catch {
+        // Ignore; partial cache tetap aman dipakai
+      } finally {
+        setIsArchiveLoading(false);
+        fullHistoryLoadingRef.current = null;
+      }
+    })();
+
+    fullHistoryLoadingRef.current = task;
+    await task;
+  }, [fullHistoryLoaded, windowStartMs]);
+
+  // Auto-seed + Windowed Firestore real-time listener + initial carry-over
   useEffect(() => {
     let active = true;
     let unsubTx: (() => void) | null = null;
@@ -142,28 +249,53 @@ export default function App() {
         );
       }
 
-      unsubTx = subscribeTransactions(
+      void (async () => {
+        try {
+          const carryRes = await fetchCarryOverBefore(windowStartMs);
+          if (!active) return;
+          setWindowBaseCarryOver(carryRes.carryOver);
+          if (carryRes.fallbackItemsBefore) {
+            const mapped: Record<string, TransactionItem> = {};
+            for (const tx of carryRes.fallbackItemsBefore) {
+              if (tx.isDeleted !== true) mapped[tx.id] = tx;
+            }
+            setArchiveTxById((prev) => ({ ...mapped, ...prev }));
+            setFullHistoryLoaded(true);
+          }
+        } catch {
+          // Carry-over fallback ditangani dari data cache lokal jika tersedia
+        }
+      })();
+
+      unsubTx = subscribeTransactionsWindow(
+        windowStartMs,
         (items) => {
           if (!active) return;
-          setTransactions(items);
+          setWindowTransactions(items);
           setOptimisticTxMap((prev) => {
             const entries = Object.entries(prev);
             if (entries.length === 0) return prev;
             const snapshotById = new Map(items.map((item) => [item.id, item]));
-            const next: Record<string, TransactionItem> = {};
+            const next: Record<string, OptimisticEntry> = {};
             let changed = false;
-            for (const [id, optTx] of entries) {
+
+            for (const [id, entry] of entries) {
+              // Hanya bersihkan otomatis item yang masuk cakupan window realtime
+              if (entry.item.timestampMs < windowStartMs) {
+                next[id] = entry;
+                continue;
+              }
               const snap = snapshotById.get(id);
-              if (optTx.isDeleted) {
+              if (entry.item.isDeleted) {
                 if (snap) {
-                  next[id] = optTx;
+                  next[id] = entry;
                 } else {
                   changed = true;
                 }
-              } else if (!snap || (snap.updatedAt || '') < (optTx.updatedAt || '')) {
-                next[id] = optTx;
-              } else {
+              } else if (snap && (entry.settled || isSnapshotSynced(snap, entry.item))) {
                 changed = true;
+              } else {
+                next[id] = entry;
               }
             }
             return changed ? next : prev;
@@ -199,23 +331,175 @@ export default function App() {
       if (unsubTx) unsubTx();
       if (unsubCat) unsubCat();
     };
-  }, [showToast]);
+  }, [showToast, windowStartMs]);
 
-  // Deduplicated transactions merged with optimistic local writes (prevents double-counting)
+  // On-demand loader ketika pengguna membuka bulan lawas (`monthStartMs < windowStartMs`)
+  useEffect(() => {
+    const { startMs, endMs } = getMonthRangeWIB(selectedYear, selectedMonth);
+    if (startMs >= windowStartMs) return;
+
+    const key = monthKey(selectedYear, selectedMonth);
+    const needMonthDocs = !fullHistoryLoaded && !loadedMonthsRef.current.has(key);
+    const needCarryOver = !fullHistoryLoaded && carryOverByStartMs[startMs] === undefined;
+
+    if (!needMonthDocs && !needCarryOver) return;
+
+    let cancelled = false;
+
+    async function loadOlderMonth() {
+      setIsArchiveLoading(true);
+      try {
+        const [monthDocs, carryRes] = await Promise.all([
+          needMonthDocs ? fetchTransactionsInRange(startMs, endMs) : Promise.resolve(null),
+          needCarryOver ? fetchCarryOverBefore(startMs) : Promise.resolve(null),
+        ]);
+        if (cancelled) return;
+
+        if (monthDocs) {
+          loadedMonthsRef.current.add(key);
+          setArchiveTxById((prev) => {
+            const next = { ...prev };
+            // Bersihkan snapshot lama di rentang bulan ini sebelum merge hasil server terbaru
+            for (const [id, existing] of Object.entries(next)) {
+              if (existing.timestampMs >= startMs && existing.timestampMs < endMs) {
+                delete next[id];
+              }
+            }
+            for (const tx of monthDocs) {
+              if (tx.isDeleted !== true) {
+                next[tx.id] = tx;
+              }
+            }
+            return next;
+          });
+        }
+
+        if (carryRes) {
+          setCarryOverByStartMs((prev) => ({
+            ...prev,
+            [startMs]: carryRes.carryOver,
+          }));
+          if (carryRes.fallbackItemsBefore) {
+            setArchiveTxById((prev) => {
+              const next = { ...prev };
+              for (const tx of carryRes.fallbackItemsBefore ?? []) {
+                if (tx.isDeleted !== true) next[tx.id] = tx;
+              }
+              return next;
+            });
+            setFullHistoryLoaded(true);
+          }
+        }
+      } catch {
+        // Tetap aman menggunakan data cache yang tersedia
+      } finally {
+        if (!cancelled) {
+          setIsArchiveLoading(false);
+        }
+      }
+    }
+
+    void loadOlderMonth();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedYear, selectedMonth, windowStartMs, fullHistoryLoaded, carryOverByStartMs]);
+
+  // On-demand loader saat Pencarian dibuka
+  useEffect(() => {
+    if (isSearchOpen && !fullHistoryLoaded) {
+      void ensureFullHistoryLoaded();
+    }
+  }, [isSearchOpen, fullHistoryLoaded, ensureFullHistoryLoaded]);
+
+  // On-demand loader saat Filter Tanggal mencakup periode sebelum window realtime
+  useEffect(() => {
+    if (dateFilter.mode === 'all' || fullHistoryLoaded) return;
+
+    if (dateFilter.mode === 'single' && dateFilter.singleDate) {
+      const startMs = buildWIBTimestamp(dateFilter.singleDate, '00:00:00').timestampMs;
+      const nextDay = shiftWIBDateStr(dateFilter.singleDate, 1);
+      const endMs = buildWIBTimestamp(nextDay, '00:00:00').timestampMs;
+      if (startMs >= windowStartMs) return;
+
+      let cancelled = false;
+      setIsArchiveLoading(true);
+      fetchTransactionsInRange(startMs, endMs)
+        .then((docs) => {
+          if (cancelled) return;
+          setArchiveTxById((prev) => {
+            const next = { ...prev };
+            for (const tx of docs) {
+              if (tx.isDeleted !== true) next[tx.id] = tx;
+            }
+            return next;
+          });
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (!cancelled) setIsArchiveLoading(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (dateFilter.mode === 'range' && (dateFilter.startDate || dateFilter.endDate)) {
+      if (!dateFilter.startDate) {
+        void ensureFullHistoryLoaded();
+        return;
+      }
+      const startMs = buildWIBTimestamp(dateFilter.startDate, '00:00:00').timestampMs;
+      if (startMs >= windowStartMs) return;
+
+      const endMs = dateFilter.endDate
+        ? buildWIBTimestamp(shiftWIBDateStr(dateFilter.endDate, 1), '00:00:00').timestampMs
+        : windowStartMs;
+      const cappedEndMs = Math.min(endMs, windowStartMs);
+
+      let cancelled = false;
+      setIsArchiveLoading(true);
+      fetchTransactionsInRange(startMs, cappedEndMs)
+        .then((docs) => {
+          if (cancelled) return;
+          setArchiveTxById((prev) => {
+            const next = { ...prev };
+            for (const tx of docs) {
+              if (tx.isDeleted !== true) next[tx.id] = tx;
+            }
+            return next;
+          });
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          if (!cancelled) setIsArchiveLoading(false);
+        });
+      return () => {
+        cancelled = true;
+      };
+    }
+  }, [dateFilter, fullHistoryLoaded, windowStartMs, ensureFullHistoryLoaded]);
+
+  // Deduplicated transactions: gabungkan window realtime + arsip on-demand + overlay optimistik
   const mergedTransactions = useMemo(() => {
     const map = new Map<string, TransactionItem>();
-    for (const tx of transactions) {
+    for (const tx of Object.values(archiveTxById)) {
+      if (tx.isDeleted !== true && tx.timestampMs < windowStartMs) {
+        map.set(tx.id, tx);
+      }
+    }
+    for (const tx of windowTransactions) {
       map.set(tx.id, tx);
     }
-    for (const [id, optTx] of Object.entries(optimisticTxMap)) {
-      if (optTx.isDeleted) {
+    for (const [id, entry] of Object.entries(optimisticTxMap)) {
+      if (entry.item.isDeleted) {
         map.delete(id);
       } else {
-        map.set(id, optTx);
+        map.set(id, entry.item);
       }
     }
     return Array.from(map.values()).sort((a, b) => b.timestampMs - a.timestampMs);
-  }, [transactions, optimisticTxMap]);
+  }, [archiveTxById, windowTransactions, optimisticTxMap, windowStartMs]);
 
   // Month switcher handlers
   const handlePrevMonth = () => {
@@ -236,7 +520,7 @@ export default function App() {
     }
   };
 
-  // Cumulative carry-over & monthly summary
+  // Cumulative carry-over & monthly summary (mendukung windowed mode + on-demand older months)
   const { monthTransactions, monthlySummary } = useMemo(() => {
     const { startMs, endMs } = getMonthRangeWIB(selectedYear, selectedMonth);
 
@@ -245,17 +529,50 @@ export default function App() {
     let expense = 0;
     const inMonth: TransactionItem[] = [];
 
-    for (const tx of mergedTransactions) {
-      if (tx.isDeleted === true) continue;
+    if (fullHistoryLoaded) {
+      for (const tx of mergedTransactions) {
+        if (tx.isDeleted === true) continue;
+        if (tx.timestampMs < startMs) {
+          carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
+        } else if (tx.timestampMs >= startMs && tx.timestampMs < endMs) {
+          inMonth.push(tx);
+          if (tx.type === 'income') income += tx.amount;
+          else expense += tx.amount;
+        }
+      }
+    } else if (startMs >= windowStartMs) {
+      // Bulan di dalam window aktif: carry-over = hasil agregasi server < windowStartMs + net transaksi window sebelum bulan ini
+      carryOver = windowBaseCarryOver;
+      for (const tx of mergedTransactions) {
+        if (tx.isDeleted === true) continue;
+        if (tx.timestampMs >= windowStartMs && tx.timestampMs < startMs) {
+          carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
+        } else if (tx.timestampMs >= startMs && tx.timestampMs < endMs) {
+          inMonth.push(tx);
+          if (tx.type === 'income') income += tx.amount;
+          else expense += tx.amount;
+        }
+      }
+    } else {
+      // Bulan lawas on-demand: pakai agregasi server `< startMs` (fallback ke jumlah arsip lokal jika belum tiba)
+      const cachedServerCarry = carryOverByStartMs[startMs];
+      if (cachedServerCarry !== undefined) {
+        carryOver = cachedServerCarry;
+      } else {
+        for (const tx of mergedTransactions) {
+          if (tx.isDeleted === true) continue;
+          if (tx.timestampMs < startMs) {
+            carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
+          }
+        }
+      }
 
-      if (tx.timestampMs < startMs) {
-        carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
-      } else if (tx.timestampMs >= startMs && tx.timestampMs < endMs) {
-        inMonth.push(tx);
-        if (tx.type === 'income') {
-          income += tx.amount;
-        } else {
-          expense += tx.amount;
+      for (const tx of mergedTransactions) {
+        if (tx.isDeleted === true) continue;
+        if (tx.timestampMs >= startMs && tx.timestampMs < endMs) {
+          inMonth.push(tx);
+          if (tx.type === 'income') income += tx.amount;
+          else expense += tx.amount;
         }
       }
     }
@@ -271,7 +588,15 @@ export default function App() {
       monthTransactions: inMonth,
       monthlySummary: summary,
     };
-  }, [mergedTransactions, selectedYear, selectedMonth]);
+  }, [
+    mergedTransactions,
+    selectedYear,
+    selectedMonth,
+    fullHistoryLoaded,
+    windowStartMs,
+    windowBaseCarryOver,
+    carryOverByStartMs,
+  ]);
 
   const hasDateFilter =
     (dateFilter.mode === 'single' && Boolean(dateFilter.singleDate)) ||
@@ -282,7 +607,6 @@ export default function App() {
     typeFilter !== 'all' || categoryFilter !== 'all' || hasDateFilter;
 
   // Apply Type, Category, and Date filters
-  // When a custom date/range filter is active, evaluate across all active transactions
   const filteredTransactions = useMemo(() => {
     const base = hasDateFilter
       ? mergedTransactions.filter((tx) => tx.isDeleted !== true)
@@ -417,6 +741,7 @@ export default function App() {
       payload.timeStr
     );
     const nowISO = new Date().toISOString();
+    const prevTimestampMs = activeTransaction?.timestampMs;
 
     const optimisticTx: TransactionItem = {
       id: targetId,
@@ -437,7 +762,10 @@ export default function App() {
       manuallyEdited: isEdit ? true : undefined,
     };
 
-    setOptimisticTxMap((prev) => ({ ...prev, [targetId]: optimisticTx }));
+    setOptimisticTxMap((prev) => ({
+      ...prev,
+      [targetId]: { item: optimisticTx, settled: false },
+    }));
 
     try {
       if (isEdit && activeTransaction) {
@@ -448,7 +776,39 @@ export default function App() {
         showToast('success', 'Transaksi tersimpan');
       }
 
-      // Align month view to saved transaction date when date filter is inactive
+      const touchesArchive =
+        timestampMs < windowStartMs ||
+        (prevTimestampMs !== undefined && prevTimestampMs < windowStartMs);
+
+      if (timestampMs < windowStartMs) {
+        // Item di luar window realtime langsung dipindah ke state arsip & bersihkan overlay optimistik
+        setArchiveTxById((prev) => ({ ...prev, [targetId]: optimisticTx }));
+        setOptimisticTxMap((prev) => {
+          if (!(targetId in prev)) return prev;
+          const next = { ...prev };
+          delete next[targetId];
+          return next;
+        });
+      } else {
+        // Pastikan sisa salinan lama di arsip terhapus jika tanggal transaksi dipindahkan ke window realtime
+        setArchiveTxById((prev) => {
+          if (!(targetId in prev)) return prev;
+          const next = { ...prev };
+          delete next[targetId];
+          return next;
+        });
+        setOptimisticTxMap((prev) => {
+          const current = prev[targetId];
+          if (!current) return prev;
+          return { ...prev, [targetId]: { ...current, settled: true } };
+        });
+      }
+
+      if (touchesArchive) {
+        setCarryOverByStartMs({});
+        void refreshWindowCarryOver();
+      }
+
       if (!hasDateFilter) {
         const savedParts = getWIBComponents(timestampMs);
         setSelectedYear(savedParts.year);
@@ -456,10 +816,10 @@ export default function App() {
       }
 
       pendingScrollTxIdRef.current = targetId;
+      setEnsureVisibleTxId(targetId);
       setTxModalOpen(false);
       setActiveTransaction(null);
     } catch (err) {
-      // Rollback optimistic insert/edit if write fails
       setOptimisticTxMap((prev) => {
         if (!(targetId in prev)) return prev;
         const next = { ...prev };
@@ -483,12 +843,37 @@ export default function App() {
     if (target) {
       setOptimisticTxMap((prev) => ({
         ...prev,
-        [id]: { ...target, isDeleted: true, deletedAt: nowISO, updatedAt: nowISO },
+        [id]: {
+          item: { ...target, isDeleted: true, deletedAt: nowISO, updatedAt: nowISO },
+          settled: false,
+        },
       }));
     }
 
     try {
       await softDeleteTransaction(id, hash);
+      if (target && target.timestampMs < windowStartMs) {
+        setArchiveTxById((prev) => {
+          if (!(id in prev)) return prev;
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+        setOptimisticTxMap((prev) => {
+          if (!(id in prev)) return prev;
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+        setCarryOverByStartMs({});
+        void refreshWindowCarryOver();
+      } else {
+        setOptimisticTxMap((prev) => {
+          const current = prev[id];
+          if (!current) return prev;
+          return { ...prev, [id]: { ...current, settled: true } };
+        });
+      }
       setTxModalOpen(false);
       setActiveTransaction(null);
       showToast('success', 'Transaksi dihapus', 'Data disaring dari daftar dan saldo.');
@@ -523,6 +908,9 @@ export default function App() {
     const hash = verifiedAdminHash || ADMIN_HASH;
     try {
       const created = await createCategory(payload, hash, categories.length + 1);
+      setCategories((prev) =>
+        prev.some((c) => c.id === created.id) ? prev : [...prev, created]
+      );
       showToast('success', `Kategori "${created.name}" ditambahkan`);
       return created;
     } catch (err) {
@@ -532,6 +920,121 @@ export default function App() {
         err instanceof Error ? err.message : 'Terjadi gangguan pada Firestore.'
       );
       return null;
+    }
+  };
+
+  const handleUpdateCategory = async (
+    existing: CategoryItem,
+    payload: {
+      name: string;
+      icon: CategoryIconKey;
+      color: CategoryColorKey;
+    }
+  ): Promise<CategoryItem | null> => {
+    const trimmed = payload.name.trim();
+    const conflict = categories.find(
+      (c) => c.id !== existing.id && c.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (conflict) {
+      showToast('warning', 'Nama kategori sudah dipakai', `Sudah ada kategori "${conflict.name}".`);
+      return null;
+    }
+
+    const hash = verifiedAdminHash || ADMIN_HASH;
+    try {
+      const updated = await updateCategory(existing, payload, hash);
+      setCategories((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      if (existing.name !== updated.name) {
+        setWindowTransactions((prev) =>
+          prev.map((tx) =>
+            tx.category === existing.name ? { ...tx, category: updated.name } : tx
+          )
+        );
+        setArchiveTxById((prev) => {
+          const next = { ...prev };
+          for (const [id, tx] of Object.entries(next)) {
+            if (tx.category === existing.name) {
+              next[id] = { ...tx, category: updated.name };
+            }
+          }
+          return next;
+        });
+        setActiveTransaction((prev) =>
+          prev && prev.category === existing.name
+            ? { ...prev, category: updated.name }
+            : prev
+        );
+        if (categoryFilter.toLowerCase() === existing.name.toLowerCase()) {
+          setCategoryFilter(updated.name);
+        }
+      }
+      showToast('success', `Kategori "${updated.name}" diperbarui`);
+      return updated;
+    } catch (err) {
+      showToast(
+        'error',
+        'Gagal mengubah kategori',
+        err instanceof Error ? err.message : 'Terjadi gangguan pada Firestore.'
+      );
+      return null;
+    }
+  };
+
+  const handleDeleteCategory = async (existing: CategoryItem): Promise<boolean> => {
+    const hash = verifiedAdminHash || ADMIN_HASH;
+    try {
+      const { migratedCount } = await deleteCategoryAndMigrate(existing, hash);
+
+      setCategories((prev) => prev.filter((c) => c.id !== existing.id));
+      setWindowTransactions((prev) =>
+        prev.map((tx) =>
+          tx.category === existing.name ? { ...tx, category: 'Lainnya' } : tx
+        )
+      );
+      setArchiveTxById((prev) => {
+        const next = { ...prev };
+        for (const [id, tx] of Object.entries(next)) {
+          if (tx.category === existing.name) {
+            next[id] = { ...tx, category: 'Lainnya' };
+          }
+        }
+        return next;
+      });
+      setOptimisticTxMap((prev) => {
+        const entries = Object.entries(prev);
+        if (entries.length === 0) return prev;
+        let changed = false;
+        const next = { ...prev };
+        for (const [id, entry] of entries) {
+          if (entry.item.category === existing.name) {
+            next[id] = { ...entry, item: { ...entry.item, category: 'Lainnya' } };
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+      setActiveTransaction((prev) =>
+        prev && prev.category === existing.name ? { ...prev, category: 'Lainnya' } : prev
+      );
+      if (categoryFilter.toLowerCase() === existing.name.toLowerCase()) {
+        setCategoryFilter('all');
+      }
+
+      showToast(
+        'success',
+        `Kategori "${existing.name}" dihapus`,
+        migratedCount > 0
+          ? `${migratedCount} transaksi dipindahkan otomatis ke Lainnya.`
+          : 'Kategori kustom berhasil dibersihkan.'
+      );
+      return true;
+    } catch (err) {
+      showToast(
+        'error',
+        'Gagal menghapus kategori',
+        err instanceof Error ? err.message : 'Terjadi gangguan pada Firestore.'
+      );
+      return false;
     }
   };
 
@@ -556,60 +1059,41 @@ export default function App() {
         onSecretAdminTrigger={handleSecretAdminTrigger}
       />
 
-      <main className="flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-5">
+      <main className="flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-24">
         {/* Saat halaman pencarian atau filter aktif, sembunyikan kartu saldo & switcher bulan */}
         {!isSearchOpen && !isFilterOpen && (
-          <>
-            {/* Responsive 2-column Desktop / 1-column Mobile Workspace */}
-            <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] lg:items-start gap-4 lg:gap-6">
-              <div className="lg:sticky lg:top-20">
-                <MonthSummaryCard
-                  year={selectedYear}
-                  monthIndex={selectedMonth}
-                  onPrevMonth={handlePrevMonth}
-                  onNextMonth={handleNextMonth}
-                  onOpenMonthPicker={() => setIsMonthPickerOpen(true)}
-                  summary={monthlySummary}
-                  hasActiveFilter={hasActiveFilter}
-                  typeFilter={typeFilter}
-                  categoryFilter={categoryFilter}
-                  dateFilter={dateFilter}
-                  filteredSummary={filteredSummary}
-                  onResetFilters={handleResetFilters}
-                />
-              </div>
-
-              <div className="min-w-0">
-                <TransactionList
-                  transactions={filteredTransactions}
-                  categories={categories}
-                  isLoading={isLoading}
-                  isAdmin={isAdmin}
-                  hasActiveFilter={hasActiveFilter}
-                  onSelectTransaction={handleSelectTransaction}
-                  onQuickAdd={handleOpenCreateModal}
-                  onResetFilter={handleResetFilters}
-                />
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] lg:items-start gap-4 lg:gap-6">
+            <div className="lg:sticky lg:top-20">
+              <MonthSummaryCard
+                year={selectedYear}
+                monthIndex={selectedMonth}
+                onPrevMonth={handlePrevMonth}
+                onNextMonth={handleNextMonth}
+                onOpenMonthPicker={() => setIsMonthPickerOpen(true)}
+                summary={monthlySummary}
+                hasActiveFilter={hasActiveFilter}
+                typeFilter={typeFilter}
+                categoryFilter={categoryFilter}
+                dateFilter={dateFilter}
+                filteredSummary={filteredSummary}
+                onResetFilters={handleResetFilters}
+              />
             </div>
 
-            {/* Sticky Floating Admin Add Button positioned strictly above Footer border */}
-            {isAdmin && (
-              <div
-                className="sticky z-30 mt-5 flex justify-end pointer-events-none"
-                style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))' }}
-              >
-                <button
-                  type="button"
-                  onClick={handleOpenCreateModal}
-                  aria-label="Tambah transaksi baru"
-                  className="pointer-events-auto inline-flex h-14 w-14 items-center justify-center rounded-2xl border border-sky-300/75 bg-sky-500 text-[#090a0b] shadow-2xl shadow-sky-500/30 hover:bg-sky-400 active:scale-95 transition-all"
-                >
-                  <PlusIcon className="w-6 h-6" />
-                </button>
-              </div>
-            )}
-          </>
+            <div className="min-w-0">
+              <TransactionList
+                transactions={filteredTransactions}
+                categories={categories}
+                isLoading={isLoading || isArchiveLoading}
+                isAdmin={isAdmin}
+                hasActiveFilter={hasActiveFilter}
+                ensureVisibleTxId={ensureVisibleTxId}
+                onSelectTransaction={handleSelectTransaction}
+                onQuickAdd={handleOpenCreateModal}
+                onResetFilter={handleResetFilters}
+              />
+            </div>
+          </div>
         )}
       </main>
 
@@ -634,6 +1118,19 @@ export default function App() {
         </div>
       </footer>
 
+      {/* Fixed Floating Admin Add Button: Bulat sempurna, kaca gelap transparan, jarak aman di atas footer */}
+      {isAdmin && !isSearchOpen && !isFilterOpen && (
+        <button
+          type="button"
+          onClick={handleOpenCreateModal}
+          aria-label="Tambah transaksi baru"
+          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.25rem)' }}
+          className="fixed right-5 z-30 inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-zinc-900/55 backdrop-blur-md text-white shadow-xl shadow-black/40 hover:bg-zinc-800/70 active:scale-95 transition-all"
+        >
+          <PlusIcon className="w-6 h-6" />
+        </button>
+      )}
+
       {/* Full Page Views */}
       <SearchPage
         isOpen={isSearchOpen}
@@ -641,6 +1138,7 @@ export default function App() {
         onQueryChange={setSearchQuery}
         transactions={mergedTransactions}
         categories={categories}
+        isLoadingHistory={isArchiveLoading && !fullHistoryLoaded}
         onSelectTransaction={(tx) => {
           handleSelectTransaction(tx);
         }}
@@ -701,6 +1199,8 @@ export default function App() {
         onSave={handleSaveTransaction}
         onSoftDelete={handleSoftDelete}
         onCreateCategory={handleCreateCategory}
+        onUpdateCategory={handleUpdateCategory}
+        onDeleteCategory={handleDeleteCategory}
       />
 
       <UpdateModal

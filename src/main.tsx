@@ -3,6 +3,13 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
+// Prevent iOS Safari pinch-to-zoom gestures for native PWA feel
+const preventGestureZoom = (e: Event) => {
+  e.preventDefault();
+};
+document.addEventListener('gesturestart', preventGestureZoom, { passive: false });
+document.addEventListener('gesturechange', preventGestureZoom, { passive: false });
+
 // Register Service Worker without blind background activation
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

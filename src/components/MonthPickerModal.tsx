@@ -109,7 +109,7 @@ export const MonthPickerModal: React.FC<MonthPickerModalProps> = ({
                     onSelect(pickerYear, idx);
                     onClose();
                   }}
-                  className={`h-11 rounded-xl border text-xs sm:text-sm font-medium transition-colors ${
+                  className={`h-11 rounded-xl border text-[13px] sm:text-sm font-medium transition-colors ${
                     isSelected
                       ? 'border-sky-400/75 bg-sky-400/15 text-sky-300 font-semibold'
                       : isTodayMonth

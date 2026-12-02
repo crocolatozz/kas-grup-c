@@ -2,6 +2,23 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Bug Fix** (`1.x.x`).
 
+## [1.2.5] — 2026-12-01 (`Bug Fix`)
+
+### Diperbaiki & Diperbarui
+- **Penyeragaman Sumber Dana & Catatan Modal Transaksi**: Menghapus label teks `Sumber Dana` dan `Catatan`, memindahkan masing-masing 1 ikon SVG ke sisi kiri sejajar dengan baris Tanggal & Nominal, mempertahankan ikon di dalam tombol `Tunai`/`Bank`, menambahkan `placeholder="Catatan"` berukuran `16px` (`text-base`), dan menjaga seluruh form tetap muat 1 halaman HP tanpa scroll.
+- **Kalibrasi Hierarki Ukuran Font**: Menyelaraskan ukuran font teks kecil/menengah (`12px–14px` label metrik, header harian, filter, dan modal) dengan kolom input `16px` tanpa membesarkan `Saldo Akhir` maupun judul header dan bebas overflow.
+- **Hapus Kategori Kustom Admin + Migrasi Otomatis ke `Lainnya`**: Menambahkan aksi hapus (soft-delete) khusus kategori kustom non-bawaan dengan konfirmasi inline dan migrasi otomatis batch seluruh transaksi terkait ke `Lainnya`.
+- **Windowed Firestore Subscription & Bulan Lawas On-Demand**: Membatasi listener realtime ke 3 bulan terbaru + perhitungan agregat `Saldo Lalu` di server (`getAggregateFromServer`), memuat bulan lawas/filter/pencarian secara *on-demand*, menyelaraskan `firestore.indexes.json`, dan merotasi cache Service Worker ke `kas-grup-c-v1.2.5`.
+
+## [1.2.4] — 2026-12-01 (`Bug Fix`)
+
+### Diperbaiki & Diperbarui
+- **FAB `+` Bulat Kaca Transparan (`position: fixed`)**: Mengubah tombol `+` menjadi bulat sempurna (`w-14 h-14 rounded-full`) berlatar kaca gelap transparan (`bg-zinc-900/55 backdrop-blur-md border-white/20 text-white`) di `right-5 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)]`, dengan *bottom padding* memadai agar item transaksi terbawah tidak tertutup saat scroll.
+- **Modal Tambah Transaksi 1 Halaman Tanpa Scroll**: Menghapus label luar pada Tipe Transaksi (ikon SVG langsung di depan tulisan di dalam tombol Pemasukan/Pengeluaran), memindahkan ikon kalender ke kiri + `< tanggal >` di kanan, memindahkan ikon nominal ke kiri + input `Rp 0` dinamis di kanan, serta merapikan *spacing* vertikal agar muat 1 layar HP tanpa scroll.
+- **Anti-Zoom & Header Solid Bebas Blur**: Menambahkan proteksi pinch/double-tap zoom (`user-scalable=no`, `touch-action: manipulation`, listener `gesturestart`/`gesturechange`), memastikan font seluruh `<input>`/`<textarea>` minimal `16px` (`text-base`) agar Safari iOS tidak auto-zoom, serta mengganti header area atas dari `backdrop-blur` menjadi latar solid gelap `#090a0b`.
+- **Pembersihan Optimistic State Aman & Cache SW**: Mengganti komparasi jam lokal `updatedAt` dengan pencocokan deterministik ID & field snapshot (`settled` + `isSnapshotSynced`) serta merotasi cache Service Worker ke `kas-grup-c-v1.2.4`.
+- **Node.js CI v24 LTS, Edit Cepat Kategori Kustom & Skalabilitas >1.500 Dokumen**: Menaikkan versi Node.js CI ke `24`, menambahkan aksi edit cepat kategori kustom milik Admin (nama, ikon, warna + pembaruan batch transaksi), serta menyiapkan `firestore.indexes.json` dan paginasi bertahap otomatis (`IntersectionObserver`) di daftar transaksi & pencarian.
+
 ## [1.2.3] — 2026-12-01 (`Bug Fix`)
 
 ### Diperbaiki & Diperbarui

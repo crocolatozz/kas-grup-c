@@ -102,7 +102,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
       aria-label="Halaman filter transaksi"
     >
       {/* Top Navigation Bar */}
-      <header className="border-b border-[#1e2329] bg-[#090a0b]/95 backdrop-blur-md shrink-0">
+      <header className="border-b border-[#1e2329] bg-[#090a0b] shrink-0">
         <div className="mx-auto max-w-2xl px-4 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -125,7 +125,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
         <div className="mx-auto max-w-2xl px-4 py-5 space-y-6">
           {/* Tipe Transaksi */}
           <section className="rounded-2xl border border-[#1e2329] bg-[#111316] p-4 space-y-3">
-            <div className="flex items-center gap-2 text-[13px] font-semibold text-[#d1d5db]">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#d1d5db]">
               <SwapArrowsIcon className="w-4 h-4 text-sky-300 shrink-0" />
               <span>Tipe Transaksi</span>
             </div>
@@ -167,7 +167,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
 
           {/* Kategori dengan ikon & warna pil sesuai kategori */}
           <section className="rounded-2xl border border-[#1e2329] bg-[#111316] p-4 space-y-3">
-            <div className="flex items-center gap-2 text-[13px] font-semibold text-[#d1d5db]">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#d1d5db]">
               <TagIcon className="w-4 h-4 text-sky-300 shrink-0" />
               <span>Kategori</span>
             </div>
@@ -208,7 +208,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
 
           {/* Filter Tanggal */}
           <section className="rounded-2xl border border-[#1e2329] bg-[#111316] p-4 space-y-3.5">
-            <div className="flex items-center gap-2 text-[13px] font-semibold text-[#d1d5db]">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#d1d5db]">
               <CalendarIcon className="w-4 h-4 text-sky-300 shrink-0" />
               <span>Filter Tanggal</span>
             </div>
@@ -244,7 +244,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
               <div className="space-y-1.5 pt-1 animate-fade-in">
                 <label
                   htmlFor="filter-single-date"
-                  className="block text-xs font-medium text-[#9ca3af]"
+                  className="block text-[13px] font-medium text-[#9ca3af]"
                 >
                   Pilih Tanggal Tertentu
                 </label>
@@ -269,7 +269,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                         // Ignore unsupported showPicker
                       }
                     }}
-                    className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer"
+                    className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer text-base"
                   />
                 </div>
               </div>
@@ -280,13 +280,13 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                 <div className="min-w-0 space-y-1.5">
                   <label
                     htmlFor="filter-start-date"
-                    className="block text-xs font-medium text-[#9ca3af]"
+                    className="block text-[13px] font-medium text-[#9ca3af]"
                   >
                     Dari Tanggal
                   </label>
                   <div className="relative flex items-center justify-between h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
                     <span
-                      className={`text-xs sm:text-sm tabular-nums truncate ${
+                      className={`text-[13px] sm:text-sm tabular-nums truncate ${
                         draftStartDate ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
                       }`}
                     >
@@ -305,20 +305,20 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                           // Ignore unsupported showPicker
                         }
                       }}
-                      className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer"
+                      className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer text-base"
                     />
                   </div>
                 </div>
                 <div className="min-w-0 space-y-1.5">
                   <label
                     htmlFor="filter-end-date"
-                    className="block text-xs font-medium text-[#9ca3af]"
+                    className="block text-[13px] font-medium text-[#9ca3af]"
                   >
                     Sampai Tanggal
                   </label>
                   <div className="relative flex items-center justify-between h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
                     <span
-                      className={`text-xs sm:text-sm tabular-nums truncate ${
+                      className={`text-[13px] sm:text-sm tabular-nums truncate ${
                         draftEndDate ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
                       }`}
                     >
@@ -337,7 +337,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                           // Ignore unsupported showPicker
                         }
                       }}
-                      className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer"
+                      className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer text-base"
                     />
                   </div>
                 </div>

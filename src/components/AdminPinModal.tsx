@@ -148,7 +148,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
               <h2 id="admin-pin-title" className="text-base font-semibold text-[#f4f6f8]">
                 Akses Mode Admin
               </h2>
-              <p className="text-xs text-[#9ca3af]">Ketuk PIN pada papan angka</p>
+              <p className="text-[13px] text-[#9ca3af]">Ketuk PIN pada papan angka</p>
             </div>
           </div>
 
@@ -199,7 +199,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
             </div>
 
             {errorMsg && (
-              <p className="text-center text-xs text-rose-400 animate-fade-in">{errorMsg}</p>
+              <p className="text-center text-[13px] text-rose-400 animate-fade-in">{errorMsg}</p>
             )}
           </div>
 
@@ -221,7 +221,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
               type="button"
               onClick={handleClear}
               disabled={isVerifying || pin.length === 0}
-              className="h-12 rounded-xl border border-[#1e2329] bg-[#090a0b] text-xs font-medium text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-[#16191d] active:scale-95 transition-all disabled:opacity-40"
+              className="h-12 rounded-xl border border-[#1e2329] bg-[#090a0b] text-[13px] font-medium text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-[#16191d] active:scale-95 transition-all disabled:opacity-40"
             >
               Reset
             </button>
