@@ -4,6 +4,7 @@ import {
   documentId,
   getAggregateFromServer,
   getDocs,
+  getDocsFromServer,
   limit,
   onSnapshot,
   orderBy,
@@ -541,9 +542,17 @@ export function subscribeTransactionsWindow(
  */
 export async function fetchTransactionsInRange(
   startMs: number,
-  endMs: number | null
+  endMs: number | null,
+  strictServer = false
 ): Promise<TransactionItem[]> {
+  if (strictServer && typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('Tidak ada koneksi internet.');
+  }
+
   if (!isFirebaseConfigured()) {
+    if (strictServer) {
+      throw new Error('Koneksi server belum tersedia.');
+    }
     const cached =
       readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
     return cached
@@ -569,7 +578,8 @@ export async function fetchTransactionsInRange(
       constraints.push(where('timestampMs', '<', endMs));
     }
     constraints.push(orderBy('timestampMs', 'desc'));
-    return getDocs(query(txCol, ...constraints));
+    const q = query(txCol, ...constraints);
+    return strictServer ? getDocsFromServer(q) : getDocs(q);
   };
 
   try {
@@ -589,6 +599,9 @@ export async function fetchTransactionsInRange(
     mergeRangeIntoLocalCache(startMs, endMs, active);
     return active;
   } catch (err) {
+    if (strictServer) {
+      throw err;
+    }
     const cached = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY);
     if (cached && cached.length > 0) {
       return cached
@@ -727,8 +740,18 @@ export interface CarryOverResult {
  * Menghitung kumulatif Saldo Lalu (`timestampMs < targetMs`) langsung di server Firestore
  * memakai `getAggregateFromServer`. Fallback aman ke query range tunggal bila index komposit belum dideploy.
  */
-export async function fetchCarryOverBefore(targetMs: number): Promise<CarryOverResult> {
+export async function fetchCarryOverBefore(
+  targetMs: number,
+  strictServer = false
+): Promise<CarryOverResult> {
+  if (strictServer && typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('Tidak ada koneksi internet.');
+  }
+
   if (!isFirebaseConfigured()) {
+    if (strictServer) {
+      throw new Error('Koneksi server belum tersedia.');
+    }
     const cached =
       readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
     let carryOver = 0;
@@ -767,6 +790,9 @@ export async function fetchCarryOverBefore(targetMs: number): Promise<CarryOverR
     return { carryOver: Math.round(totalIncome - totalExpense) };
   } catch (err) {
     if (!isMissingIndexError(err)) {
+      if (strictServer) {
+        throw err;
+      }
       const cached = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY);
       if (cached && cached.length > 0) {
         let carryOver = 0;

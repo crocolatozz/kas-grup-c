@@ -20,6 +20,7 @@ import {
   AccountIcon,
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
+  BanknoteIcon,
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -27,7 +28,6 @@ import {
   EditIcon,
   NoteIcon,
   PlusIcon,
-  RpIcon,
   TagIcon,
   TrashIcon,
 } from './icons/AppIcons';
@@ -481,7 +481,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               )}
             </div>
           ) : (
-            <form id="tx-form" autoComplete="off" onSubmit={handleSubmit} className="space-y-3.5">
+            <form id="tx-form" autoComplete="off" onSubmit={handleSubmit} className="space-y-4">
               {/* Tipe Transaksi: 2 tombol tanpa label luar, ikon SVG langsung di depan tulisan */}
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -564,42 +564,49 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
               </div>
 
-              {/* Nominal & Sumber Dana sejajar: ikon Rp biru statis + kotak nominal 9 digit + Tunai (hijau) & Bank (biru) */}
+              {/* Nominal & Sumber Dana sejajar: ikon banknote + kotak nominal Rp dinamis lebar adaptif + Tunai (hijau) & Bank (biru) */}
               <div className="flex items-center gap-2 min-w-0">
                 <label
                   htmlFor="tx-amount"
                   aria-label="Nominal transaksi"
-                  className="inline-flex h-11 w-6 items-center justify-center text-sky-400 shrink-0 cursor-pointer"
+                  className="inline-flex h-11 w-6 items-center justify-center text-sky-300 shrink-0 cursor-pointer"
                 >
-                  <RpIcon className="w-5 h-5" />
+                  <BanknoteIcon className="w-5 h-5" />
                 </label>
 
-                <input
-                  id="tx-amount"
-                  name="tx-nominal-input"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  autoCapitalize="off"
-                  spellCheck={false}
-                  aria-autocomplete="none"
-                  data-form-type="other"
-                  maxLength={11}
-                  placeholder="0"
-                  value={amountInput}
-                  onChange={(e) => {
-                    const digits = e.target.value.replace(/\D/g, '').slice(0, 9);
-                    setAmountInput(formatThousandInput(digits));
-                    if (formError) setFormError('');
-                  }}
-                  className={`w-[162px] sm:w-[276px] shrink-0 h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3 text-base font-semibold tabular-nums placeholder:text-[#6b7280] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40 transition-colors ${nominalAccentClass}`}
-                />
+                <div className="min-w-0 flex-1 h-11 flex items-center rounded-xl border border-[#1e2329] bg-[#090a0b] px-2.5 sm:px-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40 transition-colors">
+                  <span
+                    className={`text-base font-semibold select-none shrink-0 mr-1.5 ${nominalAccentClass}`}
+                  >
+                    Rp
+                  </span>
+                  <input
+                    id="tx-amount"
+                    name="tx-nominal-input"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    aria-autocomplete="none"
+                    data-form-type="other"
+                    maxLength={11}
+                    placeholder="0"
+                    value={amountInput}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, '').slice(0, 9);
+                      setAmountInput(formatThousandInput(digits));
+                      if (formError) setFormError('');
+                    }}
+                    className={`min-w-0 flex-1 w-full bg-transparent text-base font-semibold tabular-nums placeholder:text-[#6b7280] focus:outline-none ${nominalAccentClass}`}
+                  />
+                </div>
 
                 <div
                   role="group"
                   aria-label="Sumber dana"
-                  className="ml-auto flex items-center gap-1.5 shrink-0"
+                  className="flex items-center gap-1.5 shrink-0"
                 >
                   <button
                     type="button"

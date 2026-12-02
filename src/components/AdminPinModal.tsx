@@ -3,7 +3,6 @@ import {
   BackspaceIcon,
   CloseIcon,
   LockIcon,
-  PinMaskIcon,
 } from './icons/AppIcons';
 
 interface AdminPinModalProps {
@@ -184,14 +183,24 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
                   >
                     {hasDigit ? (
                       isPeeking ? (
-                        <span className="text-base font-bold tabular-nums text-sky-300">
+                        <span className="inline-flex items-center justify-center text-lg font-semibold leading-none tabular-nums text-sky-300">
                           {pin[idx]}
                         </span>
                       ) : (
-                        <PinMaskIcon className="w-2.5 h-2.5 text-[#f4f6f8]" />
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex items-center justify-center text-lg font-semibold leading-none translate-y-[0.14em] text-[#f4f6f8] select-none"
+                        >
+                          *
+                        </span>
                       )
                     ) : (
-                      <span className="h-1.5 w-3 rounded-full bg-[#1e2329]" aria-hidden="true" />
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex items-center justify-center text-base font-medium leading-none text-[#4b5563] select-none"
+                      >
+                        -
+                      </span>
                     )}
                   </div>
                 );

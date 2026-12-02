@@ -1,15 +1,27 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.3.0';
-export const APP_UPDATE_TYPE = 'Minor';
+export const APP_VERSION = '1.3.1';
+export const APP_UPDATE_TYPE = 'Patch';
 
 export interface ChangelogRelease {
   version: string;
-  type: 'Major' | 'Minor' | 'Bug Fix';
+  type: 'Major' | 'Minor' | 'Patch' | 'Bug Fix';
   date: string;
   items: string[];
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.3.1',
+    type: 'Patch',
+    date: '02/12/2026',
+    items: [
+      'Penghapusan tombol install PWA dan seluruh notifikasi pembaruan (modal konfirmasi maupun toast), serta pengaktifan background forced update otomatis lewat Service Worker dengan reload aman satu kali per versi saat tidak ada modal input yang terbuka.',
+      'Penyempurnaan Pull-to-Refresh tanpa jeda tunggu (cooldown), header atas tetap terkunci di posisi atas saat menarik layar, serta toast peringatan jika gagal memuat data saat offline tanpa menghapus data atau saldo yang sudah tampil.',
+      'Masking PIN Admin diganti menjadi tanda bintang (*) yang sejajar di tengah dan proporsional dengan angka papan PIN.',
+      'Pengembalian ikon Nominal transaksi ke ikon uang kertas, penambahan teks Rp berwarna (hijau Pemasukan / merah Pengeluaran) di dalam kotak nominal berlebar adaptif di sebelah tombol Tunai (hijau) & Bank (biru), serta penyesuaian spasi form agar tetap muat 1 layar HP.',
+      'Pembaruan splash screen iOS tanpa bingkai kotak di atas latar gelap polos (#090a0b), efek fade-in halus saat halaman utama muncul, kalibrasi animasi Odometer Saldo Akhir sejak awal buka hingga setelah simpan transaksi, serta penguncian footer di bagian bawah layar dengan jarak tombol + yang konstan.',
+    ],
+  },
   {
     version: '1.3.0',
     type: 'Minor',
@@ -141,21 +153,3 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     ],
   },
 ];
-
-/**
- * Compares two semantic version strings (e.g. "1.0.0" vs "1.1.0").
- * Returns -1 if a < b, 0 if equal, 1 if a > b.
- */
-export function compareSemver(a: string, b: string): number {
-  const cleanA = a.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-  const cleanB = b.replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
-  const len = Math.max(cleanA.length, cleanB.length, 3);
-
-  for (let i = 0; i < len; i += 1) {
-    const numA = cleanA[i] ?? 0;
-    const numB = cleanB[i] ?? 0;
-    if (numA < numB) return -1;
-    if (numA > numB) return 1;
-  }
-  return 0;
-}

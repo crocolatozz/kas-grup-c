@@ -1,6 +1,15 @@
 # Changelog — Kas Grup C
 
-Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Bug Fix** (`1.x.x`).
+Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
+
+## [1.3.1] — 02/12/2026 (`Patch`)
+
+### Diperbaiki & Diperbarui
+- **Background Forced Update & Pembersihan UI Install/Update**: Menghapus tombol install PWA di footer/browser (`PWAInstallControl`, `usePWAInstall`) serta seluruh notifikasi pembaruan (`UpdateModal`, toast pembaruan/sukses update, penundaan sesi), dan mengaktifkan pembaruan otomatis Service Worker di latar belakang (`skipWaiting` + `clients.claim` + reload aman satu kali per versi saat `controllerchange` ketika modal transaksi/PIN tidak sedang aktif).
+- **Pull-to-Refresh Tanpa Cooldown, Header Terkunci & Peringatan Offline**: Menghilangkan jeda tunggu antar tarikan dengan tetap mempertahankan kunci antrean dan validasi sumbu vertikal, mengunci `<header>` (`fixed top-0`) agar judul `Kas Grup C`, Filter, dan Pencarian tidak ikut turun saat layar ditarik, serta menampilkan toast peringatan saat seluruh request refresh gagal (offline) tanpa mereset data maupun `Saldo Akhir`.
+- **Masking PIN Admin Bintang (`*`)**: Mengganti masking titik/ikon pada `AdminPinModal` menjadi karakter `*` sejajar di tengah (`font-semibold`) dan `-` pada slot kosong agar serasi dengan angka papan PIN.
+- **Penyempurnaan Baris Nominal & Sumber Dana Modal Transaksi**: Mengembalikan ikon Nominal ke ikon uang kertas (`BanknoteIcon`), menampilkan prefiks `Rp` berwarna dinamis (hijau untuk Pemasukan, merah untuk Pengeluaran) di dalam kotak input lebar adaptif berkapasitas 9 digit (`999.999.999`) sejajar rapat dengan tombol ikon `Tunai` (hijau) & `Bank` (biru), serta mengatur spasi form `space-y-4` agar tetap muat 1 layar HP tanpa scroll dan bebas overflow di layar sempit.
+- **Splash Screen iOS Tanpa Bingkai, Fade-In Halus, Kalibrasi Odometer & Footer Terkunci**: Meregenerasi seluruh aset splash screen portret di `public/splash/` tanpa bingkai kotak di atas latar `#090a0b` (sinkron dengan `kas-grup-c-v1.3.1`), menambahkan animasi `.animate-app-enter` (`260ms ease-out`) saat konten utama muncul, memperbaiki animasi awal Odometer `Saldo Akhir` agar meluncur mulus sejak transisi *cold-start* dan setelah modal transaksi tertutup, serta mengunci `<footer>` di bagian bawah layar (`fixed bottom-0`) dengan jarak tombol `+` yang konstan.
 
 ## [1.3.0] — 02/12/2026 (`Minor`)
 

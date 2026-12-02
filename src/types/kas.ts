@@ -81,19 +81,6 @@ export interface DateFilterState {
   endDate: string; // YYYY-MM-DD
 }
 
-export type UpdateMode = 'optional' | 'forced';
-
-export interface VersionManifest {
-  version: string;
-  latestVersion: string;
-  minRequiredVersion: string;
-  updateMode: UpdateMode;
-  updateType?: string;
-  releasedAt?: string;
-  notes?: string;
-  changes?: string[];
-}
-
 export type ToastVariant = 'success' | 'info' | 'warning' | 'error';
 
 export interface ToastMessage {

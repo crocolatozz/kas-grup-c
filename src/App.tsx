@@ -6,7 +6,6 @@ import { Header } from './components/Header';
 import { ArrowDownIcon, PlusIcon, RefreshIcon } from './components/icons/AppIcons';
 import { MonthPickerModal } from './components/MonthPickerModal';
 import { MonthSummaryCard } from './components/MonthSummaryCard';
-import { PWAInstallControl } from './components/PWAInstallControl';
 import { SearchPage } from './components/SearchPage';
 import { ToastContainer } from './components/ToastContainer';
 import {
@@ -14,7 +13,6 @@ import {
   type TransactionModalMode,
 } from './components/TransactionModal';
 import { TransactionList } from './components/TransactionList';
-import { UpdateModal } from './components/UpdateModal';
 import { ADMIN_HASH, ADMIN_PIN_HASH } from './config/firebase';
 import { APP_VERSION } from './config/version';
 import { DEFAULT_CATEGORIES } from './data/seedData';
@@ -158,10 +156,7 @@ export default function App() {
 
   const deferOdometer = txModalOpen || isModalSettling;
 
-  const { updateState, dismissOptionalUpdate, applyUpdate } = useAppUpdate(
-    showToast,
-    txModalOpen || isPinModalOpen
-  );
+  useAppUpdate(txModalOpen || isPinModalOpen);
 
   // Month navigation (anchored to +07:00 WIB & refreshed on visibility/pull-to-refresh)
   const [currentWIB, setCurrentWIB] = useState(() => getCurrentWIBMonthYear());
@@ -940,7 +935,7 @@ export default function App() {
       const monthRange = getMonthRangeWIB(selectedYear, selectedMonth);
 
       const tasks: Promise<void>[] = [
-        fetchCarryOverBefore(activeWindowStartMs).then((res) => {
+        fetchCarryOverBefore(activeWindowStartMs, true).then((res) => {
           setWindowBaseCarryOver(res.carryOver);
           if (res.fallbackItemsBefore) {
             const mapped: Record<string, TransactionItem> = {};
@@ -952,19 +947,21 @@ export default function App() {
             setHasMoreHistory(false);
           }
         }),
-        fetchTransactionsInRange(activeWindowStartMs, Date.now() + 365 * 86_400_000).then(
-          (docs) => {
-            setWindowTransactions(docs);
-          }
-        ),
+        fetchTransactionsInRange(
+          activeWindowStartMs,
+          Date.now() + 365 * 86_400_000,
+          true
+        ).then((docs) => {
+          setWindowTransactions(docs);
+        }),
       ];
 
       if (monthRange.startMs < activeWindowStartMs) {
         const olderKey = monthKey(selectedYear, selectedMonth);
         tasks.push(
           Promise.all([
-            fetchTransactionsInRange(monthRange.startMs, monthRange.endMs),
-            fetchCarryOverBefore(monthRange.startMs),
+            fetchTransactionsInRange(monthRange.startMs, monthRange.endMs, true),
+            fetchCarryOverBefore(monthRange.startMs, true),
           ]).then(([docs, carryRes]) => {
             loadedMonthsRef.current.add(olderKey);
             setArchiveTxById((prev) => {
@@ -990,7 +987,14 @@ export default function App() {
         );
       }
 
-      await Promise.allSettled(tasks);
+      const results = await Promise.allSettled(tasks);
+      if (results.length > 0 && results.every((r) => r.status === 'rejected')) {
+        showToast(
+          'warning',
+          'Gagal memperbarui data',
+          'Periksa koneksi internet Anda. Data sebelumnya tetap dipertahankan.'
+        );
+      }
     } finally {
       isPullRefreshingRef.current = false;
       setIsPullRefreshing(false);
@@ -998,7 +1002,7 @@ export default function App() {
       pullDistanceRef.current = 0;
       setPullDistance(0);
     }
-  }, [refreshCurrentWIB, selectedMonth, selectedYear]);
+  }, [refreshCurrentWIB, selectedMonth, selectedYear, showToast]);
 
   const canPullToRefresh =
     !isSearchOpen &&
@@ -1006,8 +1010,7 @@ export default function App() {
     !txModalOpen &&
     !isMonthPickerOpen &&
     !isChangelogOpen &&
-    !isPinModalOpen &&
-    !updateState.isOpen;
+    !isPinModalOpen;
 
   useEffect(() => {
     if (!canPullToRefresh) {
@@ -1508,7 +1511,8 @@ export default function App() {
 
       <main
         aria-hidden={isSearchOpen || isFilterOpen}
-        className={`flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-24 ${
+        style={{ paddingBottom: 'calc(9.5rem + env(safe-area-inset-bottom, 0px))' }}
+        className={`flex-1 mx-auto w-full max-w-5xl px-4 pt-4 animate-app-enter ${
           isSearchOpen || isFilterOpen ? 'hidden' : ''
         }`}
       >
@@ -1601,34 +1605,35 @@ export default function App() {
         </div>
       </main>
 
-      {/* Low-key Footer (lebih turun & rapat ke tepi bawah dengan safe-area aman) */}
-      <footer
-        className="border-t border-[#1e2329] bg-[#090a0b] px-4 pt-3.5"
-        style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
-      >
-        <div className="mx-auto max-w-5xl flex flex-col items-center gap-1.5 text-center">
-          <PWAInstallControl />
-          <p className="text-xs text-[#6b7280] tracking-tight">
-            © 2026 — Developed by FIKRI
-          </p>
-          <button
-            type="button"
-            onClick={() => setIsChangelogOpen(true)}
-            aria-label={`Riwayat pembaruan versi ${APP_VERSION}`}
-            className="inline-flex items-center justify-center rounded-full border border-[#1e2329] bg-[#14171b] px-3 py-1 text-xs font-medium text-[#9ca3af] hover:text-[#f4f6f8] hover:border-[#2a313a] tabular-nums transition-colors"
-          >
-            v{APP_VERSION}
-          </button>
-        </div>
-      </footer>
+      {/* Fixed Low-Key Footer: terkunci di bawah dengan safe-area agar tidak naik-turun saat bulan kosong */}
+      {!isSearchOpen && !isFilterOpen && (
+        <footer
+          className="fixed bottom-0 left-0 right-0 z-20 border-t border-[#1e2329] bg-[#090a0b] px-4 pt-2.5"
+          style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div className="mx-auto max-w-5xl flex flex-col items-center gap-1.5 text-center">
+            <p className="text-xs text-[#6b7280] tracking-tight">
+              © 2026 — Developed by FIKRI
+            </p>
+            <button
+              type="button"
+              onClick={() => setIsChangelogOpen(true)}
+              aria-label={`Riwayat pembaruan versi ${APP_VERSION}`}
+              className="inline-flex items-center justify-center rounded-full border border-[#1e2329] bg-[#14171b] px-3 py-1 text-xs font-medium text-[#9ca3af] hover:text-[#f4f6f8] hover:border-[#2a313a] tabular-nums transition-colors"
+            >
+              v{APP_VERSION}
+            </button>
+          </div>
+        </footer>
+      )}
 
-      {/* Fixed Floating Admin Add Button: Bulat sempurna, kaca gelap transparan, jarak aman di atas garis footer */}
+      {/* Fixed Floating Admin Add Button: Bulat sempurna, kaca gelap transparan, jarak konstan di atas garis footer */}
       {isAdmin && !isSearchOpen && !isFilterOpen && (
         <button
           type="button"
           onClick={handleOpenCreateModal}
           aria-label="Tambah transaksi baru"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.5rem)' }}
+          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.2rem)' }}
           className="fixed right-5 z-30 inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-zinc-900/55 backdrop-blur-md text-white shadow-xl shadow-black/40 hover:bg-zinc-800/70 active:scale-95 transition-all"
         >
           <PlusIcon className="w-6 h-6" />
@@ -1715,12 +1720,6 @@ export default function App() {
         onCreateCategory={handleCreateCategory}
         onUpdateCategory={handleUpdateCategory}
         onDeleteCategory={handleDeleteCategory}
-      />
-
-      <UpdateModal
-        state={updateState}
-        onConfirmUpdate={() => void applyUpdate()}
-        onLater={dismissOptionalUpdate}
       />
     </div>
   );

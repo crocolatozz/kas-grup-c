@@ -1,6 +1,6 @@
-/* Kas Grup C Service Worker - v1.3.0 */
+/* Kas Grup C Service Worker - v1.3.1 */
 const CACHE_PREFIX = 'kas-grup-c-';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const CACHE_NAME = `${CACHE_PREFIX}v${APP_VERSION}`;
 
 const CORE_ASSETS = [
@@ -26,41 +26,37 @@ const CORE_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  // Do NOT call self.skipWaiting() blindly so new SW never activates in background without user confirmation
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return Promise.allSettled(
-        CORE_ASSETS.map((assetUrl) => cache.add(assetUrl).catch(() => undefined))
-      );
-    })
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.allSettled(
+          CORE_ASSETS.map((assetUrl) => cache.add(assetUrl).catch(() => undefined))
+        )
+      )
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys
-          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .map((key) => caches.delete(key))
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('message', (event) => {
   if (!event.data || typeof event.data !== 'object') return;
-
-  if (event.data.type === 'APPLY_UPDATE') {
-    event.waitUntil(
-      caches.keys().then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key.startsWith(CACHE_PREFIX))
-            .map((key) => caches.delete(key))
-        )
-      ).then(() => self.skipWaiting())
-    );
+  if (event.data.type === 'SKIP_WAITING' || event.data.type === 'APPLY_UPDATE') {
+    self.skipWaiting();
   }
 });
 

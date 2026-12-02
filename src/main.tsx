@@ -10,7 +10,7 @@ const preventGestureZoom = (e: Event) => {
 document.addEventListener('gesturestart', preventGestureZoom, { passive: false });
 document.addEventListener('gesturechange', preventGestureZoom, { passive: false });
 
-// Register Service Worker without blind background activation
+// Register Service Worker with automatic background forced update
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker

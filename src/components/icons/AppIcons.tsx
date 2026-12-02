@@ -82,38 +82,6 @@ export const ChevronRightIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' })
   </svg>
 );
 
-export const ChevronsLeftIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="m11 17-5-5 5-5" />
-    <path d="m18 17-5-5 5-5" />
-  </svg>
-);
-
-export const ChevronsRightIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="m6 17 5-5-5-5" />
-    <path d="m13 17 5-5-5-5" />
-  </svg>
-);
-
 export const ChevronDownIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   <svg
     className={className}
@@ -279,17 +247,6 @@ export const BackspaceIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) =>
   </svg>
 );
 
-export const PinMaskIcon: React.FC<IconProps> = ({ className = 'w-3 h-3' }) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="currentColor"
-    aria-hidden="true"
-  >
-    <circle cx="12" cy="12" r="5" />
-  </svg>
-);
-
 export const PlusIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
   <svg
     className={className}
@@ -333,22 +290,6 @@ export const LockIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   >
     <rect x="4" y="11" width="16" height="9" rx="2.5" />
     <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-  </svg>
-);
-
-export const UnlockIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.9"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <rect x="4" y="11" width="16" height="9" rx="2.5" />
-    <path d="M8 11V7a4 4 0 0 1 7.6-1.7" />
   </svg>
 );
 
@@ -428,22 +369,6 @@ export const AccountIcon: React.FC<{ account: AccountSource; className?: string 
   );
 };
 
-export const DownloadIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.9"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M12 4v11m0 0-4-4m4 4 4-4" />
-    <path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17" />
-  </svg>
-);
-
 export const RefreshIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   <svg
     className={className}
@@ -477,22 +402,6 @@ export const BanknoteIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => 
   </svg>
 );
 
-export const WalletIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="1.8"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M19 7V5.5A1.5 1.5 0 0 0 17.5 4h-12A2.5 2.5 0 0 0 3 6.5v11A2.5 2.5 0 0 0 5.5 20h13A1.5 1.5 0 0 0 20 18.5V15" />
-    <path d="M15.5 11h5a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-5a2 2 0 0 1 0-4Z" />
-  </svg>
-);
-
 export const NoteIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   <svg
     className={className}
@@ -505,22 +414,6 @@ export const NoteIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
     aria-hidden="true"
   >
     <path d="M4 6.5h16M4 12h16M4 17.5h10" />
-  </svg>
-);
-
-export const RpIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
-  <svg
-    className={className}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M4.5 17V6h4.2a3.2 3.2 0 0 1 0 6.4H4.5M8.5 12.4 11.5 17" />
-    <path d="M14.8 20v-9.5h3.1a3.1 3.1 0 0 1 0 6.2h-3.1" />
   </svg>
 );
 

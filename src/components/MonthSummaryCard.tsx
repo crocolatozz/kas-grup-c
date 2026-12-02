@@ -52,10 +52,17 @@ const OdometerDigit: React.FC<OdometerDigitProps> = ({
       return;
     }
     if (renderedDigit === digit) return;
-    const frame = requestAnimationFrame(() => {
-      setRenderedDigit(digit);
+    let frame1 = 0;
+    let frame2 = 0;
+    frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => {
+        setRenderedDigit(digit);
+      });
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame1);
+      cancelAnimationFrame(frame2);
+    };
   }, [digit, reducedMotion, renderedDigit]);
 
   return (
@@ -90,16 +97,19 @@ const OdometerDigit: React.FC<OdometerDigitProps> = ({
 
 interface OdometerRupiahProps {
   value: number;
+  animateOnMount?: boolean;
   className?: string;
 }
 
-const OdometerRupiah: React.FC<OdometerRupiahProps> = ({ value, className = '' }) => {
+const OdometerRupiah: React.FC<OdometerRupiahProps> = ({
+  value,
+  animateOnMount = false,
+  className = '',
+}) => {
   const formatted = formatRupiah(value);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const hasMountedRef = useRef(false);
 
   useEffect(() => {
-    hasMountedRef.current = true;
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     setReducedMotion(mq.matches);
@@ -126,7 +136,7 @@ const OdometerRupiah: React.FC<OdometerRupiahProps> = ({ value, className = '' }
             <OdometerDigit
               key={rightSlotKey}
               digit={code - 48}
-              animateOnMount={hasMountedRef.current}
+              animateOnMount={animateOnMount}
               reducedMotion={reducedMotion}
             />
           );
@@ -173,10 +183,18 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
   useEffect(() => {
     if (!isSummaryReady || deferOdometer) return;
     hasSettledOnceRef.current = true;
-    setSettledSummary(summary);
+    setSettledSummary((prev) =>
+      prev.carryOver === summary.carryOver &&
+      prev.income === summary.income &&
+      prev.expense === summary.expense &&
+      prev.endingBalance === summary.endingBalance
+        ? prev
+        : summary
+    );
   }, [isSummaryReady, deferOdometer, summary]);
 
   const showColdStartSkeleton = !hasSettledOnceRef.current && !isSummaryReady;
+  const shouldAnimateColdStartMount = !hasSettledOnceRef.current && isSummaryReady;
   const activeSummary = isSummaryReady && !deferOdometer ? summary : settledSummary;
 
   const filterCriteriaParts: string[] = [];
@@ -243,6 +261,7 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
               ) : (
                 <OdometerRupiah
                   value={activeSummary.endingBalance}
+                  animateOnMount={shouldAnimateColdStartMount}
                   className={`mt-1.5 text-[26px] sm:text-3xl font-bold tracking-tight ${
                     activeSummary.endingBalance < 0 ? 'text-rose-400' : 'text-[#f4f6f8]'
                   }`}
