@@ -151,7 +151,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
 
   if (groupedDays.length === 0) {
     return (
-      <div className="rounded-2xl border border-[#1e2329] bg-[#111316] px-5 py-12 text-center">
+      <div className="rounded-2xl border border-[#1e2329] bg-[#111316] px-5 py-10 text-center">
         <svg
           className="mx-auto w-10 h-10 text-[#9ca3af]"
           viewBox="0 0 24 24"

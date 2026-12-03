@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
+## [1.4.1] — 03/12/2026 (`Patch`)
+
+### Diperbaiki & Diperbarui
+- **Perbaikan Posisi Footer iOS Safari & PWA + Turunnya FAB `+`**: Mengubah pembungkus utama dari `min-h-dvh` menjadi `min-h-svh` agar kemunculan keyboard virtual tidak menyusutkan tinggi kontainer, memadatkan `paddingBottom` footer (`calc(0.5rem + env(safe-area-inset-bottom, 0px) * 0.55)`), mem-*blur* input aktif saat menutup modal serta menyinkronkan ulang posisi scroll setelah animasi tutup keyboard (`340ms`) agar footer menempel pas di dasar layar dan tidak terangkat seusai buka-tutup modal; sekaligus menurunkan posisi tombol `+` secara proporsional (`calc(env(safe-area-inset-bottom, 0px) * 0.55 + 4.35rem)`).
+- **Pemisahan Kartu Catatan di Modal Transaksi (3 Kartu)**: Memisahkan input `Catatan` menjadi Kartu 3 tersendiri di bawah Kartu Kategori (`Kartu 1`: Tanggal + Nominal/Tunai/Bank, `Kartu 2`: Kategori + Baru, `Kartu 3`: Catatan) dengan gaya kartu gelap `#111316` berborder `#1e2329` dan padding ringkas yang tetap nyaman di layar iOS.
+
 ## [1.4.0] — 03/12/2026 (`Minor`)
 
 ### Ditambahkan & Diperbarui

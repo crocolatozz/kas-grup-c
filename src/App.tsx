@@ -833,6 +833,15 @@ export default function App() {
     if (!wasOverlayOpenRef.current) return;
     wasOverlayOpenRef.current = false;
 
+    const activeEl = document.activeElement;
+    if (
+      activeEl instanceof HTMLInputElement ||
+      activeEl instanceof HTMLTextAreaElement ||
+      activeEl instanceof HTMLSelectElement
+    ) {
+      activeEl.blur();
+    }
+
     if (pendingScrollTxIdRef.current) {
       savedMainScrollYRef.current = null;
       return;
@@ -844,15 +853,39 @@ export default function App() {
 
     let frame1 = 0;
     let frame2 = 0;
+    let settleTimer = 0;
+    let userInteracted = false;
+
+    const markUserInteracted = () => {
+      userInteracted = true;
+    };
+
+    window.addEventListener('touchstart', markUserInteracted, { passive: true, once: true });
+    window.addEventListener('wheel', markUserInteracted, { passive: true, once: true });
+
     frame1 = requestAnimationFrame(() => {
       frame2 = requestAnimationFrame(() => {
-        window.scrollTo({ top: restoreY, behavior: 'auto' });
+        if (!userInteracted) {
+          window.scrollTo({ top: restoreY, behavior: 'auto' });
+        }
       });
     });
+
+    // Re-sync once iOS keyboard dismissal animation settles (~340ms)
+    settleTimer = window.setTimeout(() => {
+      if (!userInteracted) {
+        window.scrollTo({ top: restoreY, behavior: 'auto' });
+      }
+      window.removeEventListener('touchstart', markUserInteracted);
+      window.removeEventListener('wheel', markUserInteracted);
+    }, 340);
 
     return () => {
       cancelAnimationFrame(frame1);
       cancelAnimationFrame(frame2);
+      window.clearTimeout(settleTimer);
+      window.removeEventListener('touchstart', markUserInteracted);
+      window.removeEventListener('wheel', markUserInteracted);
     };
   }, [txModalOpen, isSearchOpen, isFilterOpen]);
 
@@ -876,7 +909,12 @@ export default function App() {
       const el = document.querySelector<HTMLElement>(`[data-tx-id="${targetId}"]`);
       if (el) {
         pendingScrollTxIdRef.current = null;
-        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        const rect = el.getBoundingClientRect();
+        const isAlreadyVisible =
+          rect.top >= 64 && rect.bottom <= window.innerHeight - 72;
+        if (!isAlreadyVisible) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
         return;
       }
       attempts += 1;
@@ -1487,7 +1525,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh flex flex-col bg-[#090a0b] text-[#f4f6f8]">
+    <div className="min-h-svh flex flex-col bg-[#090a0b] text-[#f4f6f8]">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       <Header
@@ -1511,7 +1549,7 @@ export default function App() {
 
       <main
         aria-hidden={isSearchOpen || isFilterOpen}
-        className={`flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-[4.5rem] animate-app-enter ${
+        className={`flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-16 animate-app-enter ${
           isSearchOpen || isFilterOpen ? 'hidden' : ''
         }`}
       >
@@ -1604,13 +1642,13 @@ export default function App() {
         </div>
       </main>
 
-      {/* Low-Key Footer di dasar aliran dokumen (tetap di bawah layar saat kosong, ikut scroll saat daftar panjang) */}
+      {/* Low-Key Footer di dasar aliran dokumen (pas di dasar layar iOS tanpa ruang kosong berlebih) */}
       {!isSearchOpen && !isFilterOpen && (
         <footer
-          className="mt-auto shrink-0 border-t border-[#1e2329] bg-[#090a0b] px-4 pt-3"
-          style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
+          className="mt-auto shrink-0 border-t border-[#1e2329] bg-[#090a0b] px-4 pt-2.5"
+          style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px) * 0.55)' }}
         >
-          <div className="mx-auto max-w-5xl flex flex-col items-center gap-1.5 text-center">
+          <div className="mx-auto max-w-5xl flex flex-col items-center gap-1 text-center">
             <p className="text-xs text-[#6b7280] tracking-tight">
               © 2026 — Developed by FIKRI
             </p>
@@ -1618,7 +1656,7 @@ export default function App() {
               type="button"
               onClick={() => setIsChangelogOpen(true)}
               aria-label={`Riwayat pembaruan versi ${APP_VERSION}`}
-              className="inline-flex items-center justify-center rounded-full border border-[#1e2329] bg-[#14171b] px-3 py-1 text-xs font-medium text-[#9ca3af] hover:text-[#f4f6f8] hover:border-[#2a313a] tabular-nums transition-colors"
+              className="inline-flex items-center justify-center rounded-full border border-[#1e2329] bg-[#14171b] px-3 py-0.5 text-xs font-medium text-[#9ca3af] hover:text-[#f4f6f8] hover:border-[#2a313a] tabular-nums transition-colors"
             >
               v{APP_VERSION}
             </button>
@@ -1626,13 +1664,13 @@ export default function App() {
         </footer>
       )}
 
-      {/* Fixed Floating Admin Add Button: Bulat sempurna, kaca gelap transparan, jarak konstan di atas garis footer */}
+      {/* Fixed Floating Admin Add Button: Bulat sempurna, kaca gelap transparan, sejajar proporsional di atas footer iOS */}
       {isAdmin && !isSearchOpen && !isFilterOpen && (
         <button
           type="button"
           onClick={handleOpenCreateModal}
           aria-label="Tambah transaksi baru"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5.2rem)' }}
+          style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) * 0.55 + 4.35rem)' }}
           className="fixed right-5 z-30 inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/20 bg-zinc-900/55 backdrop-blur-md text-white shadow-xl shadow-black/40 hover:bg-zinc-800/70 active:scale-95 transition-all"
         >
           <PlusIcon className="w-6 h-6" />

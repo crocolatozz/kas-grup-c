@@ -1,6 +1,6 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.4.0';
-export const APP_UPDATE_TYPE = 'Minor';
+export const APP_VERSION = '1.4.1';
+export const APP_UPDATE_TYPE = 'Patch';
 
 export interface ChangelogRelease {
   version: string;
@@ -10,6 +10,16 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.4.1',
+    type: 'Patch',
+    date: '03/12/2026',
+    items: [
+      'Perbaikan posisi footer di iOS Safari & PWA menggunakan min-h-svh, padding bawah proporsional terhadap safe-area, blur input otomatis saat menutup modal, dan sinkronisasi ulang posisi scroll pasca animasi keyboard agar footer menempel pas di dasar layar dan tidak terangkat setelah buka-tutup modal.',
+      'Penyesuaian turun tombol + (FAB) secara proporsional mengikuti posisi footer iOS (tetap fixed di pojok kanan bawah dan aman dari tabrakan dengan teks/badge footer maupun baris transaksi terbawah).',
+      'Pemisahan input Catatan ke dalam kartu gelap tersendiri (Kartu 3) di bawah kartu Kategori pada modal transaksi dengan padding ringkas agar tetap nyaman di layar iOS.',
+    ],
+  },
   {
     version: '1.4.0',
     type: 'Minor',

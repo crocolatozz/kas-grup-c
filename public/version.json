@@ -1,15 +1,14 @@
 {
-  "version": "1.4.0",
-  "latestVersion": "1.4.0",
+  "version": "1.4.1",
+  "latestVersion": "1.4.1",
   "minRequiredVersion": "1.0.0",
   "updateMode": "forced",
-  "updateType": "Minor",
-  "releasedAt": "2026-12-03T00:00:00+07:00",
-  "notes": "Pembaruan Minor v1.4.0: pengelompokan 2 kartu pada modal transaksi, pembesaran font nominal adaptif dengan tinggi tombol Tunai/Bank seimbang, batas maksimal 15 karakter kategori kustom, serta footer di dasar aliran dokumen dengan tombol + tetap fixed.",
+  "updateType": "Patch",
+  "releasedAt": "2026-12-03T01:00:00+07:00",
+  "notes": "Pembaruan Patch v1.4.1: perbaikan posisi footer di iOS Safari & PWA agar pas di dasar layar dan tidak terangkat pasca tutup modal transaksi, penyesuaian turun tombol + secara proporsional, serta pemisahan input Catatan menjadi kartu tersendiri di modal transaksi.",
   "changes": [
-    "Pengelompokan 2 kartu pada modal transaksi (Kartu 1: Tanggal & Nominal/Sumber Dana; Kartu 2: Kategori & Catatan) di bawah toggle Pemasukan/Pengeluaran sambil tetap muat 1 layar HP.",
-    "Pembesaran font nominal & prefiks Rp berwarna yang adaptif hingga 9 digit dan seimbang tingginya dengan tombol Tunai/Bank.",
-    "Batas maksimal 15 karakter saat membuat atau mengubah kategori kustom.",
-    "Footer dipindahkan ke dasar aliran konten dokumen sehingga tidak melayang menutupi daftar transaksi saat scroll, sementara tombol + tetap fixed."
+    "Perbaikan posisi footer di iOS Safari & PWA menggunakan min-h-svh, padding bawah proporsional terhadap home indicator, serta pemulihan scroll pasca tutup keyboard agar footer tidak terangkat setelah buka-tutup modal.",
+    "Penyesuaian turun posisi tombol + (FAB) mengikuti penurunan footer di iOS tanpa menabrak badge footer maupun baris transaksi terbawah.",
+    "Pemisahan input Catatan menjadi kartu tersendiri (Kartu 3) di bawah kartu Kategori pada pop-up modal transaksi."
   ]
 }

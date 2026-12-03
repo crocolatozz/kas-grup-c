@@ -245,6 +245,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     const effectiveTimeStr =
       timeStr || getCurrentWIBDateTimeStrings().timeWithSecondsStr;
 
+    const activeEl = document.activeElement;
+    if (
+      activeEl instanceof HTMLInputElement ||
+      activeEl instanceof HTMLTextAreaElement
+    ) {
+      activeEl.blur();
+    }
+
     setFormError('');
     setIsSubmitting(true);
     try {
@@ -352,7 +360,16 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              const activeEl = document.activeElement;
+              if (
+                activeEl instanceof HTMLInputElement ||
+                activeEl instanceof HTMLTextAreaElement
+              ) {
+                activeEl.blur();
+              }
+              onClose();
+            }}
             aria-label="Tutup modal"
             className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
           >
@@ -361,7 +378,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-3.5 pt-3 pb-3.5">
+        <div className="flex-1 overflow-y-auto px-3.5 pt-2.5 pb-3">
           {isDetail && transaction ? (
             <div className="space-y-3.5">
               {/* Hero Nominal Detail */}
@@ -481,7 +498,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               )}
             </div>
           ) : (
-            <form id="tx-form" autoComplete="off" onSubmit={handleSubmit} className="space-y-3">
+            <form id="tx-form" autoComplete="off" onSubmit={handleSubmit} className="space-y-2.5">
               {/* Toggle Pemasukan / Pengeluaran di atas Kartu 1 */}
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -513,7 +530,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               {/* Kartu 1: Tanggal + Nominal & Sumber Dana */}
               <section
                 aria-label="Tanggal, nominal, dan sumber dana"
-                className="rounded-2xl border border-[#1e2329] bg-[#111316] p-3 space-y-2.5"
+                className="rounded-2xl border border-[#1e2329] bg-[#111316] p-2.5 sm:p-3 space-y-2"
               >
                 {/* Tanggal: ikon kalender di kiri, kontrol < tanggal > di kanan */}
                 <div className="flex items-center gap-2 min-w-0">
@@ -645,10 +662,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
               </section>
 
-              {/* Kartu 2: Kategori 2-kolom + Catatan */}
+              {/* Kartu 2: Kategori 2-kolom + Baru */}
               <section
-                aria-label="Kategori dan catatan transaksi"
-                className="rounded-2xl border border-[#1e2329] bg-[#111316] p-3 space-y-2.5"
+                aria-label="Kategori transaksi"
+                className="rounded-2xl border border-[#1e2329] bg-[#111316] p-2.5 sm:p-3"
               >
                 <div className="space-y-2">
                   <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#d1d5db]">
@@ -877,9 +894,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     )}
                   </div>
                 )}
-              </div>
+                </div>
+              </section>
 
-                {/* Catatan di dalam Kartu 2 */}
+              {/* Kartu 3: Catatan (terpisah di bawah Kartu Kategori) */}
+              <section
+                aria-label="Catatan transaksi"
+                className="rounded-2xl border border-[#1e2329] bg-[#111316] p-2.5 sm:p-3"
+              >
                 <div className="flex items-center gap-2 min-w-0">
                   <label
                     htmlFor="tx-note"
@@ -903,10 +925,19 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
               {formError && <p className="text-[13px] text-rose-400">{formError}</p>}
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2 pt-0.5">
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={() => {
+                    const activeEl = document.activeElement;
+                    if (
+                      activeEl instanceof HTMLInputElement ||
+                      activeEl instanceof HTMLTextAreaElement
+                    ) {
+                      activeEl.blur();
+                    }
+                    onClose();
+                  }}
                   className="h-10 rounded-xl border border-[#1e2329] bg-[#16191d] text-sm font-medium text-[#d1d5db] hover:bg-white/5 transition-colors"
                 >
                   Batal
