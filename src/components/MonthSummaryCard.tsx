@@ -270,7 +270,7 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
             </div>
 
             <div className="grid grid-cols-3 divide-x divide-[#1e2329] pt-4 text-center">
-              <div className="px-1.5 min-w-0">
+              <div className="px-1.5 lg:px-2 min-w-0">
                 <p className="text-[13px] font-medium text-[#9ca3af]">Saldo Lalu</p>
                 {showColdStartSkeleton ? (
                   <div className="mt-1.5 mx-auto h-4 w-20 rounded bg-white/10 animate-pulse" />
@@ -280,7 +280,7 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
                   </p>
                 )}
               </div>
-              <div className="px-1.5 min-w-0">
+              <div className="px-1.5 lg:px-2 min-w-0">
                 <p className="text-[13px] font-medium text-[#9ca3af]">Masuk</p>
                 {showColdStartSkeleton ? (
                   <div className="mt-1.5 mx-auto h-4 w-20 rounded bg-white/10 animate-pulse" />
@@ -290,7 +290,7 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
                   </p>
                 )}
               </div>
-              <div className="px-1.5 min-w-0">
+              <div className="px-1.5 lg:px-2 min-w-0">
                 <p className="text-[13px] font-medium text-[#9ca3af]">Keluar</p>
                 {showColdStartSkeleton ? (
                   <div className="mt-1.5 mx-auto h-4 w-20 rounded bg-white/10 animate-pulse" />
@@ -327,19 +327,19 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
           </div>
 
           <div className="grid grid-cols-3 divide-x divide-[#1e2329] pt-3.5 text-center">
-            <div className="px-1.5 min-w-0">
+            <div className="px-1.5 lg:px-2 min-w-0">
               <p className="text-[13px] font-medium text-[#9ca3af]">Masuk</p>
               <p className="mt-1 text-[13px] sm:text-sm font-semibold text-emerald-400 tabular-nums truncate">
                 {formatRupiah(filteredSummary.income)}
               </p>
             </div>
-            <div className="px-1.5 min-w-0">
+            <div className="px-1.5 lg:px-2 min-w-0">
               <p className="text-[13px] font-medium text-[#9ca3af]">Keluar</p>
               <p className="mt-1 text-[13px] sm:text-sm font-semibold text-rose-400 tabular-nums truncate">
                 {formatRupiah(filteredSummary.expense)}
               </p>
             </div>
-            <div className="px-1.5 min-w-0">
+            <div className="px-1.5 lg:px-2 min-w-0">
               <p className="text-[13px] font-medium text-[#9ca3af]">Selisih</p>
               <p
                 className={`mt-1 text-[13px] sm:text-sm font-semibold tabular-nums truncate ${

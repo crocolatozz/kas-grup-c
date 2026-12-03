@@ -1,5 +1,5 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.4.1';
+export const APP_VERSION = '1.4.2';
 export const APP_UPDATE_TYPE = 'Patch';
 
 export interface ChangelogRelease {
@@ -10,6 +10,15 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.4.2',
+    type: 'Patch',
+    date: '03/12/2026',
+    items: [
+      'Penyesuaian proporsi kolom khusus layar lebar (lg:grid-cols-[450px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)] dengan lg:px-2) untuk memperlebar kartu pemilih bulan dan ringkasan saldo sambil merampingkan kolom daftar transaksi agar nominal Saldo Lalu, Masuk, Keluar, maupun ringkasan filter tampil utuh tanpa terpotong elipsis (...), tanpa mengubah tata letak mobile.',
+      'Penguncian alignment vertikal kolom kiri di layar lebar (min-w-0 lg:self-start lg:sticky lg:top-[4.5625rem]) agar posisi kartu bulan dan saldo tetap diam stabil saat berpindah bulan meski tinggi daftar transaksi berubah.',
+    ],
+  },
   {
     version: '1.4.1',
     type: 'Patch',

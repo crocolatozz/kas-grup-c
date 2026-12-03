@@ -1626,8 +1626,8 @@ export default function App() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] lg:items-start gap-4 lg:gap-6">
-          <div className="lg:sticky lg:top-20">
+        <div className="grid grid-cols-1 lg:grid-cols-[450px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)] lg:items-start gap-4 lg:gap-6">
+          <div className="min-w-0 lg:self-start lg:sticky lg:top-[4.5625rem]">
             <MonthSummaryCard
               year={selectedYear}
               monthIndex={selectedMonth}

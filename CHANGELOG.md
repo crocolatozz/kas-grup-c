@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
+## [1.4.2] — 03/12/2026 (`Patch`)
+
+### Diperbaiki & Diperbarui
+- **Perlebar Ruang Kartu Bulan & Saldo Khusus Layar Lebar**: Menyesuaikan proporsi grid desktop menjadi `lg:grid-cols-[450px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)]` dengan padding sel `lg:px-2` sehingga porsi kolom daftar transaksi lebih ramping sementara kartu pemilih bulan dan ringkasan saldo (`Saldo Akhir`, `Saldo Lalu`, `Masuk`, `Keluar`, maupun `Hasil Filter`) tampil lega dan bebas elipsis (`...`), tanpa mengubah tata letak maupun perilaku tampilan mobile.
+- **Stabilitas Posisi Kartu Kiri Saat Berpindah Bulan di Layar Lebar**: Menambahkan `min-w-0 lg:self-start lg:sticky lg:top-[4.5625rem]` pada blok kiri agar rata atas konsisten dengan awal `<main>` (`57px` header + `16px` padding atas) dan tetap diam stabil di posisinya saat berpindah antar-bulan meski tinggi daftar transaksi di kolom kanan berubah drastis.
+
 ## [1.4.1] — 03/12/2026 (`Patch`)
 
 ### Diperbaiki & Diperbarui
