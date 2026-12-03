@@ -7,7 +7,7 @@
   "releasedAt": "2026-12-03T01:00:00+07:00",
   "notes": "Pembaruan Patch v1.4.1: perbaikan posisi footer di iOS Safari & PWA agar pas di dasar layar dan tidak terangkat pasca tutup modal transaksi, penyesuaian turun tombol + secara proporsional, serta pemisahan input Catatan menjadi kartu tersendiri di modal transaksi.",
   "changes": [
-    "Perbaikan posisi footer di iOS Safari & PWA menggunakan min-h-svh, padding bawah proporsional terhadap home indicator, serta pemulihan scroll pasca tutup keyboard agar footer tidak terangkat setelah buka-tutup modal.",
+    "Perbaikan rantai tinggi kontainer penuh layar di iOS Safari & PWA (min-h-[100dvh] flex-1 flex flex-col, main flex-1, footer mt-auto + env(safe-area-inset-bottom)), serta pemulihan scroll berbasis visualViewport pasca tutup modal agar footer menempel pas di dasar layar tanpa berhenti nanggung maupun terangkat.",
     "Penyesuaian turun posisi tombol + (FAB) mengikuti penurunan footer di iOS tanpa menabrak badge footer maupun baris transaksi terbawah.",
     "Pemisahan input Catatan menjadi kartu tersendiri (Kartu 3) di bawah kartu Kategori pada pop-up modal transaksi."
   ]

@@ -842,14 +842,11 @@ export default function App() {
       activeEl.blur();
     }
 
-    if (pendingScrollTxIdRef.current) {
-      savedMainScrollYRef.current = null;
-      return;
-    }
-
+    const hasPendingTarget = Boolean(pendingScrollTxIdRef.current);
     const restoreY = savedMainScrollYRef.current;
-    if (restoreY === null) return;
     savedMainScrollYRef.current = null;
+
+    if (hasPendingTarget && restoreY === null) return;
 
     let frame1 = 0;
     let frame2 = 0;
@@ -860,25 +857,43 @@ export default function App() {
       userInteracted = true;
     };
 
-    window.addEventListener('touchstart', markUserInteracted, { passive: true, once: true });
-    window.addEventListener('wheel', markUserInteracted, { passive: true, once: true });
-
-    frame1 = requestAnimationFrame(() => {
-      frame2 = requestAnimationFrame(() => {
-        if (!userInteracted) {
+    const syncScroll = () => {
+      if (userInteracted) return;
+      if (hasPendingTarget) {
+        // Clear any phantom iOS keyboard scroll drift when page fits in viewport
+        if (document.documentElement.scrollHeight <= window.innerHeight + 2) {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        } else if (restoreY !== null) {
           window.scrollTo({ top: restoreY, behavior: 'auto' });
         }
-      });
-    });
-
-    // Re-sync once iOS keyboard dismissal animation settles (~340ms)
-    settleTimer = window.setTimeout(() => {
-      if (!userInteracted) {
+        return;
+      }
+      if (restoreY !== null) {
         window.scrollTo({ top: restoreY, behavior: 'auto' });
       }
+    };
+
+    const onViewportResize = () => {
+      if (!userInteracted) {
+        requestAnimationFrame(syncScroll);
+      }
+    };
+
+    window.addEventListener('touchstart', markUserInteracted, { passive: true, once: true });
+    window.addEventListener('wheel', markUserInteracted, { passive: true, once: true });
+    window.visualViewport?.addEventListener('resize', onViewportResize);
+
+    frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(syncScroll);
+    });
+
+    // Re-sync once iOS keyboard dismissal animation settles (~360ms)
+    settleTimer = window.setTimeout(() => {
+      syncScroll();
       window.removeEventListener('touchstart', markUserInteracted);
       window.removeEventListener('wheel', markUserInteracted);
-    }, 340);
+      window.visualViewport?.removeEventListener('resize', onViewportResize);
+    }, 360);
 
     return () => {
       cancelAnimationFrame(frame1);
@@ -886,6 +901,7 @@ export default function App() {
       window.clearTimeout(settleTimer);
       window.removeEventListener('touchstart', markUserInteracted);
       window.removeEventListener('wheel', markUserInteracted);
+      window.visualViewport?.removeEventListener('resize', onViewportResize);
     };
   }, [txModalOpen, isSearchOpen, isFilterOpen]);
 
@@ -909,6 +925,10 @@ export default function App() {
       const el = document.querySelector<HTMLElement>(`[data-tx-id="${targetId}"]`);
       if (el) {
         pendingScrollTxIdRef.current = null;
+        if (document.documentElement.scrollHeight <= window.innerHeight + 2) {
+          window.scrollTo({ top: 0, behavior: 'auto' });
+          return;
+        }
         const rect = el.getBoundingClientRect();
         const isAlreadyVisible =
           rect.top >= 64 && rect.bottom <= window.innerHeight - 72;
@@ -1525,7 +1545,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-svh flex flex-col bg-[#090a0b] text-[#f4f6f8]">
+    <div className="min-h-[100dvh] flex-1 flex flex-col bg-[#090a0b] text-[#f4f6f8]">
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
       <Header
@@ -1549,7 +1569,7 @@ export default function App() {
 
       <main
         aria-hidden={isSearchOpen || isFilterOpen}
-        className={`flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-16 animate-app-enter ${
+        className={`flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-[4.25rem] animate-app-enter ${
           isSearchOpen || isFilterOpen ? 'hidden' : ''
         }`}
       >

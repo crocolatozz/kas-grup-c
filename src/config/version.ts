@@ -15,8 +15,8 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     type: 'Patch',
     date: '03/12/2026',
     items: [
-      'Perbaikan posisi footer di iOS Safari & PWA menggunakan min-h-svh, padding bawah proporsional terhadap safe-area, blur input otomatis saat menutup modal, dan sinkronisasi ulang posisi scroll pasca animasi keyboard agar footer menempel pas di dasar layar dan tidak terangkat setelah buka-tutup modal.',
-      'Penyesuaian turun tombol + (FAB) secara proporsional mengikuti posisi footer iOS (tetap fixed di pojok kanan bawah dan aman dari tabrakan dengan teks/badge footer maupun baris transaksi terbawah).',
+      'Perbaikan rantai tinggi kontainer penuh layar iOS Safari & PWA (html, body, #root, dan wrapper utama min-h-[100dvh] flex-1 flex flex-col, main flex-1 pb-[4.25rem], serta footer mt-auto dengan env(safe-area-inset-bottom)) disertai blur input otomatis dan pemulihan scroll berbasis visualViewport saat tutup modal agar footer menempel pas di dasar layar tanpa berhenti nanggung maupun terangkat.',
+      'Penyesuaian turun tombol + (FAB) secara proporsional mengikuti posisi footer iOS (tetap fixed di pojok kanan bawah dan aman dari tabrakan dengan teks/badge footer, home indicator, maupun baris transaksi terbawah).',
       'Pemisahan input Catatan ke dalam kartu gelap tersendiri (Kartu 3) di bawah kartu Kategori pada modal transaksi dengan padding ringkas agar tetap nyaman di layar iOS.',
     ],
   },
