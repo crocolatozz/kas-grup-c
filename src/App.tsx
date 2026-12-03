@@ -1379,7 +1379,7 @@ export default function App() {
       color: CategoryColorKey;
     }
   ): Promise<CategoryItem | null> => {
-    const trimmed = payload.name.trim();
+    const trimmed = payload.name.trim().slice(0, 15);
     const conflict = categories.find(
       (c) => c.id !== existing.id && c.name.toLowerCase() === trimmed.toLowerCase()
     );
@@ -1511,8 +1511,7 @@ export default function App() {
 
       <main
         aria-hidden={isSearchOpen || isFilterOpen}
-        style={{ paddingBottom: 'calc(9.5rem + env(safe-area-inset-bottom, 0px))' }}
-        className={`flex-1 mx-auto w-full max-w-5xl px-4 pt-4 animate-app-enter ${
+        className={`flex-1 mx-auto w-full max-w-5xl px-4 pt-4 pb-[4.5rem] animate-app-enter ${
           isSearchOpen || isFilterOpen ? 'hidden' : ''
         }`}
       >
@@ -1605,11 +1604,11 @@ export default function App() {
         </div>
       </main>
 
-      {/* Fixed Low-Key Footer: terkunci di bawah dengan safe-area agar tidak naik-turun saat bulan kosong */}
+      {/* Low-Key Footer di dasar aliran dokumen (tetap di bawah layar saat kosong, ikut scroll saat daftar panjang) */}
       {!isSearchOpen && !isFilterOpen && (
         <footer
-          className="fixed bottom-0 left-0 right-0 z-20 border-t border-[#1e2329] bg-[#090a0b] px-4 pt-2.5"
-          style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}
+          className="mt-auto shrink-0 border-t border-[#1e2329] bg-[#090a0b] px-4 pt-3"
+          style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
         >
           <div className="mx-auto max-w-5xl flex flex-col items-center gap-1.5 text-center">
             <p className="text-xs text-[#6b7280] tracking-tight">

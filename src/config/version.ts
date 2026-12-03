@@ -1,6 +1,6 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.3.1';
-export const APP_UPDATE_TYPE = 'Patch';
+export const APP_VERSION = '1.4.0';
+export const APP_UPDATE_TYPE = 'Minor';
 
 export interface ChangelogRelease {
   version: string;
@@ -10,6 +10,17 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.4.0',
+    type: 'Minor',
+    date: '03/12/2026',
+    items: [
+      'Pengelompokan form modal Tambah/Ubah Transaksi menjadi 2 kartu gelap berborder halus (Kartu 1: Tanggal & Nominal/Sumber Dana; Kartu 2: Kategori & Catatan) di bawah toggle Pemasukan/Pengeluaran agar tetap muat 1 layar HP tanpa scroll.',
+      'Pembesaran font angka nominal dan prefiks Rp berwarna (hijau Pemasukan / merah Pengeluaran) secara adaptif hingga 9 digit (999.999.999) tanpa horizontal overflow, dengan tinggi tombol ikon Tunai & Bank disamakan (h-12) dan tetap ringkas.',
+      'Penerapan batas maksimal 15 karakter (beserta indikator penghitung karakter dan pemangkasan input/paste aman) untuk nama kategori kustom.',
+      'Pemindahan footer ("© 2026 — Developed by FIKRI" + badge versi v1.4.0) ke dasar aliran dokumen (min-h-dvh flex flex-col) agar tidak menutupi baris transaksi saat scroll, sementara tombol + tetap fixed dengan jarak bawah yang memadai.',
+    ],
+  },
   {
     version: '1.3.1',
     type: 'Patch',

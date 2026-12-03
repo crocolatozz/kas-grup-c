@@ -218,7 +218,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     if (cat.isDefault) return;
     setEditingCategory(cat);
     setConfirmDeleteCat(false);
-    setCatNameInput(cat.name);
+    setCatNameInput(cat.name.slice(0, 15));
     setCatIconInput(cat.icon);
     setCatColorInput(cat.color);
     setCategoryEditorMode('edit');
@@ -275,7 +275,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   const handleSaveCategoryEditor = async () => {
-    const trimmed = catNameInput.trim();
+    const trimmed = catNameInput.trim().slice(0, 15);
     if (!trimmed || isSavingCategory) return;
     setIsSavingCategory(true);
     try {
@@ -340,9 +340,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       aria-modal="true"
       aria-labelledby="tx-modal-title"
     >
-      <div className="w-full max-w-md max-h-[90dvh] flex flex-col rounded-2xl border border-[#1e2329] bg-[#111316] shadow-2xl overflow-hidden">
+      <div className="w-full max-w-md max-h-[92dvh] flex flex-col rounded-2xl border border-[#1e2329] bg-[#090a0b] shadow-2xl overflow-hidden">
         {/* Modal Header Ringkas */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[#1e2329] shrink-0">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#1e2329] bg-[#111316] shrink-0">
           <h2 id="tx-modal-title" className="text-base font-semibold text-[#f4f6f8]">
             {mode === 'create'
               ? 'Tambah Transaksi'
@@ -361,11 +361,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-4 pt-3.5 pb-4">
+        <div className="flex-1 overflow-y-auto px-3.5 pt-3 pb-3.5">
           {isDetail && transaction ? (
-            <div className="space-y-4">
+            <div className="space-y-3.5">
               {/* Hero Nominal Detail */}
-              <div className="rounded-2xl border border-[#1e2329] bg-[#0e1013] p-4 text-center">
+              <div className="rounded-2xl border border-[#1e2329] bg-[#111316] p-4 text-center">
                 <span
                   className={`text-[13px] font-medium ${
                     transaction.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
@@ -383,7 +383,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 <p className="mt-1.5 text-[13px] text-[#9ca3af]">{formattedLongDate}</p>
               </div>
 
-              <div className="divide-y divide-[#1e2329] rounded-2xl border border-[#1e2329] bg-[#0e1013]">
+              <div className="divide-y divide-[#1e2329] rounded-2xl border border-[#1e2329] bg-[#111316]">
                 <div className="flex items-center justify-between px-4 py-3">
                   <span className="text-[13px] text-[#9ca3af]">Kategori</span>
                   <div className="flex items-center gap-2">
@@ -481,8 +481,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               )}
             </div>
           ) : (
-            <form id="tx-form" autoComplete="off" onSubmit={handleSubmit} className="space-y-4">
-              {/* Tipe Transaksi: 2 tombol tanpa label luar, ikon SVG langsung di depan tulisan */}
+            <form id="tx-form" autoComplete="off" onSubmit={handleSubmit} className="space-y-3">
+              {/* Toggle Pemasukan / Pengeluaran di atas Kartu 1 */}
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -490,7 +490,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border text-sm font-medium transition-colors ${
                     type === 'income'
                       ? 'border-emerald-400/55 bg-emerald-400/12 text-emerald-300'
-                      : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-[#f4f6f8]'
+                      : 'border-[#1e2329] bg-[#111316] text-[#9ca3af] hover:text-[#f4f6f8]'
                   }`}
                 >
                   <ArrowDownLeftIcon className="w-4 h-4 shrink-0" />
@@ -502,7 +502,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border text-sm font-medium transition-colors ${
                     type === 'expense'
                       ? 'border-rose-400/55 bg-rose-400/12 text-rose-300'
-                      : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-[#f4f6f8]'
+                      : 'border-[#1e2329] bg-[#111316] text-[#9ca3af] hover:text-[#f4f6f8]'
                   }`}
                 >
                   <ArrowUpRightIcon className="w-4 h-4 shrink-0" />
@@ -510,237 +510,253 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </button>
               </div>
 
-              {/* Tanggal: ikon kalender di kiri, kontrol < tanggal > di kanan */}
-              <div className="flex items-center gap-2.5">
-                <label
-                  htmlFor="tx-date"
-                  aria-label="Tanggal transaksi"
-                  className="inline-flex h-10 w-6 items-center justify-center text-sky-300 shrink-0 cursor-pointer"
-                >
-                  <CalendarIcon className="w-5 h-5" />
-                </label>
-                <div className="min-w-0 flex-1 flex items-center h-10 rounded-xl border border-[#1e2329] bg-[#090a0b] px-1 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
-                  <button
-                    type="button"
-                    onClick={(e) => handleStepDate(e, -1)}
-                    aria-label="Tanggal sebelumnya"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
+              {/* Kartu 1: Tanggal + Nominal & Sumber Dana */}
+              <section
+                aria-label="Tanggal, nominal, dan sumber dana"
+                className="rounded-2xl border border-[#1e2329] bg-[#111316] p-3 space-y-2.5"
+              >
+                {/* Tanggal: ikon kalender di kiri, kontrol < tanggal > di kanan */}
+                <div className="flex items-center gap-2 min-w-0">
+                  <label
+                    htmlFor="tx-date"
+                    aria-label="Tanggal transaksi"
+                    className="inline-flex h-10 w-5 items-center justify-center text-sky-300 shrink-0 cursor-pointer"
                   >
-                    <ChevronLeftIcon className="w-5 h-5" />
-                  </button>
-
-                  <div className="relative flex-1 h-full flex items-center justify-center px-1.5 min-w-0">
-                    <span
-                      className={`text-sm font-medium text-center truncate ${
-                        dateStr ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
-                      }`}
+                    <CalendarIcon className="w-5 h-5" />
+                  </label>
+                  <div className="min-w-0 flex-1 flex items-center h-10 rounded-xl border border-[#1e2329] bg-[#090a0b] px-1 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
+                    <button
+                      type="button"
+                      onClick={(e) => handleStepDate(e, -1)}
+                      aria-label="Tanggal sebelumnya"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
                     >
-                      {formattedLongDate}
+                      <ChevronLeftIcon className="w-5 h-5" />
+                    </button>
+
+                    <div className="relative flex-1 h-full flex items-center justify-center px-1.5 min-w-0">
+                      <span
+                        className={`text-sm font-medium text-center truncate ${
+                          dateStr ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
+                        }`}
+                      >
+                        {formattedLongDate}
+                      </span>
+                      <input
+                        id="tx-date"
+                        type="date"
+                        value={dateStr}
+                        onChange={(e) => setDateStr(e.target.value)}
+                        onClick={(e) => {
+                          try {
+                            e.currentTarget.showPicker?.();
+                          } catch {
+                            // Ignore unsupported showPicker
+                          }
+                        }}
+                        className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer text-base"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => handleStepDate(e, 1)}
+                      aria-label="Tanggal berikutnya"
+                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
+                    >
+                      <ChevronRightIcon className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Nominal & Sumber Dana sejajar: font besar adaptif (16px-22px) + Tunai & Bank sama tinggi (h-12) */}
+                <div className="flex items-center gap-2 min-w-0">
+                  <label
+                    htmlFor="tx-amount"
+                    aria-label="Nominal transaksi"
+                    className="inline-flex h-12 w-5 items-center justify-center text-sky-300 shrink-0 cursor-pointer"
+                  >
+                    <BanknoteIcon className="w-5 h-5" />
+                  </label>
+
+                  <div className="min-w-0 flex-1 h-12 flex items-center rounded-xl border border-[#1e2329] bg-[#090a0b] px-2.5 sm:px-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40 transition-colors">
+                    <span
+                      className={`text-[clamp(16px,4.9vw,22px)] font-bold leading-none select-none shrink-0 mr-1.5 ${nominalAccentClass}`}
+                    >
+                      Rp
                     </span>
                     <input
-                      id="tx-date"
-                      type="date"
-                      value={dateStr}
-                      onChange={(e) => setDateStr(e.target.value)}
-                      onClick={(e) => {
-                        try {
-                          e.currentTarget.showPicker?.();
-                        } catch {
-                          // Ignore unsupported showPicker
-                        }
+                      id="tx-amount"
+                      name="tx-nominal-input"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      autoCorrect="off"
+                      autoCapitalize="off"
+                      spellCheck={false}
+                      aria-autocomplete="none"
+                      data-form-type="other"
+                      maxLength={11}
+                      placeholder="0"
+                      value={amountInput}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, '').slice(0, 9);
+                        setAmountInput(formatThousandInput(digits));
+                        if (formError) setFormError('');
                       }}
-                      className="date-input-overlay absolute inset-0 h-full w-full opacity-0 cursor-pointer text-base"
+                      className={`min-w-0 flex-1 w-full bg-transparent text-[clamp(16px,4.9vw,22px)] font-bold leading-none tabular-nums placeholder:text-[#6b7280] focus:outline-none ${nominalAccentClass}`}
                     />
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={(e) => handleStepDate(e, 1)}
-                    aria-label="Tanggal berikutnya"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
+                  <div
+                    role="group"
+                    aria-label="Sumber dana"
+                    className="flex items-center gap-1.5 shrink-0"
                   >
-                    <ChevronRightIcon className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Nominal & Sumber Dana sejajar: ikon banknote + kotak nominal Rp dinamis lebar adaptif + Tunai (hijau) & Bank (biru) */}
-              <div className="flex items-center gap-2 min-w-0">
-                <label
-                  htmlFor="tx-amount"
-                  aria-label="Nominal transaksi"
-                  className="inline-flex h-11 w-6 items-center justify-center text-sky-300 shrink-0 cursor-pointer"
-                >
-                  <BanknoteIcon className="w-5 h-5" />
-                </label>
-
-                <div className="min-w-0 flex-1 h-11 flex items-center rounded-xl border border-[#1e2329] bg-[#090a0b] px-2.5 sm:px-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40 transition-colors">
-                  <span
-                    className={`text-base font-semibold select-none shrink-0 mr-1.5 ${nominalAccentClass}`}
-                  >
-                    Rp
-                  </span>
-                  <input
-                    id="tx-amount"
-                    name="tx-nominal-input"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    autoCorrect="off"
-                    autoCapitalize="off"
-                    spellCheck={false}
-                    aria-autocomplete="none"
-                    data-form-type="other"
-                    maxLength={11}
-                    placeholder="0"
-                    value={amountInput}
-                    onChange={(e) => {
-                      const digits = e.target.value.replace(/\D/g, '').slice(0, 9);
-                      setAmountInput(formatThousandInput(digits));
-                      if (formError) setFormError('');
-                    }}
-                    className={`min-w-0 flex-1 w-full bg-transparent text-base font-semibold tabular-nums placeholder:text-[#6b7280] focus:outline-none ${nominalAccentClass}`}
-                  />
-                </div>
-
-                <div
-                  role="group"
-                  aria-label="Sumber dana"
-                  className="flex items-center gap-1.5 shrink-0"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setAccount('Tunai')}
-                    aria-label="Tunai"
-                    aria-pressed={account === 'Tunai'}
-                    title="Tunai"
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
-                      account === 'Tunai'
-                        ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-300'
-                        : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-emerald-300'
-                    }`}
-                  >
-                    <AccountIcon account="Tunai" className="w-5 h-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAccount('Bank')}
-                    aria-label="Bank"
-                    aria-pressed={account === 'Bank'}
-                    title="Bank"
-                    className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
-                      account === 'Bank'
-                        ? 'border-sky-400/60 bg-sky-400/15 text-sky-300'
-                        : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-sky-300'
-                    }`}
-                  >
-                    <AccountIcon account="Bank" className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Kategori 2-kolom Grid + Edit Cepat & Hapus Kategori Kustom */}
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#d1d5db]">
-                  <TagIcon className="w-4 h-4 text-sky-300 shrink-0" />
-                  <span>Kategori</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {categories.map((cat) => {
-                    const active = category.toLowerCase() === cat.name.toLowerCase();
-                    const palette =
-                      CATEGORY_COLOR_MAP[cat.color] ?? CATEGORY_COLOR_MAP.slate;
-                    const canQuickEdit = isAdmin && !cat.isDefault;
-
-                    return (
-                      <div
-                        key={cat.id}
-                        className={`flex items-center h-10 rounded-xl border transition-colors ${
-                          active
-                            ? palette.pillActive
-                            : 'border-[#1e2329] bg-[#090a0b] text-[#d1d5db] hover:border-[#2a313a]'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setCategory(cat.name)}
-                          className="flex-1 min-w-0 h-full flex items-center gap-2 pl-2.5 pr-2 text-left"
-                        >
-                          <CategoryIcon icon={cat.icon} color={cat.color} size="sm" />
-                          <span className="text-[13px] sm:text-sm font-medium truncate">
-                            {cat.name}
-                          </span>
-                        </button>
-                        {canQuickEdit && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleOpenEditCategory(cat);
-                            }}
-                            aria-label={`Edit atau hapus kategori ${cat.name}`}
-                            title={`Edit kategori ${cat.name}`}
-                            className="inline-flex h-8 w-8 mr-1 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-sky-300 hover:bg-white/10 transition-colors"
-                          >
-                            <EditIcon className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  {isAdmin && (
                     <button
                       type="button"
-                      onClick={handleOpenCreateCategory}
-                      className={`flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl border border-dashed text-[13px] sm:text-sm font-medium transition-colors ${
-                        categoryEditorMode === 'create'
-                          ? 'border-sky-400/60 bg-sky-400/10 text-sky-300'
-                          : 'border-[#2a313a] bg-transparent text-[#9ca3af] hover:text-sky-300 hover:border-sky-400/40'
+                      onClick={() => setAccount('Tunai')}
+                      aria-label="Tunai"
+                      aria-pressed={account === 'Tunai'}
+                      title="Tunai"
+                      className={`inline-flex h-12 w-11 items-center justify-center rounded-xl border transition-colors ${
+                        account === 'Tunai'
+                          ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-300'
+                          : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-emerald-300'
                       }`}
                     >
-                      <PlusIcon className="w-4 h-4" />
-                      <span>Baru</span>
+                      <AccountIcon account="Tunai" className="w-5 h-5" />
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() => setAccount('Bank')}
+                      aria-label="Bank"
+                      aria-pressed={account === 'Bank'}
+                      title="Bank"
+                      className={`inline-flex h-12 w-11 items-center justify-center rounded-xl border transition-colors ${
+                        account === 'Bank'
+                          ? 'border-sky-400/60 bg-sky-400/15 text-sky-300'
+                          : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-sky-300'
+                      }`}
+                    >
+                      <AccountIcon account="Bank" className="w-5 h-5" />
+                    </button>
+                  </div>
                 </div>
+              </section>
 
-                {/* Inline New / Edit / Delete Custom Category Panel */}
-                {isAdmin && categoryEditorMode !== 'closed' && (
-                  <div className="animate-fade-in mt-2 rounded-2xl border border-sky-400/30 bg-[#0d1014] p-3 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#1e2329]">
-                      <span className="text-[13px] font-medium text-[#9ca3af]">
-                        {categoryEditorMode === 'edit' ? 'Edit Kategori' : 'Pratinjau'}
-                      </span>
-                      <div
-                        className={`inline-flex items-center gap-2 rounded-xl border px-2.5 py-1 max-w-[200px] ${
-                          (CATEGORY_COLOR_MAP[catColorInput] ?? CATEGORY_COLOR_MAP.slate).pillActive
+              {/* Kartu 2: Kategori 2-kolom + Catatan */}
+              <section
+                aria-label="Kategori dan catatan transaksi"
+                className="rounded-2xl border border-[#1e2329] bg-[#111316] p-3 space-y-2.5"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5 text-[13px] font-medium text-[#d1d5db]">
+                    <TagIcon className="w-4 h-4 text-sky-300 shrink-0" />
+                    <span>Kategori</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {categories.map((cat) => {
+                      const active = category.toLowerCase() === cat.name.toLowerCase();
+                      const palette =
+                        CATEGORY_COLOR_MAP[cat.color] ?? CATEGORY_COLOR_MAP.slate;
+                      const canQuickEdit = isAdmin && !cat.isDefault;
+
+                      return (
+                        <div
+                          key={cat.id}
+                          className={`flex items-center h-9.5 rounded-xl border transition-colors ${
+                            active
+                              ? palette.pillActive
+                              : 'border-[#1e2329] bg-[#090a0b] text-[#d1d5db] hover:border-[#2a313a]'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setCategory(cat.name)}
+                            className="flex-1 min-w-0 h-full flex items-center gap-2 pl-2.5 pr-1.5 text-left"
+                          >
+                            <CategoryIcon icon={cat.icon} color={cat.color} size="sm" />
+                            <span className="text-[13px] sm:text-sm font-medium truncate">
+                              {cat.name}
+                            </span>
+                          </button>
+                          {canQuickEdit && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenEditCategory(cat);
+                              }}
+                              aria-label={`Edit atau hapus kategori ${cat.name}`}
+                              title={`Edit kategori ${cat.name}`}
+                              className="inline-flex h-8 w-8 mr-0.5 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-sky-300 hover:bg-white/10 transition-colors"
+                            >
+                              <EditIcon className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={handleOpenCreateCategory}
+                        className={`flex items-center justify-center gap-1.5 h-9.5 px-3 rounded-xl border border-dashed text-[13px] sm:text-sm font-medium transition-colors ${
+                          categoryEditorMode === 'create'
+                            ? 'border-sky-400/60 bg-sky-400/10 text-sky-300'
+                            : 'border-[#2a313a] bg-[#090a0b] text-[#9ca3af] hover:text-sky-300 hover:border-sky-400/40'
                         }`}
                       >
-                        <CategoryIcon icon={catIconInput} color={catColorInput} size="sm" />
-                        <span className="text-[13px] font-medium truncate">
-                          {catNameInput.trim() || 'Kategori Baru'}
-                        </span>
-                      </div>
-                    </div>
+                        <PlusIcon className="w-4 h-4" />
+                        <span>Baru</span>
+                      </button>
+                    )}
+                  </div>
 
-                    {!confirmDeleteCat ? (
-                      <>
-                        <div className="space-y-1">
-                          <label
-                            htmlFor="new-cat-name"
-                            className="block text-[13px] font-medium text-[#d1d5db]"
-                          >
-                            {categoryEditorMode === 'edit' ? 'Nama Kategori' : 'Nama Kategori Baru'}
-                          </label>
-                          <input
-                            id="new-cat-name"
-                            type="text"
-                            value={catNameInput}
-                            onChange={(e) => setCatNameInput(e.target.value)}
-                            className="w-full h-10 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3 text-base text-[#f4f6f8] focus:border-sky-400/60 focus:outline-none"
-                          />
+                  {/* Inline New / Edit / Delete Custom Category Panel */}
+                  {isAdmin && categoryEditorMode !== 'closed' && (
+                    <div className="animate-fade-in mt-2 rounded-2xl border border-sky-400/30 bg-[#0d1014] p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#1e2329]">
+                        <span className="text-[13px] font-medium text-[#9ca3af]">
+                          {categoryEditorMode === 'edit' ? 'Edit Kategori' : 'Pratinjau'}
+                        </span>
+                        <div
+                          className={`inline-flex items-center gap-2 rounded-xl border px-2.5 py-1 max-w-[200px] ${
+                            (CATEGORY_COLOR_MAP[catColorInput] ?? CATEGORY_COLOR_MAP.slate).pillActive
+                          }`}
+                        >
+                          <CategoryIcon icon={catIconInput} color={catColorInput} size="sm" />
+                          <span className="text-[13px] font-medium truncate">
+                            {catNameInput.trim() || 'Kategori Baru'}
+                          </span>
                         </div>
+                      </div>
+
+                      {!confirmDeleteCat ? (
+                        <>
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <label
+                                htmlFor="new-cat-name"
+                                className="block text-[13px] font-medium text-[#d1d5db]"
+                              >
+                                {categoryEditorMode === 'edit' ? 'Nama Kategori' : 'Nama Kategori Baru'}
+                              </label>
+                              <span className="text-xs text-[#6b7280] tabular-nums">
+                                {catNameInput.length}/15
+                              </span>
+                            </div>
+                            <input
+                              id="new-cat-name"
+                              type="text"
+                              maxLength={15}
+                              value={catNameInput}
+                              onChange={(e) => setCatNameInput(e.target.value.slice(0, 15))}
+                              className="w-full h-10 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3 text-base text-[#f4f6f8] focus:border-sky-400/60 focus:outline-none"
+                            />
+                          </div>
 
                         <div className="space-y-1">
                           <span className="block text-[13px] font-medium text-[#d1d5db]">
@@ -863,26 +879,27 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 )}
               </div>
 
-              {/* Catatan: tanpa label teks, 1 ikon di sisi kiri + input di kanan dengan placeholder="Catatan" (>= 16px text-base) */}
-              <div className="flex items-center gap-2.5">
-                <label
-                  htmlFor="tx-note"
-                  aria-label="Catatan transaksi"
-                  className="inline-flex h-10 w-6 items-center justify-center text-sky-300 shrink-0 cursor-pointer"
-                >
-                  <NoteIcon className="w-5 h-5" />
-                </label>
-                <div className="min-w-0 flex-1">
-                  <input
-                    id="tx-note"
-                    type="text"
-                    placeholder="Catatan"
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    className="w-full h-10 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3 text-base text-[#f4f6f8] placeholder:text-[#6b7280] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
-                  />
+                {/* Catatan di dalam Kartu 2 */}
+                <div className="flex items-center gap-2 min-w-0">
+                  <label
+                    htmlFor="tx-note"
+                    aria-label="Catatan transaksi"
+                    className="inline-flex h-10 w-5 items-center justify-center text-sky-300 shrink-0 cursor-pointer"
+                  >
+                    <NoteIcon className="w-5 h-5" />
+                  </label>
+                  <div className="min-w-0 flex-1">
+                    <input
+                      id="tx-note"
+                      type="text"
+                      placeholder="Catatan"
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                      className="w-full h-10 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3 text-base text-[#f4f6f8] placeholder:text-[#6b7280] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+                    />
+                  </div>
                 </div>
-              </div>
+              </section>
 
               {formError && <p className="text-[13px] text-rose-400">{formError}</p>}
 

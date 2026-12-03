@@ -1,16 +1,15 @@
 {
-  "version": "1.3.1",
-  "latestVersion": "1.3.1",
+  "version": "1.4.0",
+  "latestVersion": "1.4.0",
   "minRequiredVersion": "1.0.0",
   "updateMode": "forced",
-  "updateType": "Patch",
-  "releasedAt": "2026-12-02T19:45:00+07:00",
-  "notes": "Pembaruan Patch v1.3.1: pembaruan otomatis diam-diam lewat Service Worker tanpa popup/tombol install PWA, Pull-to-Refresh tanpa jeda tunggu dengan header terkunci & toast offline aman, masking PIN bintang (*), penyempurnaan baris Nominal + Tunai/Bank, splash screen iOS polos tanpa bingkai dengan fade-in halus, kalibrasi Odometer awal & pasca-modal, serta penguncian footer di bagian bawah layar.",
+  "updateType": "Minor",
+  "releasedAt": "2026-12-03T00:00:00+07:00",
+  "notes": "Pembaruan Minor v1.4.0: pengelompokan 2 kartu pada modal transaksi, pembesaran font nominal adaptif dengan tinggi tombol Tunai/Bank seimbang, batas maksimal 15 karakter kategori kustom, serta footer di dasar aliran dokumen dengan tombol + tetap fixed.",
   "changes": [
-    "Pembaruan aplikasi berjalan otomatis di latar belakang melalui Service Worker tanpa popup konfirmasi atau tombol install PWA.",
-    "Tarik untuk memperbarui dapat dilakukan kapan saja tanpa jeda tunggu dengan header terkunci dan peringatan saat offline tanpa mereset data.",
-    "Masking PIN Admin menggunakan tanda bintang (*) sejajar di tengah.",
-    "Baris Nominal memakai ikon uang kertas dengan teks Rp berwarna (hijau/merah) dan kotak angka lebar adaptif sejajar tombol Tunai & Bank.",
-    "Splash screen iOS polos tanpa bingkai kotak, efek fade-in halus, animasi Saldo Akhir mulus sejak awal buka, dan footer terkunci di bawah layar."
+    "Pengelompokan 2 kartu pada modal transaksi (Kartu 1: Tanggal & Nominal/Sumber Dana; Kartu 2: Kategori & Catatan) di bawah toggle Pemasukan/Pengeluaran sambil tetap muat 1 layar HP.",
+    "Pembesaran font nominal & prefiks Rp berwarna yang adaptif hingga 9 digit dan seimbang tingginya dengan tombol Tunai/Bank.",
+    "Batas maksimal 15 karakter saat membuat atau mengubah kategori kustom.",
+    "Footer dipindahkan ke dasar aliran konten dokumen sehingga tidak melayang menutupi daftar transaksi saat scroll, sementara tombol + tetap fixed."
   ]
 }

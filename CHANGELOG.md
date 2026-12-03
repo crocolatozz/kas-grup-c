@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
+## [1.4.0] — 03/12/2026 (`Minor`)
+
+### Ditambahkan & Diperbarui
+- **Grouping 2 Kartu Modal Transaksi**: Mengelompokkan pemilih `Tanggal` dan baris `Nominal + Sumber Dana` (`Tunai`/`Bank`) ke dalam Kartu 1, serta grid `Kategori` 2 kolom (`+ Baru`) dan input `Catatan` ke dalam Kartu 2 dengan gaya kartu gelap `#111316` berborder `#1e2329` selaras dengan halaman Filter di bawah toggle `Pemasukan`/`Pengeluaran`, sekaligus menjaga tinggi total modal tetap muat 1 layar HP tanpa scroll.
+- **Pembesaran Font Nominal Adaptif & Penyeimbangan Tombol Tunai/Bank**: Memperbesar ukuran font nominal serta prefiks `Rp` berwarna dinamis (`clamp(16px, 4.9vw, 22px)`) agar mengisi ruang kotak input secara proporsional hingga 9 digit (`999.999.999`) tanpa overflow di layar `< 352px` maupun auto-zoom iOS Safari, serta menyamakan tinggi tombol `Tunai` (hijau) & `Bank` (biru) menjadi `h-12` (`48px` x `44px`) sejajar baris nominal.
+- **Batas Maksimal 15 Karakter Kategori Kustom**: Menerapkan `maxLength={15}`, penghitung karakter `x/15`, serta pemangkasan input/paste aman di UI dan layanan Firestore saat membuat maupun mengubah kategori kustom agar label tetap rapi di grid 2 kolom.
+- **Footer di Dasar Aliran Dokumen & FAB `+` Tetap Fixed**: Memindahkan footer (`© 2026 — Developed by FIKRI` + pil `v1.4.0`) dari posisi `fixed` ke dasar aliran dokumen (`min-h-dvh flex flex-col` dengan `<main className="flex-1 ... pb-[4.5rem]">` dan `mt-auto shrink-0` pada `<footer>`) sehingga tetap berada di bawah layar saat daftar pendek/kosong dan ikut bergulir di bagian paling bawah saat daftar panjang, dengan tombol `+` tetap `fixed` di pojok kanan bawah.
+
 ## [1.3.1] — 02/12/2026 (`Patch`)
 
 ### Diperbaiki & Diperbarui

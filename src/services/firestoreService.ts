@@ -970,8 +970,8 @@ export async function createCategory(
   order: number
 ): Promise<CategoryItem> {
   const writeHash = resolveWriteAdminHash(adminHash);
-  const slug = input.name
-    .trim()
+  const safeName = input.name.trim().slice(0, 15);
+  const slug = safeName
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
@@ -980,7 +980,7 @@ export async function createCategory(
 
   const item: CategoryItem = {
     id,
-    name: input.name.trim(),
+    name: safeName,
     icon: input.icon,
     color: input.color,
     isDefault: false,
@@ -1026,7 +1026,7 @@ export async function updateCategory(
     throw new Error('Kategori bawaan tidak dapat diubah.');
   }
 
-  const nextName = input.name.trim();
+  const nextName = input.name.trim().slice(0, 15);
   const updated: CategoryItem = {
     ...existing,
     name: nextName,
