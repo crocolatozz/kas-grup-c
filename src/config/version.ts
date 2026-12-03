@@ -18,6 +18,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       'Penyesuaian proporsi kolom khusus layar lebar (lg:grid-cols-[450px_minmax(0,1fr)] xl:grid-cols-[460px_minmax(0,1fr)] dengan lg:px-2) untuk memperlebar kartu pemilih bulan dan ringkasan saldo sambil merampingkan kolom daftar transaksi agar nominal Saldo Lalu, Masuk, Keluar, maupun ringkasan filter tampil utuh tanpa terpotong elipsis (...), tanpa mengubah tata letak mobile.',
       'Penguncian alignment vertikal kolom kiri di layar lebar (min-w-0 lg:self-start lg:sticky lg:top-[4.5625rem]) agar posisi kartu bulan dan saldo tetap diam stabil saat berpindah bulan meski tinggi daftar transaksi berubah.',
       'Penyeragaman aset favicon & thumbnail browser (favicon.svg, icon.svg, favicon.ico, favicon-32.png, favicon-48.png) agar transparan penuh tanpa background gelap maupun border frame, sambil mempertahankan ikon PWA Android, apple-touch-icon iOS, dan splash screen iOS seperti semula.',
+      'Pembersihan dead code (resyncSeedToFirestore, BULAN_SINGKAT_ID, properti dot kategori, class CSS .font-mono-num/.no-scrollbar/.pb-safe/date-input-custom/time, serta font JetBrains Mono tidak terpakai) dan penghapusan aset gambar yatim public/assets/aistudio/money-bags_efd8fd32.png.',
     ],
   },
   {

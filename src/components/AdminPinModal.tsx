@@ -162,7 +162,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
         </div>
 
         <div className="px-5 pt-4 space-y-4">
-          {/* PIN Indicator Slots (Brief Digit Peek -> SVG Mask Icon) */}
+          {/* PIN Indicator Slots (Brief Digit Peek -> * Mask) */}
           <div className="space-y-2">
             <div
               className="grid grid-cols-6 gap-2"

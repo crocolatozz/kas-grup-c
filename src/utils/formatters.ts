@@ -15,21 +15,6 @@ const BULAN_PENUH_ID = [
   'Desember',
 ];
 
-const BULAN_SINGKAT_ID = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'Mei',
-  'Jun',
-  'Jul',
-  'Agu',
-  'Sep',
-  'Okt',
-  'Nov',
-  'Des',
-];
-
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 export function formatRupiah(amount: number, showSign?: 'income' | 'expense'): string {
@@ -191,5 +176,3 @@ export function shiftWIBDateStr(dateStr: string, deltaDays: number): string {
   const nextMs = timestampMs + deltaDays * 24 * 60 * 60 * 1000;
   return getWIBComponents(nextMs).dateStr;
 }
-
-export { BULAN_SINGKAT_ID };

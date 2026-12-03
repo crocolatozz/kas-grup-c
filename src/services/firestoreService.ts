@@ -150,7 +150,7 @@ export interface SeedExecutionResult {
   errorMessage?: string;
 }
 
-function mergeSeedIntoLocalCache(forceOverwriteNonDeleted: boolean): number {
+function mergeSeedIntoLocalCache(): number {
   const existing = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
   const existingMap = new Map(existing.map((item) => [item.id, item]));
   const seedTransactions = buildSeedTransactions(ADMIN_HASH);
@@ -159,11 +159,7 @@ function mergeSeedIntoLocalCache(forceOverwriteNonDeleted: boolean): number {
   for (const tx of seedTransactions) {
     const prev = existingMap.get(tx.id);
     if (prev?.isDeleted === true) continue;
-    if (
-      !prev ||
-      forceOverwriteNonDeleted ||
-      (!prev.manuallyEdited && prev.seedVersion !== SEED_VERSION)
-    ) {
+    if (!prev || (!prev.manuallyEdited && prev.seedVersion !== SEED_VERSION)) {
       existingMap.set(tx.id, tx);
       changed += 1;
     }
@@ -250,7 +246,7 @@ export async function ensureSeededData(): Promise<SeedExecutionResult> {
   }
 
   if (!isFirebaseConfigured()) {
-    const changed = mergeSeedIntoLocalCache(false);
+    const changed = mergeSeedIntoLocalCache();
     return {
       seededCount: changed,
       skippedDeletedCount: 0,
@@ -301,7 +297,7 @@ export async function ensureSeededData(): Promise<SeedExecutionResult> {
     });
 
     if (txToUpsert.length === 0 && catsToUpsert.length === 0) {
-      mergeSeedIntoLocalCache(false);
+      mergeSeedIntoLocalCache();
       return {
         seededCount: 0,
         skippedDeletedCount,
@@ -337,7 +333,7 @@ export async function ensureSeededData(): Promise<SeedExecutionResult> {
     }
 
     await batch.commit();
-    mergeSeedIntoLocalCache(false);
+    mergeSeedIntoLocalCache();
 
     return {
       seededCount: txToUpsert.length,
@@ -346,7 +342,7 @@ export async function ensureSeededData(): Promise<SeedExecutionResult> {
       usingLocalFallback: false,
     };
   } catch (err) {
-    mergeSeedIntoLocalCache(false);
+    mergeSeedIntoLocalCache();
     return {
       seededCount: 0,
       skippedDeletedCount: 0,
@@ -355,103 +351,6 @@ export async function ensureSeededData(): Promise<SeedExecutionResult> {
       errorMessage: err instanceof Error ? err.message : 'Gagal terhubung ke Firestore.',
     };
   }
-}
-
-/**
- * Aksi eksplisit Admin untuk melakukan upsert deterministik 132 dokumen seed
- * ke Firestore sambil tetap menghormati dokumen yang sudah di-soft-delete (`isDeleted === true`).
- */
-export async function resyncSeedToFirestore(
-  adminHash: string
-): Promise<SeedExecutionResult> {
-  const writeHash = resolveWriteAdminHash(adminHash);
-  const integrity = verifySeedIntegrity();
-  if (!integrity.ok) {
-    return {
-      seededCount: 0,
-      skippedDeletedCount: 0,
-      alreadySeeded: false,
-      usingLocalFallback: false,
-      errorMessage: integrity.errors[0] || 'Verifikasi seed gagal.',
-    };
-  }
-
-  if (!isFirebaseConfigured()) {
-    const changed = mergeSeedIntoLocalCache(true);
-    return {
-      seededCount: changed,
-      skippedDeletedCount: 0,
-      alreadySeeded: false,
-      usingLocalFallback: true,
-    };
-  }
-
-  const db = getFirestoreDb();
-  const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
-  const catCol = collection(db, COLLECTIONS.CATEGORIES);
-
-  const txSeedQuery = query(
-    txCol,
-    where(documentId(), '>=', 'mm-001'),
-    where(documentId(), '<=', 'mm-132')
-  );
-  const [txSnap, catSnap] = await Promise.all([getDocs(txSeedQuery), getDocs(catCol)]);
-
-  const existingTxMap = new Map<string, Record<string, unknown>>();
-  txSnap.docs.forEach((d) => {
-    existingTxMap.set(d.id, d.data() as Record<string, unknown>);
-  });
-  const existingCatIds = new Set<string>(catSnap.docs.map((d) => d.id));
-
-  const seedTransactions = buildSeedTransactions(writeHash);
-  let skippedDeletedCount = 0;
-
-  const txToUpsert = seedTransactions.filter((item) => {
-    const existing = existingTxMap.get(item.id);
-    if (existing?.isDeleted === true) {
-      skippedDeletedCount += 1;
-      return false;
-    }
-    return true;
-  });
-
-  const missingCats = DEFAULT_CATEGORIES.filter((cat) => !existingCatIds.has(cat.id));
-  const batch = writeBatch(db);
-  const nowISO = new Date().toISOString();
-
-  for (const cat of missingCats) {
-    batch.set(
-      doc(catCol, cat.id),
-      {
-        ...cat,
-        createdAt: nowISO,
-        adminHash: writeHash,
-      },
-      { merge: true }
-    );
-  }
-
-  for (const tx of txToUpsert) {
-    batch.set(
-      doc(txCol, tx.id),
-      {
-        ...tx,
-        manuallyEdited: false,
-        adminHash: writeHash,
-      },
-      { merge: true }
-    );
-  }
-
-  await batch.commit();
-  mergeSeedIntoLocalCache(true);
-
-  return {
-    seededCount: txToUpsert.length,
-    skippedDeletedCount,
-    alreadySeeded: false,
-    usingLocalFallback: false,
-  };
 }
 
 /**

@@ -9,7 +9,6 @@ export const CATEGORY_COLOR_MAP: Record<
     text: string;
     pillActive: string;
     pillIdle: string;
-    dot: string;
   }
 > = {
   emerald: {
@@ -18,7 +17,6 @@ export const CATEGORY_COLOR_MAP: Record<
     text: 'text-emerald-300',
     pillActive: 'border-emerald-400/65 bg-emerald-400/18 text-emerald-200',
     pillIdle: 'border-emerald-400/20 bg-emerald-400/5 text-emerald-300/80 hover:border-emerald-400/40',
-    dot: 'bg-emerald-400',
   },
   yellow: {
     bg: 'bg-yellow-400/14',
@@ -26,7 +24,6 @@ export const CATEGORY_COLOR_MAP: Record<
     text: 'text-yellow-300',
     pillActive: 'border-yellow-400/65 bg-yellow-400/18 text-yellow-200',
     pillIdle: 'border-yellow-400/20 bg-yellow-400/5 text-yellow-300/80 hover:border-yellow-400/40',
-    dot: 'bg-yellow-400',
   },
   violet: {
     bg: 'bg-violet-400/14',
@@ -34,7 +31,6 @@ export const CATEGORY_COLOR_MAP: Record<
     text: 'text-violet-300',
     pillActive: 'border-violet-400/65 bg-violet-400/18 text-violet-200',
     pillIdle: 'border-violet-400/20 bg-violet-400/5 text-violet-300/80 hover:border-violet-400/40',
-    dot: 'bg-violet-400',
   },
   blue: {
     bg: 'bg-blue-400/14',
@@ -42,7 +38,6 @@ export const CATEGORY_COLOR_MAP: Record<
     text: 'text-blue-300',
     pillActive: 'border-blue-400/65 bg-blue-400/18 text-blue-200',
     pillIdle: 'border-blue-400/20 bg-blue-400/5 text-blue-300/80 hover:border-blue-400/40',
-    dot: 'bg-blue-400',
   },
   slate: {
     bg: 'bg-slate-400/12',
@@ -50,7 +45,6 @@ export const CATEGORY_COLOR_MAP: Record<
     text: 'text-slate-300',
     pillActive: 'border-slate-300/55 bg-slate-400/18 text-slate-100',
     pillIdle: 'border-slate-400/20 bg-slate-400/5 text-slate-300/80 hover:border-slate-400/40',
-    dot: 'bg-slate-400',
   },
   cyan: {
     bg: 'bg-sky-400/12',
@@ -58,7 +52,6 @@ export const CATEGORY_COLOR_MAP: Record<
     text: 'text-sky-300',
     pillActive: 'border-sky-400/65 bg-sky-400/18 text-sky-200',
     pillIdle: 'border-sky-400/20 bg-sky-400/5 text-sky-300/80 hover:border-sky-400/40',
-    dot: 'bg-sky-400',
   },
   amber: {
     bg: 'bg-amber-400/12',
@@ -66,7 +59,6 @@ export const CATEGORY_COLOR_MAP: Record<
     text: 'text-amber-300',
     pillActive: 'border-amber-400/65 bg-amber-400/18 text-amber-200',
     pillIdle: 'border-amber-400/20 bg-amber-400/5 text-amber-300/80 hover:border-amber-400/40',
-    dot: 'bg-amber-400',
   },
   rose: {
     bg: 'bg-rose-400/12',
@@ -74,7 +66,6 @@ export const CATEGORY_COLOR_MAP: Record<
     text: 'text-rose-300',
     pillActive: 'border-rose-400/65 bg-rose-400/18 text-rose-200',
     pillIdle: 'border-rose-400/20 bg-rose-400/5 text-rose-300/80 hover:border-rose-400/40',
-    dot: 'bg-rose-400',
   },
   indigo: {
     bg: 'bg-indigo-400/12',
@@ -82,7 +73,6 @@ export const CATEGORY_COLOR_MAP: Record<
     text: 'text-indigo-300',
     pillActive: 'border-indigo-400/65 bg-indigo-400/18 text-indigo-200',
     pillIdle: 'border-indigo-400/20 bg-indigo-400/5 text-indigo-300/80 hover:border-indigo-400/40',
-    dot: 'bg-indigo-400',
   },
   teal: {
     bg: 'bg-teal-400/12',
@@ -90,7 +80,6 @@ export const CATEGORY_COLOR_MAP: Record<
     text: 'text-teal-300',
     pillActive: 'border-teal-400/65 bg-teal-400/18 text-teal-200',
     pillIdle: 'border-teal-400/20 bg-teal-400/5 text-teal-300/80 hover:border-teal-400/40',
-    dot: 'bg-teal-400',
   },
 };
 

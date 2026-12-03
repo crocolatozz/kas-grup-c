@@ -78,11 +78,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.font-mono-num {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Native app feel: sembunyikan scrollbar namun pertahankan scroll mulus */
 html,
 body,
@@ -103,22 +98,9 @@ body::-webkit-scrollbar,
   -webkit-overflow-scrolling: touch;
 }
 
-.no-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-/* Safe area helpers for iOS Safari standalone PWA */
+/* Safe area helper for iOS Safari standalone PWA */
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
-}
-
-.pb-safe {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Pure opacity fade-in for view transitions */
@@ -146,31 +128,16 @@ body::-webkit-scrollbar,
   }
 }
 
-/* Dark theme native date/time picker vertical alignment & contrast */
-input[type="date"],
-input[type="time"] {
+/* Dark theme native date picker vertical alignment & invisible overlay trigger */
+input[type="date"] {
   display: flex;
   align-items: center;
   line-height: 1.25;
 }
 
-input[type="date"]::-webkit-date-and-time-value,
-input[type="time"]::-webkit-date-and-time-value {
+input[type="date"]::-webkit-date-and-time-value {
   text-align: left;
   margin: 0;
-}
-
-.date-input-custom::-webkit-calendar-picker-indicator {
-  position: absolute;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  width: 2.75rem;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  opacity: 0;
-  cursor: pointer;
 }
 
 .date-input-overlay::-webkit-calendar-picker-indicator {
@@ -181,12 +148,5 @@ input[type="time"]::-webkit-date-and-time-value {
   margin: 0;
   padding: 0;
   opacity: 0;
-  cursor: pointer;
-}
-
-input[type="date"]:not(.date-input-custom):not(.date-input-overlay)::-webkit-calendar-picker-indicator {
-  filter: invert(0.85) sepia(0.2) saturate(2) hue-rotate(175deg);
-  margin: 0;
-  padding: 0;
   cursor: pointer;
 }
