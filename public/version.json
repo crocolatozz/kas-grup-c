@@ -5,9 +5,10 @@
   "updateMode": "forced",
   "updateType": "Patch",
   "releasedAt": "2026-12-03T16:40:00+07:00",
-  "notes": "Pembaruan Patch v1.4.2: penyempurnaan proporsi kolom layar lebar agar nominal Saldo Lalu, Masuk, dan Keluar tidak terpotong elipsis serta menjaga posisi kartu kiri tetap stabil saat berpindah bulan.",
+  "notes": "Pembaruan Patch v1.4.2: penyempurnaan proporsi kolom layar lebar agar nominal Saldo Lalu, Masuk, dan Keluar tidak terpotong elipsis, stabilitas kartu kiri saat berpindah bulan, serta penyeragaman favicon/thumbnail browser transparan tanpa background maupun frame.",
   "changes": [
     "Perluasan porsi lebar kartu bulan & ringkasan saldo (450px di lg, 460px di xl) dan perampingan kolom daftar transaksi khusus layar lebar agar nominal Saldo Lalu, Masuk, Keluar, dan Selisih tampil utuh tanpa terpotong elipsis (...), tanpa mengubah tampilan mobile.",
-    "Penguncian alignment vertikal kartu kiri (lg:self-start lg:sticky lg:top-[4.5625rem]) agar tidak naik-turun saat berpindah antar-bulan dengan tinggi daftar transaksi yang berbeda."
+    "Penguncian alignment vertikal kartu kiri (lg:self-start lg:sticky lg:top-[4.5625rem]) agar tidak naik-turun saat berpindah antar-bulan dengan tinggi daftar transaksi yang berbeda.",
+    "Penyeragaman favicon & thumbnail browser (favicon.svg, icon.svg, favicon.ico, favicon-32.png, favicon-48.png) menjadi transparan penuh tanpa latar gelap maupun frame sambil mempertahankan ikon PWA Android, apple-touch-icon, dan splash screen iOS."
   ]
 }

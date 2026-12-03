@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <g transform="translate(256 256) scale(1.06) translate(-256 -255.5)">
+    <!-- Back right ruffle -->
+    <path d="M248 138 C242 104 236 70 232 45 C272 57 314 55 346 39 C358 72 346 112 316 144 Z"
+      fill="#113654" stroke="#38bdf8" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Front left ruffle -->
+    <path d="M196 144 C170 112 158 78 164 60 C196 74 228 80 260 78 C248 100 250 124 262 142 Z"
+      fill="#154166" stroke="#38bdf8" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Main pouch belly -->
+    <path d="M192 174 C150 226 104 294 104 352 C104 432 172 472 256 472 C340 472 408 432 408 352 C408 294 362 226 320 174 Z"
+      fill="#103352" stroke="#38bdf8" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Right ribbon loop -->
+    <path d="M274 174 L309 227 A18 18 0 0 1 278 246 L252 206"
+      fill="#1c5685" stroke="#38bdf8" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Left ribbon loop -->
+    <path d="M238 174 L205 240 A19 19 0 0 0 240 256 L270 174"
+      fill="#1c5685" stroke="#38bdf8" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Tie band -->
+    <rect x="154" y="136" width="204" height="44" rx="22"
+      fill="#1f5f91" stroke="#38bdf8" stroke-width="17" stroke-linejoin="round"/>
+    <!-- Rp lettering -->
+    <path d="M182 390 L182 308 L218 308 A22 22 0 0 1 218 352 L182 352 M217 352 L238 390"
+      stroke="#7dd3fc" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M270 416 L270 335 L306 335 A22 22 0 0 1 306 379 L270 379"
+      stroke="#7dd3fc" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

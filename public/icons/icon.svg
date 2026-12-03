@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="112" fill="#090a0b"/>
-       <rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="4"/>
-  <g transform="translate(256 256) scale(0.82) translate(-256 -256)">
+  <g transform="translate(256 256) scale(1.06) translate(-256 -255.5)">
     <!-- Back right ruffle -->
     <path d="M248 138 C242 104 236 70 232 45 C272 57 314 55 346 39 C358 72 346 112 316 144 Z"
       fill="#113654" stroke="#38bdf8" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
