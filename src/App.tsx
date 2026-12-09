@@ -30,6 +30,7 @@ import {
   generateTransactionId,
   softDeleteTransaction,
   subscribeCategories,
+  subscribeDraftTransactions,
   subscribeTransactionsWindow,
   updateCategory,
   updateTransaction,
@@ -79,7 +80,9 @@ function isSnapshotSynced(snap: TransactionItem, opt: TransactionItem): boolean 
     snap.account === opt.account &&
     snap.note === opt.note &&
     snap.timestampMs === opt.timestampMs &&
-    snap.isDeleted === opt.isDeleted
+    snap.isDeleted === opt.isDeleted &&
+    Boolean(snap.isDraft) === Boolean(opt.isDraft) &&
+    Boolean(snap.excludeFromReport) === Boolean(opt.excludeFromReport)
   );
 }
 
@@ -188,8 +191,9 @@ export default function App() {
     return getMonthRangeWIB(startYM.year, startYM.monthIndex).startMs;
   }, [currentWIB.year, currentWIB.monthIndex]);
 
-  // Realtime window data + on-demand archive cache + server carry-over cache
+  // Realtime window data + realtime drafts + on-demand archive cache + server carry-over cache
   const [windowTransactions, setWindowTransactions] = useState<TransactionItem[]>([]);
+  const [draftTransactions, setDraftTransactions] = useState<TransactionItem[]>([]);
   const [archiveTxById, setArchiveTxById] = useState<Record<string, TransactionItem>>({});
   const [windowBaseCarryOver, setWindowBaseCarryOver] = useState<number>(0);
   const [carryOverByStartMs, setCarryOverByStartMs] = useState<Record<number, number>>({});
@@ -205,7 +209,9 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [hasWindowSnapshot, setHasWindowSnapshot] = useState(false);
   const [hasWindowCarryOver, setHasWindowCarryOver] = useState(false);
-  const [hasPendingWrites, setHasPendingWrites] = useState(false);
+  const [hasWindowPendingWrites, setHasWindowPendingWrites] = useState(false);
+  const [hasDraftPendingWrites, setHasDraftPendingWrites] = useState(false);
+  const hasPendingWrites = hasWindowPendingWrites || hasDraftPendingWrites;
   const [settledOlderMonthKeys, setSettledOlderMonthKeys] = useState<
     Record<string, boolean>
   >({});
@@ -356,10 +362,11 @@ export default function App() {
     setHistoryError(null);
   }, []);
 
-  // Auto-seed + Windowed Firestore real-time listener + initial carry-over
+  // Auto-seed + Windowed Firestore real-time listener + Draft listener + initial carry-over
   useEffect(() => {
     let active = true;
     let unsubTx: (() => void) | null = null;
+    let unsubDraft: (() => void) | null = null;
     let unsubCat: (() => void) | null = null;
 
     async function init() {
@@ -408,7 +415,7 @@ export default function App() {
         (items, meta) => {
           if (!active) return;
           setWindowTransactions(items);
-          setHasPendingWrites(meta.hasPendingWrites);
+          setHasWindowPendingWrites(meta.hasPendingWrites);
           setHasWindowSnapshot(true);
           setOptimisticTxMap((prev) => {
             const entries = Object.entries(prev);
@@ -418,7 +425,7 @@ export default function App() {
             let changed = false;
 
             for (const [id, entry] of entries) {
-              // Hanya bersihkan otomatis item yang masuk cakupan window realtime
+              // Item di luar window realtime atau draft di bawah window ditangani listener masing-masing
               if (entry.item.timestampMs < windowStartMs) {
                 next[id] = entry;
                 continue;
@@ -442,7 +449,7 @@ export default function App() {
         },
         () => {
           if (!active) return;
-          setHasPendingWrites(false);
+          setHasWindowPendingWrites(false);
           setHasWindowSnapshot(true);
           setIsLoading(false);
           showToast(
@@ -450,6 +457,45 @@ export default function App() {
             'Koneksi ke server terganggu',
             'Menampilkan data yang sudah tersimpan.'
           );
+        }
+      );
+
+      unsubDraft = subscribeDraftTransactions(
+        (items, meta) => {
+          if (!active) return;
+          setDraftTransactions(items);
+          setHasDraftPendingWrites(meta.hasPendingWrites);
+          setOptimisticTxMap((prev) => {
+            const entries = Object.entries(prev);
+            if (entries.length === 0) return prev;
+            const draftById = new Map(items.map((item) => [item.id, item]));
+            const next: Record<string, OptimisticEntry> = {};
+            let changed = false;
+
+            for (const [id, entry] of entries) {
+              const snap = draftById.get(id);
+              if (entry.item.isDeleted && entry.item.isDraft) {
+                if (snap) {
+                  next[id] = entry;
+                } else {
+                  changed = true;
+                }
+              } else if (
+                entry.item.isDraft &&
+                snap &&
+                (entry.settled || isSnapshotSynced(snap, entry.item))
+              ) {
+                changed = true;
+              } else {
+                next[id] = entry;
+              }
+            }
+            return changed ? next : prev;
+          });
+        },
+        () => {
+          if (!active) return;
+          setHasDraftPendingWrites(false);
         }
       );
 
@@ -469,6 +515,7 @@ export default function App() {
     return () => {
       active = false;
       if (unsubTx) unsubTx();
+      if (unsubDraft) unsubDraft();
       if (unsubCat) unsubCat();
     };
   }, [showToast, windowStartMs]);
@@ -628,7 +675,7 @@ export default function App() {
     }
   }, [dateFilter, fullHistoryLoaded, windowStartMs, ensureFullHistoryLoaded]);
 
-  // Deduplicated transactions: gabungkan window realtime + arsip on-demand + overlay optimistik
+  // Deduplicated transactions: gabungkan window realtime + draft aktif + arsip on-demand + overlay optimistik
   const mergedTransactions = useMemo(() => {
     const map = new Map<string, TransactionItem>();
     for (const tx of Object.values(archiveTxById)) {
@@ -639,6 +686,13 @@ export default function App() {
     for (const tx of windowTransactions) {
       map.set(tx.id, tx);
     }
+    for (const tx of draftTransactions) {
+      if (tx.isDeleted === true || tx.isDraft !== true) continue;
+      const existing = map.get(tx.id);
+      if (!existing || existing.updatedAt <= tx.updatedAt) {
+        map.set(tx.id, tx);
+      }
+    }
     for (const [id, entry] of Object.entries(optimisticTxMap)) {
       if (entry.item.isDeleted) {
         map.delete(id);
@@ -647,7 +701,7 @@ export default function App() {
       }
     }
     return Array.from(map.values()).sort((a, b) => b.timestampMs - a.timestampMs);
-  }, [archiveTxById, windowTransactions, optimisticTxMap, windowStartMs]);
+  }, [archiveTxById, windowTransactions, draftTransactions, optimisticTxMap, windowStartMs]);
 
   // Month switcher handlers
   const handlePrevMonth = () => {
@@ -668,7 +722,7 @@ export default function App() {
     }
   };
 
-  // Cumulative carry-over & monthly summary (mendukung windowed mode + on-demand older months)
+  // Cumulative carry-over & monthly summary (mendukung windowed mode + on-demand older months, mengabaikan draft & item dikecualikan)
   const { monthTransactions, monthlySummary } = useMemo(() => {
     const { startMs, endMs } = getMonthRangeWIB(selectedYear, selectedMonth);
 
@@ -677,28 +731,39 @@ export default function App() {
     let expense = 0;
     const inMonth: TransactionItem[] = [];
 
+    const countsForReport = (tx: TransactionItem) =>
+      tx.isDraft !== true && tx.excludeFromReport !== true;
+
     if (fullHistoryLoaded) {
       for (const tx of mergedTransactions) {
-        if (tx.isDeleted === true) continue;
+        if (tx.isDeleted === true || tx.isDraft === true) continue;
         if (tx.timestampMs < startMs) {
-          carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
+          if (countsForReport(tx)) {
+            carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
+          }
         } else if (tx.timestampMs >= startMs && tx.timestampMs < endMs) {
           inMonth.push(tx);
-          if (tx.type === 'income') income += tx.amount;
-          else expense += tx.amount;
+          if (countsForReport(tx)) {
+            if (tx.type === 'income') income += tx.amount;
+            else expense += tx.amount;
+          }
         }
       }
     } else if (startMs >= windowStartMs) {
       // Bulan di dalam window aktif: carry-over = hasil agregasi server < windowStartMs + net transaksi window sebelum bulan ini
       carryOver = windowBaseCarryOver;
       for (const tx of mergedTransactions) {
-        if (tx.isDeleted === true) continue;
+        if (tx.isDeleted === true || tx.isDraft === true) continue;
         if (tx.timestampMs >= windowStartMs && tx.timestampMs < startMs) {
-          carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
+          if (countsForReport(tx)) {
+            carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
+          }
         } else if (tx.timestampMs >= startMs && tx.timestampMs < endMs) {
           inMonth.push(tx);
-          if (tx.type === 'income') income += tx.amount;
-          else expense += tx.amount;
+          if (countsForReport(tx)) {
+            if (tx.type === 'income') income += tx.amount;
+            else expense += tx.amount;
+          }
         }
       }
     } else {
@@ -708,19 +773,21 @@ export default function App() {
         carryOver = cachedServerCarry;
       } else {
         for (const tx of mergedTransactions) {
-          if (tx.isDeleted === true) continue;
-          if (tx.timestampMs < startMs) {
+          if (tx.isDeleted === true || tx.isDraft === true) continue;
+          if (tx.timestampMs < startMs && countsForReport(tx)) {
             carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
           }
         }
       }
 
       for (const tx of mergedTransactions) {
-        if (tx.isDeleted === true) continue;
+        if (tx.isDeleted === true || tx.isDraft === true) continue;
         if (tx.timestampMs >= startMs && tx.timestampMs < endMs) {
           inMonth.push(tx);
-          if (tx.type === 'income') income += tx.amount;
-          else expense += tx.amount;
+          if (countsForReport(tx)) {
+            if (tx.type === 'income') income += tx.amount;
+            else expense += tx.amount;
+          }
         }
       }
     }
@@ -754,13 +821,28 @@ export default function App() {
   const hasActiveFilter =
     typeFilter !== 'all' || categoryFilter !== 'all' || hasDateFilter;
 
-  // Apply Type, Category, and Date filters
+  // Apply Type, Category, and Date filters (draft aktif tetap stay on top selama tidak terfilter tanggal)
   const filteredTransactions = useMemo(() => {
+    const activeDrafts = hasDateFilter
+      ? []
+      : mergedTransactions.filter((tx) => {
+          if (tx.isDeleted === true || tx.isDraft !== true) return false;
+          if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
+          if (
+            categoryFilter !== 'all' &&
+            tx.category.toLowerCase() !== categoryFilter.toLowerCase()
+          ) {
+            return false;
+          }
+          return true;
+        });
+
     const base = hasDateFilter
-      ? mergedTransactions.filter((tx) => tx.isDeleted !== true)
+      ? mergedTransactions.filter((tx) => tx.isDeleted !== true && tx.isDraft !== true)
       : monthTransactions;
 
-    return base.filter((tx) => {
+    const filteredRegular = base.filter((tx) => {
+      if (tx.isDraft === true) return false;
       if (typeFilter !== 'all' && tx.type !== typeFilter) return false;
       if (
         categoryFilter !== 'all' &&
@@ -781,6 +863,8 @@ export default function App() {
 
       return true;
     });
+
+    return [...activeDrafts, ...filteredRegular];
   }, [
     mergedTransactions,
     monthTransactions,
@@ -954,14 +1038,18 @@ export default function App() {
   }, [filteredTransactions, txModalOpen, isSearchOpen, isFilterOpen]);
 
   const filteredSummary = useMemo<FilteredSummary>(() => {
+    let count = 0;
     let income = 0;
     let expense = 0;
     for (const tx of filteredTransactions) {
+      if (tx.isDraft === true) continue;
+      count += 1;
+      if (tx.excludeFromReport === true) continue;
       if (tx.type === 'income') income += tx.amount;
       else expense += tx.amount;
     }
     return {
-      count: filteredTransactions.length,
+      count,
       income,
       expense,
       net: income - expense,
@@ -1237,9 +1325,12 @@ export default function App() {
     description?: string;
     dateStr: string;
     timeStr: string;
+    excludeFromReport: boolean;
+    isDraft: boolean;
   }) => {
     const hash = verifiedAdminHash || ADMIN_HASH;
     const isEdit = txModalMode === 'edit' && Boolean(activeTransaction);
+    const wasDraft = isEdit && activeTransaction?.isDraft === true;
     const targetId =
       isEdit && activeTransaction ? activeTransaction.id : generateTransactionId();
     const { dateISO, timestampMs } = buildWIBTimestamp(
@@ -1266,6 +1357,8 @@ export default function App() {
       updatedAt: nowISO,
       adminHash: hash,
       manuallyEdited: isEdit ? true : undefined,
+      excludeFromReport: payload.excludeFromReport,
+      isDraft: payload.isDraft,
     };
 
     setOptimisticTxMap((prev) => ({
@@ -1276,9 +1369,17 @@ export default function App() {
     try {
       if (isEdit && activeTransaction) {
         await updateTransaction(activeTransaction.id, payload, hash);
-        showToast('success', 'Transaksi diperbarui');
       } else {
         await createTransaction({ ...payload, clientId: targetId }, hash);
+      }
+
+      if (payload.isDraft) {
+        showToast('success', isEdit ? 'Draft diperbarui' : 'Draft tersimpan');
+      } else if (wasDraft) {
+        showToast('success', 'Draft difinalkan', 'Transaksi berhasil masuk ke laporan kas.');
+      } else if (isEdit) {
+        showToast('success', 'Transaksi diperbarui');
+      } else {
         showToast('success', 'Transaksi tersimpan');
       }
 
@@ -1286,7 +1387,7 @@ export default function App() {
         timestampMs < windowStartMs ||
         (prevTimestampMs !== undefined && prevTimestampMs < windowStartMs);
 
-      if (timestampMs < windowStartMs) {
+      if (!payload.isDraft && timestampMs < windowStartMs) {
         // Item di luar window realtime langsung dipindah ke state arsip & bersihkan overlay optimistik
         setArchiveTxById((prev) => ({ ...prev, [targetId]: optimisticTx }));
         setOptimisticTxMap((prev) => {
@@ -1296,7 +1397,7 @@ export default function App() {
           return next;
         });
       } else {
-        // Pastikan sisa salinan lama di arsip terhapus jika tanggal transaksi dipindahkan ke window realtime
+        // Pastikan sisa salinan lama di arsip terhapus jika transaksi dipindahkan ke window realtime atau dijadikan draft
         setArchiveTxById((prev) => {
           if (!(targetId in prev)) return prev;
           const next = { ...prev };
@@ -1315,7 +1416,7 @@ export default function App() {
         void refreshWindowCarryOver();
       }
 
-      if (!hasDateFilter) {
+      if (!payload.isDraft && !hasDateFilter) {
         const savedParts = getWIBComponents(timestampMs);
         setSelectedYear(savedParts.year);
         setSelectedMonth(savedParts.monthIndex);

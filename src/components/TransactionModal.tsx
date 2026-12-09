@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type {
   AccountSource,
   CategoryColorKey,
@@ -20,14 +20,18 @@ import {
   AccountIcon,
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
+  BanIcon,
   BanknoteIcon,
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
   EditIcon,
+  FileTextIcon,
+  FloppyDiskIcon,
   NoteIcon,
   PlusIcon,
+  SquarePenIcon,
   TagIcon,
   TrashIcon,
 } from './icons/AppIcons';
@@ -57,6 +61,8 @@ interface TransactionModalProps {
     description?: string;
     dateStr: string;
     timeStr: string;
+    excludeFromReport: boolean;
+    isDraft: boolean;
   }) => Promise<void>;
   onSoftDelete: (id: string) => Promise<void>;
   onCreateCategory: (payload: {
@@ -128,12 +134,20 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [amountInput, setAmountInput] = useState('');
   const [dateStr, setDateStr] = useState('');
   const [timeStr, setTimeStr] = useState('');
-  const [account, setAccount] = useState<AccountSource>('Tunai');
+  const [account, setAccount] = useState<AccountSource>('Bank');
   const [category, setCategory] = useState('Kas');
   const [note, setNote] = useState('');
   const [description, setDescription] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [excludeFromReport, setExcludeFromReport] = useState(false);
+  const [submitTarget, setSubmitTarget] = useState<'final' | 'draft' | null>(null);
   const [formError, setFormError] = useState('');
+
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const contentScrollRef = useRef<HTMLDivElement>(null);
+  const [keyboardViewport, setKeyboardViewport] = useState<{
+    height: number;
+    offsetTop: number;
+  } | null>(null);
 
   // Custom soft-delete confirmation state (transaksi)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -152,6 +166,92 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [isDeletingCategory, setIsDeletingCategory] = useState(false);
 
   const transactionId = transaction?.id ?? null;
+
+  // Lock background page scroll while modal is open and guard backdrop/keyboard rubber-banding
+  useEffect(() => {
+    if (!isOpen) {
+      setKeyboardViewport(null);
+      return;
+    }
+
+    const lockedScrollY = window.scrollY;
+    const html = document.documentElement;
+    const body = document.body;
+
+    const prevStyles = {
+      htmlOverflow: html.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
+      bodyPosition: body.style.position,
+      bodyTop: body.style.top,
+      bodyLeft: body.style.left,
+      bodyRight: body.style.right,
+      bodyWidth: body.style.width,
+      bodyOverflow: body.style.overflow,
+      bodyOverscroll: body.style.overscrollBehavior,
+    };
+
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    body.style.position = 'fixed';
+    body.style.top = `-${lockedScrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    body.style.overflow = 'hidden';
+    body.style.overscrollBehavior = 'none';
+
+    const updateKeyboardViewport = () => {
+      const vv = window.visualViewport;
+      if (!vv) {
+        setKeyboardViewport(null);
+        return;
+      }
+      if (vv.height < window.innerHeight - 60) {
+        setKeyboardViewport({
+          height: Math.round(vv.height),
+          offsetTop: Math.max(0, Math.round(vv.offsetTop)),
+        });
+      } else {
+        setKeyboardViewport(null);
+      }
+    };
+
+    updateKeyboardViewport();
+    window.visualViewport?.addEventListener('resize', updateKeyboardViewport);
+    window.visualViewport?.addEventListener('scroll', updateKeyboardViewport);
+
+    const backdropEl = backdropRef.current;
+    const handleBackdropTouchMove = (e: TouchEvent) => {
+      const contentEl = contentScrollRef.current;
+      if (contentEl && e.target instanceof Node && contentEl.contains(e.target)) {
+        if (contentEl.scrollHeight > contentEl.clientHeight + 1) {
+          return;
+        }
+      }
+      e.preventDefault();
+    };
+
+    backdropEl?.addEventListener('touchmove', handleBackdropTouchMove, { passive: false });
+
+    return () => {
+      backdropEl?.removeEventListener('touchmove', handleBackdropTouchMove);
+      window.visualViewport?.removeEventListener('resize', updateKeyboardViewport);
+      window.visualViewport?.removeEventListener('scroll', updateKeyboardViewport);
+
+      html.style.overflow = prevStyles.htmlOverflow;
+      html.style.overscrollBehavior = prevStyles.htmlOverscroll;
+      body.style.position = prevStyles.bodyPosition;
+      body.style.top = prevStyles.bodyTop;
+      body.style.left = prevStyles.bodyLeft;
+      body.style.right = prevStyles.bodyRight;
+      body.style.width = prevStyles.bodyWidth;
+      body.style.overflow = prevStyles.bodyOverflow;
+      body.style.overscrollBehavior = prevStyles.bodyOverscroll;
+
+      setKeyboardViewport(null);
+      window.scrollTo({ top: lockedScrollY, behavior: 'auto' });
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -173,16 +273,18 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setCategory(transaction.category);
       setNote(transaction.note || '');
       setDescription(transaction.description || '');
+      setExcludeFromReport(transaction.excludeFromReport === true);
     } else {
       const now = getCurrentWIBDateTimeStrings();
       setType('expense');
       setAmountInput('');
       setDateStr(now.dateStr);
       setTimeStr(now.timeWithSecondsStr);
-      setAccount('Tunai');
+      setAccount('Bank');
       setCategory(categories[0]?.name || 'Kas');
       setNote('');
       setDescription('');
+      setExcludeFromReport(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, mode, transactionId]);
@@ -190,8 +292,25 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   if (!isOpen) return null;
 
   const isDetail = mode === 'detail';
+  const isSubmitting = submitTarget !== null;
   const formattedLongDate = dateStr ? formatLongDateWithDayID(dateStr) : 'Pilih Tanggal';
   const nominalAccentClass = type === 'income' ? 'text-emerald-400' : 'text-rose-400';
+
+  const blurActiveField = () => {
+    const activeEl = document.activeElement;
+    if (
+      activeEl instanceof HTMLInputElement ||
+      activeEl instanceof HTMLTextAreaElement ||
+      activeEl instanceof HTMLSelectElement
+    ) {
+      activeEl.blur();
+    }
+  };
+
+  const handleRequestClose = () => {
+    blurActiveField();
+    onClose();
+  };
 
   const handleStepDate = (e: React.MouseEvent, deltaDays: number) => {
     e.preventDefault();
@@ -224,8 +343,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     setCategoryEditorMode('edit');
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveAction = async (asDraft: boolean) => {
     if (isDetail || isSubmitting) return;
 
     const numericAmount = parseThousandInput(amountInput);
@@ -245,16 +363,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     const effectiveTimeStr =
       timeStr || getCurrentWIBDateTimeStrings().timeWithSecondsStr;
 
-    const activeEl = document.activeElement;
-    if (
-      activeEl instanceof HTMLInputElement ||
-      activeEl instanceof HTMLTextAreaElement
-    ) {
-      activeEl.blur();
-    }
-
+    blurActiveField();
     setFormError('');
-    setIsSubmitting(true);
+    setSubmitTarget(asDraft ? 'draft' : 'final');
     try {
       await onSave({
         type,
@@ -265,10 +376,17 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         description,
         dateStr,
         timeStr: effectiveTimeStr,
+        excludeFromReport,
+        isDraft: asDraft,
       });
     } finally {
-      setIsSubmitting(false);
+      setSubmitTarget(null);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await handleSaveAction(false);
   };
 
   const handleConfirmDelete = async () => {
@@ -343,42 +461,60 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-4 animate-fade-in"
+      ref={backdropRef}
+      style={
+        keyboardViewport
+          ? {
+              top: `${keyboardViewport.offsetTop}px`,
+              height: `${keyboardViewport.height}px`,
+              bottom: 'auto',
+            }
+          : undefined
+      }
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-4 overscroll-none animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="tx-modal-title"
     >
-      <div className="w-full max-w-md max-h-[92dvh] flex flex-col rounded-2xl border border-[#1e2329] bg-[#090a0b] shadow-2xl overflow-hidden">
+      <div
+        style={
+          keyboardViewport
+            ? { maxHeight: `${Math.max(280, Math.round(keyboardViewport.height * 0.94))}px` }
+            : undefined
+        }
+        className="w-full max-w-md max-h-[92dvh] flex flex-col rounded-2xl border border-[#1e2329] bg-[#090a0b] shadow-2xl overflow-hidden"
+      >
         {/* Modal Header Ringkas */}
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#1e2329] bg-[#111316] shrink-0">
-          <h2 id="tx-modal-title" className="text-base font-semibold text-[#f4f6f8]">
-            {mode === 'create'
-              ? 'Tambah Transaksi'
-              : mode === 'edit'
-                ? 'Ubah Transaksi'
-                : 'Detail Transaksi'}
-          </h2>
+          <div className="flex items-center gap-2 min-w-0">
+            {mode === 'detail' ? (
+              <FileTextIcon className="w-4.5 h-4.5 text-sky-300 shrink-0" />
+            ) : (
+              <SquarePenIcon className="w-4.5 h-4.5 text-sky-300 shrink-0" />
+            )}
+            <h2 id="tx-modal-title" className="text-base font-semibold text-[#f4f6f8] truncate">
+              {mode === 'create'
+                ? 'Tambah Transaksi'
+                : mode === 'edit'
+                  ? 'Edit Transaksi'
+                  : 'Detail Transaksi'}
+            </h2>
+          </div>
           <button
             type="button"
-            onClick={() => {
-              const activeEl = document.activeElement;
-              if (
-                activeEl instanceof HTMLInputElement ||
-                activeEl instanceof HTMLTextAreaElement
-              ) {
-                activeEl.blur();
-              }
-              onClose();
-            }}
+            onClick={handleRequestClose}
             aria-label="Tutup modal"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
           >
             <CloseIcon className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto px-3.5 pt-2.5 pb-3">
+        <div
+          ref={contentScrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-3.5 pt-2.5 pb-3"
+        >
           {isDetail && transaction ? (
             <div className="space-y-3.5">
               {/* Hero Nominal Detail */}
@@ -392,12 +528,32 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </span>
                 <p
                   className={`mt-1 text-2xl font-bold tabular-nums ${
-                    transaction.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
+                    transaction.isDraft || transaction.excludeFromReport
+                      ? 'text-[#94a3b8]'
+                      : transaction.type === 'income'
+                        ? 'text-emerald-400'
+                        : 'text-rose-400'
                   }`}
                 >
                   {formatRupiah(transaction.amount, transaction.type)}
                 </p>
-                <p className="mt-1.5 text-[13px] text-[#9ca3af]">{formattedLongDate}</p>
+                {transaction.isDraft ? (
+                  <div className="mt-2 flex justify-center">
+                    <span className="inline-flex items-center rounded-full border border-[#64748b]/45 bg-[#334155]/40 px-2.5 py-0.5 text-xs font-semibold text-[#cbd5e1]">
+                      Draft
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    {transaction.excludeFromReport && (
+                      <div className="mt-1 flex items-center justify-center gap-1 text-xs font-medium text-[#9ca3af]">
+                        <BanIcon className="w-3.5 h-3.5 text-[#9ca3af] shrink-0" />
+                        <span>Dikecualikan</span>
+                      </div>
+                    )}
+                    <p className="mt-1.5 text-[13px] text-[#9ca3af]">{formattedLongDate}</p>
+                  </>
+                )}
               </div>
 
               <div className="divide-y divide-[#1e2329] rounded-2xl border border-[#1e2329] bg-[#111316]">
@@ -632,20 +788,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   >
                     <button
                       type="button"
-                      onClick={() => setAccount('Tunai')}
-                      aria-label="Tunai"
-                      aria-pressed={account === 'Tunai'}
-                      title="Tunai"
-                      className={`inline-flex h-12 w-11 items-center justify-center rounded-xl border transition-colors ${
-                        account === 'Tunai'
-                          ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-300'
-                          : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-emerald-300'
-                      }`}
-                    >
-                      <AccountIcon account="Tunai" className="w-5 h-5" />
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => setAccount('Bank')}
                       aria-label="Bank"
                       aria-pressed={account === 'Bank'}
@@ -657,6 +799,20 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       }`}
                     >
                       <AccountIcon account="Bank" className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAccount('Tunai')}
+                      aria-label="Tunai"
+                      aria-pressed={account === 'Tunai'}
+                      title="Tunai"
+                      className={`inline-flex h-12 w-11 items-center justify-center rounded-xl border transition-colors ${
+                        account === 'Tunai'
+                          ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-300'
+                          : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-emerald-300'
+                      }`}
+                    >
+                      <AccountIcon account="Tunai" className="w-5 h-5" />
                     </button>
                   </div>
                 </div>
@@ -923,40 +1079,88 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 </div>
               </section>
 
-              {formError && <p className="text-[13px] text-rose-400">{formError}</p>}
-
-              <div className="grid grid-cols-2 gap-2 pt-0.5">
+              {/* Kartu 4: Kecualikan dari laporan (terpisah di bawah Kartu Catatan) */}
+              <section
+                aria-label="Opsi pengecualian laporan"
+                className="rounded-2xl border border-[#1e2329] bg-[#111316] p-2.5 sm:p-3"
+              >
                 <button
                   type="button"
-                  onClick={() => {
-                    const activeEl = document.activeElement;
-                    if (
-                      activeEl instanceof HTMLInputElement ||
-                      activeEl instanceof HTMLTextAreaElement
-                    ) {
-                      activeEl.blur();
-                    }
-                    onClose();
-                  }}
-                  className="h-10 rounded-xl border border-[#1e2329] bg-[#16191d] text-sm font-medium text-[#d1d5db] hover:bg-white/5 transition-colors"
+                  role="switch"
+                  aria-checked={excludeFromReport}
+                  onClick={() => setExcludeFromReport((prev) => !prev)}
+                  className="w-full flex items-center justify-between gap-3 text-left"
                 >
-                  Batal
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="inline-flex h-7 w-5 items-center justify-center text-[#9ca3af] shrink-0">
+                      <BanIcon className="w-4.5 h-4.5" />
+                    </span>
+                    <span className="text-sm font-medium text-[#d1d5db] truncate">
+                      Kecualikan dari laporan
+                    </span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
+                      excludeFromReport
+                        ? 'border-sky-400/60 bg-sky-400/25'
+                        : 'border-[#2a313a] bg-[#090a0b]'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-4 w-4 rounded-full transition-transform ${
+                        excludeFromReport
+                          ? 'translate-x-5.5 bg-sky-300'
+                          : 'translate-x-1 bg-[#6b7280]'
+                      }`}
+                    />
+                  </span>
                 </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="h-10 rounded-xl border border-sky-400/55 bg-sky-400/15 text-sm font-semibold text-sky-300 hover:bg-sky-400/20 disabled:opacity-50 transition-colors"
-                >
-                  {isSubmitting
-                    ? 'Menyimpan...'
-                    : mode === 'edit'
-                      ? 'Simpan Perubahan'
-                      : 'Simpan Transaksi'}
-                </button>
-              </div>
+              </section>
+
+              {formError && <p className="text-[13px] text-rose-400">{formError}</p>}
             </form>
           )}
         </div>
+
+        {/* Footer 3 Tombol Full-Width (khusus mode tambah/edit) */}
+        {!isDetail && (
+          <div className="shrink-0 border-t border-[#1e2329] bg-[#111316] px-3.5 py-2.5 space-y-2">
+            <button
+              type="submit"
+              form="tx-form"
+              disabled={isSubmitting}
+              className="w-full inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-sky-400/55 bg-sky-400/15 text-sm font-semibold text-sky-300 hover:bg-sky-400/20 disabled:opacity-50 transition-colors"
+            >
+              <FloppyDiskIcon className="w-4 h-4 shrink-0" />
+              <span>
+                {submitTarget === 'final' ? 'Menyimpan...' : 'Simpan Transaksi'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => void handleSaveAction(true)}
+              className="w-full inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#64748b]/45 bg-[#334155]/35 text-sm font-semibold text-[#cbd5e1] hover:bg-[#334155]/50 hover:text-[#e2e8f0] disabled:opacity-50 transition-colors"
+            >
+              <FileTextIcon className="w-4 h-4 shrink-0" />
+              <span>
+                {submitTarget === 'draft' ? 'Menyimpan Draft...' : 'Simpan Draft'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={handleRequestClose}
+              className="w-full inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#1e2329] bg-[#16191d] text-sm font-medium text-[#9ca3af] hover:text-[#d1d5db] hover:bg-white/5 disabled:opacity-50 transition-colors"
+            >
+              <CloseIcon className="w-4 h-4 shrink-0" />
+              <span>Batal</span>
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -125,6 +125,8 @@ function normalizeTransaction(id: string, data: Record<string, unknown>): Transa
     source: typeof data.source === 'string' ? data.source : undefined,
     seedVersion: typeof data.seedVersion === 'string' ? data.seedVersion : undefined,
     manuallyEdited: data.manuallyEdited === true,
+    excludeFromReport: data.excludeFromReport === true,
+    isDraft: data.isDraft === true,
   };
 }
 
@@ -437,6 +439,56 @@ export function subscribeTransactionsWindow(
 }
 
 /**
+ * Listener real-time khusus transaksi berstatus draft (`isDraft == true`)
+ * agar selalu tampil & ikut terbawa lintas bulan tanpa terikat batas window tanggal.
+ */
+export function subscribeDraftTransactions(
+  onData: (items: TransactionItem[], meta: WindowSnapshotMeta) => void,
+  onError: (err: Error) => void
+): Unsubscribe {
+  if (!isFirebaseConfigured()) {
+    const cached = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
+    onData(
+      cached
+        .filter((t) => t.isDeleted !== true && t.isDraft === true)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+      { hasPendingWrites: false }
+    );
+    return () => undefined;
+  }
+
+  const db = getFirestoreDb();
+  const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
+  const draftQuery = query(txCol, where('isDraft', '==', true));
+
+  return onSnapshot(
+    draftQuery,
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      const drafts = snapshot.docs
+        .map((d) => normalizeTransaction(d.id, d.data() as Record<string, unknown>))
+        .filter((t) => t.isDeleted !== true && t.isDraft === true)
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+
+      upsertItemsIntoLocalCache(drafts);
+      onData(drafts, { hasPendingWrites: snapshot.metadata.hasPendingWrites });
+    },
+    (error) => {
+      const cached = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY);
+      if (cached && cached.length > 0) {
+        onData(
+          cached
+            .filter((t) => t.isDeleted !== true && t.isDraft === true)
+            .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+          { hasPendingWrites: false }
+        );
+      }
+      onError(error);
+    }
+  );
+}
+
+/**
  * Memuat transaksi untuk rentang waktu tertentu secara on-demand (mis. bulan lawas atau filter tanggal).
  */
 export async function fetchTransactionsInRange(
@@ -655,7 +707,12 @@ export async function fetchCarryOverBefore(
       readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
     let carryOver = 0;
     for (const tx of cached) {
-      if (tx.isDeleted !== true && tx.timestampMs < targetMs) {
+      if (
+        tx.isDeleted !== true &&
+        tx.isDraft !== true &&
+        tx.excludeFromReport !== true &&
+        tx.timestampMs < targetMs
+      ) {
         carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
       }
     }
@@ -678,15 +735,34 @@ export async function fetchCarryOverBefore(
       where('type', '==', 'expense'),
       where('timestampMs', '<', targetMs)
     );
+    const excludedQuery = query(txCol, where('excludeFromReport', '==', true));
+    const draftQuery = query(txCol, where('isDraft', '==', true));
 
-    const [incomeSnap, expenseSnap] = await Promise.all([
+    const [incomeSnap, expenseSnap, excludedSnap, draftSnap] = await Promise.all([
       getAggregateFromServer(incomeQuery, { total: sum('amount') }),
       getAggregateFromServer(expenseQuery, { total: sum('amount') }),
+      strictServer ? getDocsFromServer(excludedQuery) : getDocs(excludedQuery),
+      strictServer ? getDocsFromServer(draftQuery) : getDocs(draftQuery),
     ]);
+
+    const nonReportDocs = new Map<string, TransactionItem>();
+    for (const d of excludedSnap.docs) {
+      nonReportDocs.set(d.id, normalizeTransaction(d.id, d.data() as Record<string, unknown>));
+    }
+    for (const d of draftSnap.docs) {
+      nonReportDocs.set(d.id, normalizeTransaction(d.id, d.data() as Record<string, unknown>));
+    }
+
+    let adjustment = 0;
+    for (const tx of nonReportDocs.values()) {
+      if (tx.isDeleted !== true && tx.timestampMs < targetMs) {
+        adjustment += tx.type === 'income' ? -tx.amount : tx.amount;
+      }
+    }
 
     const totalIncome = Number(incomeSnap.data().total ?? 0);
     const totalExpense = Number(expenseSnap.data().total ?? 0);
-    return { carryOver: Math.round(totalIncome - totalExpense) };
+    return { carryOver: Math.round(totalIncome - totalExpense + adjustment) };
   } catch (err) {
     if (!isMissingIndexError(err)) {
       if (strictServer) {
@@ -696,7 +772,12 @@ export async function fetchCarryOverBefore(
       if (cached && cached.length > 0) {
         let carryOver = 0;
         for (const tx of cached) {
-          if (tx.isDeleted !== true && tx.timestampMs < targetMs) {
+          if (
+            tx.isDeleted !== true &&
+            tx.isDraft !== true &&
+            tx.excludeFromReport !== true &&
+            tx.timestampMs < targetMs
+          ) {
             carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
           }
         }
@@ -709,6 +790,7 @@ export async function fetchCarryOverBefore(
     const itemsBefore = await fetchTransactionsBefore(targetMs);
     let carryOver = 0;
     for (const tx of itemsBefore) {
+      if (tx.isDraft === true || tx.excludeFromReport === true) continue;
       carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
     }
     return { carryOver, fallbackItemsBefore: itemsBefore };
@@ -769,6 +851,8 @@ export interface TransactionInput {
   description?: string;
   dateStr: string; // YYYY-MM-DD
   timeStr: string; // HH:mm or HH:mm:ss
+  excludeFromReport?: boolean;
+  isDraft?: boolean;
 }
 
 export async function createTransaction(
@@ -795,6 +879,8 @@ export async function createTransaction(
     createdAt: nowISO,
     updatedAt: nowISO,
     adminHash: writeHash,
+    excludeFromReport: input.excludeFromReport === true,
+    isDraft: input.isDraft === true,
   };
 
   if (!isFirebaseConfigured()) {
@@ -829,6 +915,8 @@ export async function updateTransaction(
     updatedAt: nowISO,
     manuallyEdited: true,
     adminHash: writeHash,
+    excludeFromReport: input.excludeFromReport === true,
+    isDraft: input.isDraft === true,
   };
 
   if (!isFirebaseConfigured()) {

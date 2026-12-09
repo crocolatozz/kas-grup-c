@@ -5,7 +5,7 @@ import {
   formatRupiah,
   getWIBComponents,
 } from '../utils/formatters';
-import { AccountIcon, PlusIcon } from './icons/AppIcons';
+import { AccountIcon, BanIcon, PlusIcon } from './icons/AppIcons';
 import { CategoryIcon, inferCategoryAppearance } from './icons/CategoryIcon';
 
 interface TransactionListProps {
@@ -44,24 +44,38 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   const [visibleLimit, setVisibleLimit] = useState(TX_PAGE_SIZE);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
+  const { draftItems, regularItems } = useMemo(() => {
+    const drafts: TransactionItem[] = [];
+    const regular: TransactionItem[] = [];
+    for (const tx of transactions) {
+      if (tx.isDraft === true) {
+        drafts.push(tx);
+      } else {
+        regular.push(tx);
+      }
+    }
+    drafts.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.timestampMs - a.timestampMs);
+    return { draftItems: drafts, regularItems: regular };
+  }, [transactions]);
+
   useEffect(() => {
     if (!ensureVisibleTxId) {
       setVisibleLimit(TX_PAGE_SIZE);
       return;
     }
-    const idx = transactions.findIndex((t) => t.id === ensureVisibleTxId);
+    const idx = regularItems.findIndex((t) => t.id === ensureVisibleTxId);
     if (idx >= 0) {
       setVisibleLimit((prev) => Math.max(prev, idx + 10, TX_PAGE_SIZE));
     } else {
       setVisibleLimit(TX_PAGE_SIZE);
     }
-  }, [transactions, ensureVisibleTxId]);
+  }, [regularItems, ensureVisibleTxId]);
 
-  const visibleTransactions = useMemo(
-    () => transactions.slice(0, visibleLimit),
-    [transactions, visibleLimit]
+  const visibleRegularTransactions = useMemo(
+    () => regularItems.slice(0, visibleLimit),
+    [regularItems, visibleLimit]
   );
-  const hasMore = visibleTransactions.length < transactions.length;
+  const hasMore = visibleRegularTransactions.length < regularItems.length;
 
   useEffect(() => {
     if (!hasMore) return;
@@ -91,7 +105,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   const groupedDays = useMemo<DayGroup[]>(() => {
     const map = new Map<string, DayGroup>();
 
-    for (const tx of visibleTransactions) {
+    for (const tx of visibleRegularTransactions) {
       const { dateStr } = getWIBComponents(tx.timestampMs);
       let group = map.get(dateStr);
       if (!group) {
@@ -105,10 +119,12 @@ export const TransactionList: React.FC<TransactionListProps> = ({
         map.set(dateStr, group);
       }
 
-      if (tx.type === 'income') {
-        group.dayIncome += tx.amount;
-      } else {
-        group.dayExpense += tx.amount;
+      if (tx.excludeFromReport !== true && tx.isDraft !== true) {
+        if (tx.type === 'income') {
+          group.dayIncome += tx.amount;
+        } else {
+          group.dayExpense += tx.amount;
+        }
       }
 
       group.items.push(tx);
@@ -121,7 +137,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
       g.items.sort((a, b) => b.timestampMs - a.timestampMs);
     }
     return groups;
-  }, [visibleTransactions]);
+  }, [visibleRegularTransactions]);
 
   if (isLoading) {
     return (
@@ -149,7 +165,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
     );
   }
 
-  if (groupedDays.length === 0) {
+  if (draftItems.length === 0 && groupedDays.length === 0) {
     return (
       <div className="rounded-2xl border border-[#1e2329] bg-[#111316] px-5 py-10 text-center">
         <svg
@@ -198,8 +214,93 @@ export const TransactionList: React.FC<TransactionListProps> = ({
     );
   }
 
+  const renderTransactionRow = (tx: TransactionItem) => {
+    const catMeta = categoryMap.get(tx.category.toLowerCase());
+    const appearance = catMeta
+      ? { icon: catMeta.icon, color: catMeta.color }
+      : inferCategoryAppearance(tx.category);
+
+    const isDraft = tx.isDraft === true;
+    const isExcluded = !isDraft && tx.excludeFromReport === true;
+
+    return (
+      <button
+        key={tx.id}
+        data-tx-id={tx.id}
+        type="button"
+        onClick={() => onSelectTransaction(tx)}
+        className="w-full text-left px-4 py-3.5 flex items-center gap-3.5 hover:bg-white/[0.025] active:bg-white/[0.04] transition-colors focus-visible:outline-none focus-visible:bg-white/[0.04]"
+      >
+        <CategoryIcon icon={appearance.icon} color={appearance.color} />
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="text-[15px] font-semibold text-[#f4f6f8] truncate">
+              {tx.category}
+            </span>
+          </div>
+
+          {tx.note && (
+            <p className="mt-0.5 text-[13px] sm:text-sm text-[#9ca3af] truncate">
+              {tx.note}
+            </p>
+          )}
+
+          {tx.description && (
+            <p className="mt-0.5 text-xs sm:text-[13px] text-[#6b7280] truncate">
+              {tx.description}
+            </p>
+          )}
+
+          <div className="mt-1 flex items-center gap-1.5 text-xs sm:text-[13px] text-[#6b7280]">
+            <AccountIcon account={tx.account} className="w-3.5 h-3.5 shrink-0" />
+            <span>{tx.account}</span>
+          </div>
+        </div>
+
+        <div className="shrink-0 text-right">
+          <span
+            className={`block text-[15px] font-semibold tabular-nums ${
+              isDraft || isExcluded
+                ? 'text-[#94a3b8]'
+                : tx.type === 'income'
+                  ? 'text-emerald-400'
+                  : 'text-rose-400'
+            }`}
+          >
+            {formatRupiah(tx.amount, tx.type)}
+          </span>
+          {isExcluded && (
+            <div className="mt-0.5 flex items-center justify-end gap-1 text-[11px] font-medium text-[#9ca3af]">
+              <BanIcon className="w-3 h-3 text-[#9ca3af] shrink-0" />
+              <span>Dikecualikan</span>
+            </div>
+          )}
+        </div>
+      </button>
+    );
+  };
+
   return (
     <div className="space-y-3">
+      {/* Draft Section — Stay on Top di bawah Saldo Akhir */}
+      {draftItems.length > 0 && (
+        <section
+          aria-label="Daftar transaksi draft"
+          className="rounded-2xl border border-[#1e2329] bg-[#111316] overflow-hidden"
+        >
+          <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#15181c] border-b border-[#1e2329]">
+            <span className="inline-flex items-center rounded-full border border-[#64748b]/45 bg-[#334155]/40 px-2.5 py-0.5 text-xs font-semibold text-[#cbd5e1]">
+              Draft
+            </span>
+          </div>
+
+          <div className="divide-y divide-[#1e2329]">
+            {draftItems.map((tx) => renderTransactionRow(tx))}
+          </div>
+        </section>
+      )}
+
       {groupedDays.map((group) => (
         <section
           key={group.dateStr}
@@ -226,59 +327,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
 
           {/* Daily Items */}
           <div className="divide-y divide-[#1e2329]">
-            {group.items.map((tx) => {
-              const catMeta = categoryMap.get(tx.category.toLowerCase());
-              const appearance = catMeta
-                ? { icon: catMeta.icon, color: catMeta.color }
-                : inferCategoryAppearance(tx.category);
-
-              return (
-                <button
-                  key={tx.id}
-                  data-tx-id={tx.id}
-                  type="button"
-                  onClick={() => onSelectTransaction(tx)}
-                  className="w-full text-left px-4 py-3.5 flex items-center gap-3.5 hover:bg-white/[0.025] active:bg-white/[0.04] transition-colors focus-visible:outline-none focus-visible:bg-white/[0.04]"
-                >
-                  <CategoryIcon icon={appearance.icon} color={appearance.color} />
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[15px] font-semibold text-[#f4f6f8] truncate">
-                        {tx.category}
-                      </span>
-                    </div>
-
-                    {tx.note && (
-                      <p className="mt-0.5 text-[13px] sm:text-sm text-[#9ca3af] truncate">
-                        {tx.note}
-                      </p>
-                    )}
-
-                    {tx.description && (
-                      <p className="mt-0.5 text-xs sm:text-[13px] text-[#6b7280] truncate">
-                        {tx.description}
-                      </p>
-                    )}
-
-                    <div className="mt-1 flex items-center gap-1.5 text-xs sm:text-[13px] text-[#6b7280]">
-                      <AccountIcon account={tx.account} className="w-3.5 h-3.5 shrink-0" />
-                      <span>{tx.account}</span>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 text-right">
-                    <span
-                      className={`text-[15px] font-semibold tabular-nums ${
-                        tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
-                      }`}
-                    >
-                      {formatRupiah(tx.amount, tx.type)}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
+            {group.items.map((tx) => renderTransactionRow(tx))}
           </div>
         </section>
       ))}
@@ -290,7 +339,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             onClick={() => setVisibleLimit((prev) => prev + TX_PAGE_SIZE)}
             className="h-10 rounded-xl border border-[#1e2329] bg-[#111316] px-4 text-[13px] font-medium text-[#d1d5db] hover:text-sky-300 hover:border-sky-400/40 tabular-nums transition-colors"
           >
-            Muat lebih banyak ({transactions.length - visibleTransactions.length} lagi)
+            Muat lebih banyak ({regularItems.length - visibleRegularTransactions.length} lagi)
           </button>
         </div>
       )}

@@ -1,15 +1,16 @@
 {
-  "version": "1.4.2",
-  "latestVersion": "1.4.2",
+  "version": "1.4.3",
+  "latestVersion": "1.4.3",
   "minRequiredVersion": "1.0.0",
   "updateMode": "forced",
   "updateType": "Patch",
-  "releasedAt": "2026-12-03T16:40:00+07:00",
-  "notes": "Pembaruan Patch v1.4.2: penyempurnaan proporsi kolom layar lebar agar nominal Saldo Lalu, Masuk, dan Keluar tidak terpotong elipsis, stabilitas kartu kiri saat berpindah bulan, penyeragaman favicon/thumbnail browser transparan, serta pembersihan dead code dan aset tidak terpakai.",
+  "releasedAt": "2026-12-09T16:56:00+07:00",
+  "notes": "Pembaruan Patch v1.4.3: penguncian scroll latar modal transaksi, header modal berikon pensil-kertas dengan footer 3 tombol full-width (Simpan Transaksi, Simpan Draft, Batal), default sumber dana Bank dengan posisi Bank/Tunai ditukar, kartu ke-4 Kecualikan dari laporan, serta mode Draft stay-on-top lintas bulan.",
   "changes": [
-    "Perluasan porsi lebar kartu bulan & ringkasan saldo (450px di lg, 460px di xl) dan perampingan kolom daftar transaksi khusus layar lebar agar nominal Saldo Lalu, Masuk, Keluar, dan Selisih tampil utuh tanpa terpotong elipsis (...), tanpa mengubah tampilan mobile.",
-    "Penguncian alignment vertikal kartu kiri (lg:self-start lg:sticky lg:top-[4.5625rem]) agar tidak naik-turun saat berpindah antar-bulan dengan tinggi daftar transaksi yang berbeda.",
-    "Penyeragaman favicon & thumbnail browser (favicon.svg, icon.svg, favicon.ico, favicon-32.png, favicon-48.png) menjadi transparan penuh tanpa latar gelap maupun frame sambil mempertahankan ikon PWA Android, apple-touch-icon, dan splash screen iOS.",
-    "Pembersihan dead code dan aset tidak terpakai (penghapusan resyncSeedToFirestore, BULAN_SINGKAT_ID, CSS/font usang, dan aset gambar tidak terpakai di public/assets/) dengan pre-cache public/sw.js tetap sinkron."
+    "Penguncian scroll latar belakang saat modal input transaksi terbuka (termasuk saat keyboard HP/iOS muncul) disertai pemulihan posisi scroll akurat saat modal ditutup dan area isi modal min-h-0 flex-1 overflow-y-auto.",
+    "Pembaruan header modal transaksi dengan ikon SVG pensil & kertas (square-pen) dan footer 3 baris penuh berikon SVG: Simpan Transaksi (biru + ikon disket), Simpan Draft (abu-abu kebiruan terang + ikon dokumen), dan Batal (abu-abu gelap + ikon silang).",
+    "Pengaturan default sumber dana ke Bank pada mode tambah transaksi tanpa menimpa mode edit, serta pertukaran posisi tombol Bank dan Tunai secara konsisten.",
+    "Penambahan kartu ke-4 Kecualikan dari laporan di bawah kartu Catatan dengan tampilan nominal abu-abu redup dan label Dikecualikan berikon lingkaran tercoret di daftar riwayat tanpa ikut terhitung di saldo maupun rekap filter.",
+    "Penambahan mode Draft stay-on-top tepat di bawah Saldo Akhir yang otomatis terbawa lintas bulan dan tidak dihitung ke laporan/saldo hingga difinalkan, lengkap dengan pill Draft dan nominal abu-abu redup."
   ]
 }

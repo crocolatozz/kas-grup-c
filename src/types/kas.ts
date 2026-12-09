@@ -56,6 +56,8 @@ export interface TransactionItem {
   source?: string;
   seedVersion?: string;
   manuallyEdited?: boolean;
+  excludeFromReport?: boolean;
+  isDraft?: boolean;
 }
 
 export interface MonthlySummary {

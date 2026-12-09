@@ -8,6 +8,7 @@ import {
 import {
   AccountIcon,
   ArrowLeftIcon,
+  BanIcon,
   CloseIcon,
   SearchIcon,
 } from './icons/AppIcons';
@@ -95,7 +96,12 @@ export const SearchPage: React.FC<SearchPageProps> = ({
 
         return noteMatch || descMatch || catMatch || accMatch || amountMatch;
       })
-      .sort((a, b) => b.timestampMs - a.timestampMs);
+      .sort((a, b) => {
+        const aDraft = a.isDraft === true ? 1 : 0;
+        const bDraft = b.isDraft === true ? 1 : 0;
+        if (aDraft !== bDraft) return bDraft - aDraft;
+        return b.timestampMs - a.timestampMs;
+      });
   }, [transactions, trimmedQuery]);
 
   const visibleResults = useMemo(
@@ -281,6 +287,8 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                   const appearance = catMeta
                     ? { icon: catMeta.icon, color: catMeta.color }
                     : inferCategoryAppearance(tx.category);
+                  const isDraft = tx.isDraft === true;
+                  const isExcluded = !isDraft && tx.excludeFromReport === true;
 
                   return (
                     <button
@@ -311,7 +319,13 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                         )}
 
                         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs sm:text-[13px] text-[#6b7280]">
-                          <span className="tabular-nums">{formatShortDateID(dateStr)}</span>
+                          {isDraft ? (
+                            <span className="inline-flex items-center rounded-full border border-[#64748b]/45 bg-[#334155]/40 px-2 py-0.5 text-[11px] font-semibold text-[#cbd5e1]">
+                              Draft
+                            </span>
+                          ) : (
+                            <span className="tabular-nums">{formatShortDateID(dateStr)}</span>
+                          )}
                           <span aria-hidden="true">·</span>
                           <AccountIcon account={tx.account} className="w-3.5 h-3.5 shrink-0" />
                           <span>{tx.account}</span>
@@ -320,12 +334,22 @@ export const SearchPage: React.FC<SearchPageProps> = ({
 
                       <div className="shrink-0 text-right">
                         <span
-                          className={`text-[15px] font-semibold tabular-nums ${
-                            tx.type === 'income' ? 'text-emerald-400' : 'text-rose-400'
+                          className={`block text-[15px] font-semibold tabular-nums ${
+                            isDraft || isExcluded
+                              ? 'text-[#94a3b8]'
+                              : tx.type === 'income'
+                                ? 'text-emerald-400'
+                                : 'text-rose-400'
                           }`}
                         >
                           {formatRupiah(tx.amount, tx.type)}
                         </span>
+                        {isExcluded && (
+                          <div className="mt-0.5 flex items-center justify-end gap-1 text-[11px] font-medium text-[#9ca3af]">
+                            <BanIcon className="w-3 h-3 text-[#9ca3af] shrink-0" />
+                            <span>Dikecualikan</span>
+                          </div>
+                        )}
                       </div>
                     </button>
                   );

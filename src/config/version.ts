@@ -1,5 +1,5 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.4.2';
+export const APP_VERSION = '1.4.3';
 export const APP_UPDATE_TYPE = 'Patch';
 
 export interface ChangelogRelease {
@@ -10,6 +10,18 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.4.3',
+    type: 'Patch',
+    date: '09/12/2026',
+    items: [
+      'Penguncian scroll latar belakang saat modal input transaksi terbuka (termasuk saat keyboard HP/iOS muncul) sambil menyimpan dan memulihkan posisi scroll halaman secara akurat saat modal ditutup, serta menjaga area isi modal tetap nyaman di-scroll (min-h-0 flex-1 overflow-y-auto) dengan header dan footer shrink-0.',
+      'Penambahan ikon SVG pensil dan kertas (square-pen) pada header modal Tambah/Edit Transaksi serta perubahan footer menjadi 3 baris penuh berikon SVG: Simpan Transaksi (biru + ikon disket), Simpan Draft (abu-abu kebiruan terang kontras + ikon dokumen), dan Batal (abu-abu gelap + ikon silang).',
+      'Pemilihan sumber dana Bank secara default saat membuka form transaksi baru tanpa menimpa sumber dana transaksi saat mode edit, disertai pertukaran posisi tombol Bank dan Tunai.',
+      'Penambahan kartu ke-4 terpisah di bawah kartu Catatan dengan toggle Kecualikan dari laporan: transaksi tetap tampil di daftar riwayat dengan nominal abu-abu redup terbaca jelas dan label Dikecualikan berikon lingkaran tercoret abu-abu tanpa masuk ke pemasukan, pengeluaran, saldo lalu, saldo akhir, maupun rekap filter.',
+      'Penambahan mode Draft yang tersimpan lewat Simpan Draft, tidak terikat tanggal, otomatis terbawa (carry over) lintas bulan, dan tampil stay-on-top tepat di bawah kartu Saldo Akhir dengan pill Draft abu-abu kebiruan terang dan nominal abu-abu redup tanpa keterangan tambahan di bawah nominal hingga difinalkan lewat Simpan Transaksi.',
+    ],
+  },
   {
     version: '1.4.2',
     type: 'Patch',

@@ -2,6 +2,15 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
+## [1.4.3] — 09/12/2026 (`Patch`)
+
+### Ditambahkan & Diperbarui
+- **Kunci Scroll Latar Belakang Modal Input Transaksi**: Mengunci scroll latar belakang/backdrop saat modal transaksi terbuka (termasuk saat keyboard HP/iOS muncul) sambil memulihkan posisi scroll halaman secara akurat saat modal ditutup, dengan konten modal `min-h-0 flex-1 overflow-y-auto` serta header dan footer `shrink-0`.
+- **Header Modal Berikon & Footer 3 Tombol Full-Width Berikon SVG**: Menambahkan inline SVG pensil dan kertas (`square-pen`) di kiri judul `Tambah Transaksi` / `Edit Transaksi` serta mengubah footer modal menjadi 3 baris penuh: **Simpan Transaksi** (biru + ikon disket), **Simpan Draft** (abu-abu kebiruan terang kontras + ikon lembar dokumen), dan **Batal** (abu-abu netral gelap + ikon silang).
+- **Default Sumber Dana `Bank` & Tukar Posisi Bank/Tunai**: Mengatur pilihan awal sumber dana pada form transaksi baru menjadi `Bank` tanpa menimpa data transaksi saat mode edit, sekaligus menukar posisi tombol `Bank` dan `Tunai` secara konsisten.
+- **Fitur `Kecualikan dari laporan` (Kartu ke-4)**: Menambahkan kartu ke-4 berisi toggle `Kecualikan dari laporan` di bawah kartu Catatan; transaksi dikecualikan tetap tersimpan dan bisa diedit dengan nominal abu-abu redup serta label `Dikecualikan` berikon lingkaran tercoret abu-abu di bawah nominal, tanpa dihitung ke pemasukan, pengeluaran, saldo lalu, saldo akhir, maupun rekap filter.
+- **Mode Draft (`Stay on Top`, Carry Over & Pill `Draft`)**: Mendukung penyimpanan draft melalui `Simpan Draft` yang tidak terikat tanggal, otomatis terbawa ke bulan berikutnya hingga difinalkan via `Simpan Transaksi`, belum masuk hitungan laporan/saldo/filter, serta tampil paling atas tepat di bawah Saldo Akhir dengan kartu standar berlabel pill `Draft` abu-abu kebiruan terang dan nominal abu-abu redup tanpa keterangan tambahan di bawah nominal.
+
 ## [1.4.2] — 03/12/2026 (`Patch`)
 
 ### Diperbaiki & Diperbarui
