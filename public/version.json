@@ -1,16 +1,15 @@
 {
-  "version": "1.4.3",
-  "latestVersion": "1.4.3",
+  "version": "1.4.4",
+  "latestVersion": "1.4.4",
   "minRequiredVersion": "1.0.0",
   "updateMode": "forced",
   "updateType": "Patch",
-  "releasedAt": "2026-12-09T16:56:00+07:00",
-  "notes": "Pembaruan Patch v1.4.3: penguncian scroll latar modal transaksi, header modal berikon pensil-kertas dengan footer 3 tombol full-width (Simpan Transaksi, Simpan Draft, Batal), default sumber dana Bank dengan posisi Bank/Tunai ditukar, kartu ke-4 Kecualikan dari laporan, serta mode Draft stay-on-top lintas bulan.",
+  "releasedAt": "2026-12-10T12:00:00+07:00",
+  "notes": "Pembaruan Patch v1.4.4: penghapusan balok hitam dan penyeimbangan posisi tengah semua modal di iOS PWA, total pemasukan/pengeluaran di header kartu Draft, ikon SVG biru pada kartu Kecualikan dari laporan, serta pembaruan tanggal/waktu finalisasi Draft ke WIB saat disimpan.",
   "changes": [
-    "Penguncian scroll latar belakang saat modal input transaksi terbuka (termasuk saat keyboard HP/iOS muncul) disertai pemulihan posisi scroll akurat saat modal ditutup dan area isi modal min-h-0 flex-1 overflow-y-auto.",
-    "Pembaruan header modal transaksi dengan ikon SVG pensil & kertas (square-pen) dan footer 3 baris penuh berikon SVG: Simpan Transaksi (biru + ikon disket), Simpan Draft (abu-abu kebiruan terang + ikon dokumen), dan Batal (abu-abu gelap + ikon silang).",
-    "Pengaturan default sumber dana ke Bank pada mode tambah transaksi tanpa menimpa mode edit, serta pertukaran posisi tombol Bank dan Tunai secara konsisten.",
-    "Penambahan kartu ke-4 Kecualikan dari laporan di bawah kartu Catatan dengan tampilan nominal abu-abu redup dan label Dikecualikan berikon lingkaran tercoret di daftar riwayat tanpa ikut terhitung di saldo maupun rekap filter.",
-    "Penambahan mode Draft stay-on-top tepat di bawah Saldo Akhir yang otomatis terbawa lintas bulan dan tidak dihitung ke laporan/saldo hingga difinalkan, lengkap dengan pill Draft dan nominal abu-abu redup."
+    "Penghapusan balok hitam di bagian bawah overlay dan penyeimbangan posisi tengah vertikal semua pop-up modal (Transaksi, PIN Admin, Pilih Bulan, dan Riwayat Pembaruan) di iOS PWA melalui portal document.body, safe-area padding simetris, penguncian scroll latar aman tanpa body position fixed, serta adaptasi keyboard berbasis padding.",
+    "Penambahan total nominal pemasukan (+ hijau) dan/atau pengeluaran (- merah) di sisi kanan header kartu Draft sejajar dengan pill Draft tanpa menampilkan nominal 0 serta tanpa memengaruhi perhitungan laporan, saldo lalu, saldo akhir, maupun rekap filter.",
+    "Pengubahan warna ikon SVG lingkaran tercoret pada kartu ke-4 Kecualikan dari laporan di modal transaksi menjadi biru (text-sky-300) agar selaras dengan ikon form lainnya, sambil mempertahankan ikon abu-abu pada daftar riwayat, pencarian, dan kartu detail.",
+    "Pembaruan tanggal dan waktu finalisasi Draft agar otomatis mengikuti tanggal dan waktu WIB aktif saat difinalkan melalui Simpan Transaksi (atau tanggal yang dipilih saat finalisasi), bukan tanggal lama saat draft pertama kali dibuat."
   ]
 }

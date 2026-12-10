@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useModalLock } from '../hooks/useModalLock';
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from './icons/AppIcons';
 
 interface MonthPickerModalProps {
@@ -36,6 +38,15 @@ export const MonthPickerModal: React.FC<MonthPickerModalProps> = ({
   onClose,
 }) => {
   const [pickerYear, setPickerYear] = useState(selectedYear);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const contentScrollRef = useRef<HTMLDivElement>(null);
+
+  useModalLock({
+    isOpen,
+    backdropRef,
+    scrollContainerRef: contentScrollRef,
+    trackKeyboard: false,
+  });
 
   useEffect(() => {
     if (isOpen) {
@@ -43,21 +54,28 @@ export const MonthPickerModal: React.FC<MonthPickerModalProps> = ({
     }
   }, [isOpen, selectedYear]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in"
+      ref={backdropRef}
+      style={{
+        paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))',
+        paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
+        paddingLeft: 'calc(1rem + env(safe-area-inset-left, 0px))',
+        paddingRight: 'calc(1rem + env(safe-area-inset-right, 0px))',
+      }}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 overscroll-none animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="month-picker-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm max-h-[85dvh] flex flex-col rounded-2xl border border-[#1e2329] bg-[#111316] shadow-2xl overflow-hidden"
+        className="w-full max-w-sm max-h-[min(100%,32rem)] flex flex-col rounded-2xl border border-[#1e2329] bg-[#111316] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 pt-4 pb-3.5 border-b border-[#1e2329]">
+        <div className="shrink-0 flex items-center justify-between px-5 pt-4 pb-3.5 border-b border-[#1e2329]">
           <h2 id="month-picker-title" className="text-base font-semibold text-[#f4f6f8]">
             Pilih Bulan & Tahun
           </h2>
@@ -71,7 +89,10 @@ export const MonthPickerModal: React.FC<MonthPickerModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 space-y-4 overflow-y-auto">
+        <div
+          ref={contentScrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-5 space-y-4"
+        >
           {/* Year Selector */}
           <div className="flex items-center justify-between rounded-xl border border-[#1e2329] bg-[#090a0b] px-2 py-1">
             <button
@@ -124,6 +145,7 @@ export const MonthPickerModal: React.FC<MonthPickerModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

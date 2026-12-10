@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useModalLock } from '../hooks/useModalLock';
 import type {
   AccountSource,
   CategoryColorKey,
@@ -144,10 +146,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   const backdropRef = useRef<HTMLDivElement>(null);
   const contentScrollRef = useRef<HTMLDivElement>(null);
-  const [keyboardViewport, setKeyboardViewport] = useState<{
-    height: number;
-    offsetTop: number;
-  } | null>(null);
+  const hasEditedDateRef = useRef(false);
+
+  const keyboardInsets = useModalLock({
+    isOpen,
+    backdropRef,
+    scrollContainerRef: contentScrollRef,
+    trackKeyboard: true,
+  });
 
   // Custom soft-delete confirmation state (transaksi)
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -167,94 +173,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
 
   const transactionId = transaction?.id ?? null;
 
-  // Lock background page scroll while modal is open and guard backdrop/keyboard rubber-banding
-  useEffect(() => {
-    if (!isOpen) {
-      setKeyboardViewport(null);
-      return;
-    }
-
-    const lockedScrollY = window.scrollY;
-    const html = document.documentElement;
-    const body = document.body;
-
-    const prevStyles = {
-      htmlOverflow: html.style.overflow,
-      htmlOverscroll: html.style.overscrollBehavior,
-      bodyPosition: body.style.position,
-      bodyTop: body.style.top,
-      bodyLeft: body.style.left,
-      bodyRight: body.style.right,
-      bodyWidth: body.style.width,
-      bodyOverflow: body.style.overflow,
-      bodyOverscroll: body.style.overscrollBehavior,
-    };
-
-    html.style.overflow = 'hidden';
-    html.style.overscrollBehavior = 'none';
-    body.style.position = 'fixed';
-    body.style.top = `-${lockedScrollY}px`;
-    body.style.left = '0';
-    body.style.right = '0';
-    body.style.width = '100%';
-    body.style.overflow = 'hidden';
-    body.style.overscrollBehavior = 'none';
-
-    const updateKeyboardViewport = () => {
-      const vv = window.visualViewport;
-      if (!vv) {
-        setKeyboardViewport(null);
-        return;
-      }
-      if (vv.height < window.innerHeight - 60) {
-        setKeyboardViewport({
-          height: Math.round(vv.height),
-          offsetTop: Math.max(0, Math.round(vv.offsetTop)),
-        });
-      } else {
-        setKeyboardViewport(null);
-      }
-    };
-
-    updateKeyboardViewport();
-    window.visualViewport?.addEventListener('resize', updateKeyboardViewport);
-    window.visualViewport?.addEventListener('scroll', updateKeyboardViewport);
-
-    const backdropEl = backdropRef.current;
-    const handleBackdropTouchMove = (e: TouchEvent) => {
-      const contentEl = contentScrollRef.current;
-      if (contentEl && e.target instanceof Node && contentEl.contains(e.target)) {
-        if (contentEl.scrollHeight > contentEl.clientHeight + 1) {
-          return;
-        }
-      }
-      e.preventDefault();
-    };
-
-    backdropEl?.addEventListener('touchmove', handleBackdropTouchMove, { passive: false });
-
-    return () => {
-      backdropEl?.removeEventListener('touchmove', handleBackdropTouchMove);
-      window.visualViewport?.removeEventListener('resize', updateKeyboardViewport);
-      window.visualViewport?.removeEventListener('scroll', updateKeyboardViewport);
-
-      html.style.overflow = prevStyles.htmlOverflow;
-      html.style.overscrollBehavior = prevStyles.htmlOverscroll;
-      body.style.position = prevStyles.bodyPosition;
-      body.style.top = prevStyles.bodyTop;
-      body.style.left = prevStyles.bodyLeft;
-      body.style.right = prevStyles.bodyRight;
-      body.style.width = prevStyles.bodyWidth;
-      body.style.overflow = prevStyles.bodyOverflow;
-      body.style.overscrollBehavior = prevStyles.bodyOverscroll;
-
-      setKeyboardViewport(null);
-      window.scrollTo({ top: lockedScrollY, behavior: 'auto' });
-    };
-  }, [isOpen]);
-
   useEffect(() => {
     if (!isOpen) return;
+    hasEditedDateRef.current = false;
     setFormError('');
     setConfirmDeleteOpen(false);
     setCategoryEditorMode('closed');
@@ -264,11 +185,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     setIsDeletingCategory(false);
 
     if (transaction && (mode === 'edit' || mode === 'detail')) {
-      const parts = getWIBComponents(transaction.timestampMs);
+      const isEditingDraft = mode === 'edit' && transaction.isDraft === true;
+      const dateParts = isEditingDraft
+        ? getCurrentWIBDateTimeStrings()
+        : getWIBComponents(transaction.timestampMs);
       setType(transaction.type);
       setAmountInput(formatThousandInput(String(transaction.amount)));
-      setDateStr(parts.dateStr);
-      setTimeStr(parts.timeWithSecondsStr);
+      setDateStr(dateParts.dateStr);
+      setTimeStr(dateParts.timeWithSecondsStr);
       setAccount(transaction.account);
       setCategory(transaction.category);
       setNote(transaction.note || '');
@@ -289,7 +213,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, mode, transactionId]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const isDetail = mode === 'detail';
   const isSubmitting = submitTarget !== null;
@@ -316,6 +240,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     e.preventDefault();
     e.stopPropagation();
     const baseDate = dateStr || getCurrentWIBDateTimeStrings().dateStr;
+    hasEditedDateRef.current = true;
     setDateStr(shiftWIBDateStr(baseDate, deltaDays));
     if (formError) setFormError('');
   };
@@ -360,8 +285,13 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       return;
     }
 
-    const effectiveTimeStr =
-      timeStr || getCurrentWIBDateTimeStrings().timeWithSecondsStr;
+    const nowWib = getCurrentWIBDateTimeStrings();
+    const isExistingDraft = transaction?.isDraft === true;
+    const effectiveDateStr =
+      isExistingDraft && !hasEditedDateRef.current ? nowWib.dateStr : dateStr;
+    const effectiveTimeStr = isExistingDraft
+      ? nowWib.timeWithSecondsStr
+      : timeStr || nowWib.timeWithSecondsStr;
 
     blurActiveField();
     setFormError('');
@@ -374,7 +304,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         account,
         note,
         description,
-        dateStr,
+        dateStr: effectiveDateStr,
         timeStr: effectiveTimeStr,
         excludeFromReport,
         isDraft: asDraft,
@@ -459,31 +389,27 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     }
   };
 
-  return (
+  return createPortal(
     <div
       ref={backdropRef}
-      style={
-        keyboardViewport
-          ? {
-              top: `${keyboardViewport.offsetTop}px`,
-              height: `${keyboardViewport.height}px`,
-              bottom: 'auto',
-            }
-          : undefined
-      }
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-3 sm:p-4 overscroll-none animate-fade-in"
+      style={{
+        paddingTop:
+          keyboardInsets.top > 0
+            ? `calc(0.75rem + env(safe-area-inset-top, 0px) + ${keyboardInsets.top}px)`
+            : 'calc(1rem + env(safe-area-inset-top, 0px))',
+        paddingBottom:
+          keyboardInsets.bottom > 0
+            ? `${keyboardInsets.bottom + 12}px`
+            : 'calc(1rem + env(safe-area-inset-bottom, 0px))',
+        paddingLeft: 'calc(0.75rem + env(safe-area-inset-left, 0px))',
+        paddingRight: 'calc(0.75rem + env(safe-area-inset-right, 0px))',
+      }}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 overscroll-none animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="tx-modal-title"
     >
-      <div
-        style={
-          keyboardViewport
-            ? { maxHeight: `${Math.max(280, Math.round(keyboardViewport.height * 0.94))}px` }
-            : undefined
-        }
-        className="w-full max-w-md max-h-[92dvh] flex flex-col rounded-2xl border border-[#1e2329] bg-[#090a0b] shadow-2xl overflow-hidden"
-      >
+      <div className="w-full max-w-md max-h-[min(100%,46rem)] flex flex-col rounded-2xl border border-[#1e2329] bg-[#090a0b] shadow-2xl overflow-hidden">
         {/* Modal Header Ringkas */}
         <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#1e2329] bg-[#111316] shrink-0">
           <div className="flex items-center gap-2 min-w-0">
@@ -719,7 +645,10 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         id="tx-date"
                         type="date"
                         value={dateStr}
-                        onChange={(e) => setDateStr(e.target.value)}
+                        onChange={(e) => {
+                          hasEditedDateRef.current = true;
+                          setDateStr(e.target.value);
+                        }}
                         onClick={(e) => {
                           try {
                             e.currentTarget.showPicker?.();
@@ -1092,7 +1021,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   className="w-full flex items-center justify-between gap-3 text-left"
                 >
                   <span className="flex items-center gap-2 min-w-0">
-                    <span className="inline-flex h-7 w-5 items-center justify-center text-[#9ca3af] shrink-0">
+                    <span className="inline-flex h-7 w-5 items-center justify-center text-sky-300 shrink-0">
                       <BanIcon className="w-4.5 h-4.5" />
                     </span>
                     <span className="text-sm font-medium text-[#d1d5db] truncate">
@@ -1162,6 +1091,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

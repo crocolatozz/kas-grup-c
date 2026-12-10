@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
+## [1.4.4] — 10/12/2026 (`Patch`)
+
+### Diperbaiki & Diperbarui
+- **Hapus Balok Hitam & Seimbangkan Posisi Tengah Semua Modal iOS PWA**: Memindahkan seluruh modal pop-up (`TransactionModal`, `AdminPinModal`, `MonthPickerModal`, `ChangelogModal`) ke portal `document.body` dengan hook bersama `useModalLock`, mengganti penguncian `body.position = fixed` serta pemotongan `bottom: auto` / efek `backdrop-blur-md` pemicu balok hitam di safe-area bawah iOS PWA menjadi overlay full-bleed `bg-black/80` berpadding `safe-area-inset-top/bottom` simetris dan adaptasi keyboard berbasis padding.
+- **Total Pemasukan (+) & Pengeluaran (-) di Header Kartu Draft**: Menampilkan total nominal pemasukan (hijau `+`) dan/atau pengeluaran (merah `-`) item draft (mengabaikan item berstatus `Kecualikan dari laporan`) di sisi kanan header kartu `Draft` tanpa menampilkan nilai `0`, sambil menjaga draft tetap tidak masuk hitungan `Saldo Lalu`, `Masuk`, `Keluar`, `Saldo Akhir`, maupun rekap filter.
+- **Ikon Biru pada Kartu `Kecualikan dari laporan`**: Mengubah warna ikon SVG lingkaran tercoret di kartu ke-4 modal transaksi menjadi biru (`text-sky-300`) agar seragam dengan ikon kartu form lain, sementara ikon di label `Dikecualikan` pada daftar riwayat, pencarian, dan kartu detail tetap abu-abu redup.
+- **Tanggal Finalisasi Draft Otomatis Saat Disimpan**: Memastikan draft yang diedit dan difinalkan melalui tombol `Simpan Transaksi` otomatis memakai tanggal serta waktu WIB aktif saat finalisasi (atau tanggal pilihan jika diubah manual saat finalisasi), bukan tanggal lama ketika draft pertama kali dibuat.
+
 ## [1.4.3] — 09/12/2026 (`Patch`)
 
 ### Ditambahkan & Diperbarui

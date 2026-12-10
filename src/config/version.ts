@@ -1,5 +1,5 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.4.3';
+export const APP_VERSION = '1.4.4';
 export const APP_UPDATE_TYPE = 'Patch';
 
 export interface ChangelogRelease {
@@ -10,6 +10,17 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.4.4',
+    type: 'Patch',
+    date: '10/12/2026',
+    items: [
+      'Penghapusan balok hitam di bagian bawah layar dan penyeimbangan posisi tengah vertikal seluruh pop-up modal di iOS PWA (Transaksi, PIN Admin, Pilih Bulan, dan Riwayat Pembaruan) melalui portal document.body, padding safe-area simetris, penguncian scroll latar aman, dan adaptasi keyboard berbasis padding tanpa memotong backdrop.',
+      'Penambahan ringkasan total pemasukan (+ hijau) dan/atau pengeluaran (- merah) pada header kartu Draft sejajar pill Draft tanpa menampilkan nominal 0 serta tetap terpisah dari hitungan laporan, saldo lalu, saldo akhir, maupun rekap filter.',
+      'Penyelarasan warna ikon SVG lingkaran tercoret pada kartu ke-4 Kecualikan dari laporan di modal input transaksi menjadi biru (text-sky-300), sambil menjaga warna abu-abu redup pada daftar riwayat, pencarian, dan kartu detail.',
+      'Pembaruan tanggal dan waktu finalisasi Draft agar otomatis menggunakan tanggal dan waktu WIB saat difinalkan lewat Simpan Transaksi (atau tanggal pilihan saat finalisasi), bukan tanggal awal ketika draft dibuat.',
+    ],
+  },
   {
     version: '1.4.3',
     type: 'Patch',

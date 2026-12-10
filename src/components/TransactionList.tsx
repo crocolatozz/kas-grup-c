@@ -44,18 +44,32 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   const [visibleLimit, setVisibleLimit] = useState(TX_PAGE_SIZE);
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
-  const { draftItems, regularItems } = useMemo(() => {
+  const { draftItems, regularItems, draftIncome, draftExpense } = useMemo(() => {
     const drafts: TransactionItem[] = [];
     const regular: TransactionItem[] = [];
+    let dIncome = 0;
+    let dExpense = 0;
     for (const tx of transactions) {
       if (tx.isDraft === true) {
         drafts.push(tx);
+        if (tx.excludeFromReport !== true) {
+          if (tx.type === 'income') {
+            dIncome += tx.amount;
+          } else {
+            dExpense += tx.amount;
+          }
+        }
       } else {
         regular.push(tx);
       }
     }
     drafts.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.timestampMs - a.timestampMs);
-    return { draftItems: drafts, regularItems: regular };
+    return {
+      draftItems: drafts,
+      regularItems: regular,
+      draftIncome: dIncome,
+      draftExpense: dExpense,
+    };
   }, [transactions]);
 
   useEffect(() => {
@@ -289,10 +303,24 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           aria-label="Daftar transaksi draft"
           className="rounded-2xl border border-[#1e2329] bg-[#111316] overflow-hidden"
         >
-          <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-[#15181c] border-b border-[#1e2329]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#15181c] border-b border-[#1e2329]">
             <span className="inline-flex items-center rounded-full border border-[#64748b]/45 bg-[#334155]/40 px-2.5 py-0.5 text-xs font-semibold text-[#cbd5e1]">
               Draft
             </span>
+            {(draftIncome > 0 || draftExpense > 0) && (
+              <div className="flex items-center gap-3 text-[13px] font-medium tabular-nums">
+                {draftIncome > 0 && (
+                  <span className="text-emerald-400">
+                    +{formatRupiah(draftIncome).replace('Rp ', '')}
+                  </span>
+                )}
+                {draftExpense > 0 && (
+                  <span className="text-rose-400">
+                    -{formatRupiah(draftExpense).replace('Rp ', '')}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="divide-y divide-[#1e2329]">

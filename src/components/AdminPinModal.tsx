@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useModalLock } from '../hooks/useModalLock';
 import {
   BackspaceIcon,
   CloseIcon,
@@ -25,6 +27,15 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
   const peekTimerRef = useRef<number | null>(null);
   const submitTimerRef = useRef<number | null>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const contentScrollRef = useRef<HTMLDivElement>(null);
+
+  useModalLock({
+    isOpen,
+    backdropRef,
+    scrollContainerRef: contentScrollRef,
+    trackKeyboard: false,
+  });
 
   const clearTimers = useCallback(() => {
     if (peekTimerRef.current !== null) {
@@ -129,18 +140,25 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleBackspace, handleDigitPress, isOpen, onClose, pin, submitPin]);
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in"
+      ref={backdropRef}
+      style={{
+        paddingTop: 'calc(1rem + env(safe-area-inset-top, 0px))',
+        paddingBottom: 'calc(1rem + env(safe-area-inset-bottom, 0px))',
+        paddingLeft: 'calc(1rem + env(safe-area-inset-left, 0px))',
+        paddingRight: 'calc(1rem + env(safe-area-inset-right, 0px))',
+      }}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 overscroll-none animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-pin-title"
     >
-      <div className="w-full max-w-sm rounded-2xl border border-[#1e2329] bg-[#111316] pb-5 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-sm max-h-full flex flex-col rounded-2xl border border-[#1e2329] bg-[#111316] shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 pt-4 pb-3.5 border-b border-[#1e2329]">
+        <div className="shrink-0 flex items-center justify-between px-5 pt-4 pb-3.5 border-b border-[#1e2329]">
           <div className="flex items-center gap-2.5">
             <LockIcon className="w-5 h-5 text-sky-300 shrink-0" />
             <div>
@@ -161,7 +179,10 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
           </button>
         </div>
 
-        <div className="px-5 pt-4 space-y-4">
+        <div
+          ref={contentScrollRef}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-5 pt-4 pb-5 space-y-4"
+        >
           {/* PIN Indicator Slots (Brief Digit Peek -> * Mask) */}
           <div className="space-y-2">
             <div
@@ -275,6 +296,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

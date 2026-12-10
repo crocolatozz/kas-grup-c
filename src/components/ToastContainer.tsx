@@ -68,7 +68,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
 
   return (
     <div
-      className="fixed left-0 right-0 z-50 flex flex-col items-center gap-2 px-4 pointer-events-none"
+      className="fixed left-0 right-0 z-[80] flex flex-col items-center gap-2 px-4 pointer-events-none"
       style={{ top: 'calc(0.75rem + env(safe-area-inset-top, 0px))' }}
       aria-live="polite"
     >
