@@ -1,6 +1,6 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.4.4';
-export const APP_UPDATE_TYPE = 'Patch';
+export const APP_VERSION = '1.5.0';
+export const APP_UPDATE_TYPE = 'Minor';
 
 export interface ChangelogRelease {
   version: string;
@@ -10,6 +10,16 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.5.0',
+    type: 'Minor',
+    date: '12/12/2026',
+    items: [
+      'Penerapan kartu transaksi collapsible pada seluruh grup (kartu Draft dan kartu tanggal normal) dengan animasi halus ala blinder jendela (grid-template-rows 0fr <-> 1fr tanpa bounce), seluruh baris header sebagai area ketuk, serta bebas dibuka bersamaan.',
+      'Penambahan ikon SVG chevron berotasi halus di sebelah kiri pill Draft pada header kartu Draft (sejajar dengan ringkasan total + / -), sementara header grup tanggal normal tetap bersih tanpa chevron tambahan.',
+      'Pengaturan default sesi aktif: kartu Draft otomatis tertutup dan kartu grup tanggal normal terbuka saat cold start/refresh, dengan status buka-tutup tersimpan di memori sesi aktif saja agar tetap bertahan saat berpindah bulan tanpa memengaruhi hitungan saldo maupun rekap filter.',
+    ],
+  },
   {
     version: '1.4.4',
     type: 'Patch',

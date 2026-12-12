@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
+## [1.5.0] — 12/12/2026 (`Minor`)
+
+### Ditambahkan & Diperbarui
+- **Kartu Transaksi Collapsible Ala Blinder Jendela**: Menambahkan mekanisme buka-tutup pada seluruh kartu grup transaksi (`Draft` maupun grup tanggal normal) dengan transisi CSS `grid-template-rows` (`0fr <-> 1fr`, `360ms cubic-bezier(0.22, 1, 0.36, 1)`) yang kalem dan aman terhadap ketukan cepat maupun layout shift horizontal, tanpa batasan *single-open* dan dengan seluruh baris header sebagai area sentuh.
+- **Ikon SVG Chevron Berotasi Khusus di Header Draft**: Menambahkan ikon chevron SVG berotasi halus (`0deg <-> 90deg`) di sebelah kiri pill `Draft` sejajar dengan total pemasukan (`+`) / pengeluaran (`-`), sementara header grup tanggal normal tetap bersih tanpa chevron.
+- **Default & Memori Sesi Aktif**: Mengatur kartu `Draft` tertutup secara default dan kartu grup tanggal normal terbuka saat *cold start* atau refresh; status buka-tutup disimpan murni di memori sesi aktif (`App.tsx`) sehingga tetap bertahan saat berpindah bulan (`<` / `>`) dan otomatis reset saat refresh tanpa memengaruhi `Saldo Lalu`, `Masuk`, `Keluar`, `Saldo Akhir`, maupun rekap filter.
+
 ## [1.4.4] — 10/12/2026 (`Patch`)
 
 ### Diperbaiki & Diperbarui

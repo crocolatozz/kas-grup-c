@@ -230,6 +230,21 @@ export default function App() {
   const pendingScrollTxIdRef = useRef<string | null>(null);
   const [ensureVisibleTxId, setEnsureVisibleTxId] = useState<string | null>(null);
 
+  // Memori sesi aktif status buka-tutup kartu Draft (default tertutup) & grup tanggal (default terbuka)
+  const [isDraftExpanded, setIsDraftExpanded] = useState(false);
+  const [expandedDayMap, setExpandedDayMap] = useState<Record<string, boolean>>({});
+
+  const handleToggleDraftCard = useCallback(() => {
+    setIsDraftExpanded((prev) => !prev);
+  }, []);
+
+  const handleToggleDayCard = useCallback((dateStr: string) => {
+    setExpandedDayMap((prev) => ({
+      ...prev,
+      [dateStr]: !(prev[dateStr] ?? true),
+    }));
+  }, []);
+
   // Pull-to-refresh state (exclusive to main dashboard when scrollY === 0)
   const [pullDistance, setPullDistance] = useState(0);
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
@@ -1755,6 +1770,10 @@ export default function App() {
               isAdmin={isAdmin}
               hasActiveFilter={hasActiveFilter}
               ensureVisibleTxId={ensureVisibleTxId}
+              isDraftExpanded={isDraftExpanded}
+              expandedDayMap={expandedDayMap}
+              onToggleDraftCard={handleToggleDraftCard}
+              onToggleDayCard={handleToggleDayCard}
               onSelectTransaction={handleSelectTransaction}
               onQuickAdd={handleOpenCreateModal}
               onResetFilter={handleResetFilters}

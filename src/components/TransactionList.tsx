@@ -5,7 +5,12 @@ import {
   formatRupiah,
   getWIBComponents,
 } from '../utils/formatters';
-import { AccountIcon, BanIcon, PlusIcon } from './icons/AppIcons';
+import {
+  AccountIcon,
+  BanIcon,
+  ChevronRightIcon,
+  PlusIcon,
+} from './icons/AppIcons';
 import { CategoryIcon, inferCategoryAppearance } from './icons/CategoryIcon';
 
 interface TransactionListProps {
@@ -15,6 +20,10 @@ interface TransactionListProps {
   isAdmin: boolean;
   hasActiveFilter: boolean;
   ensureVisibleTxId?: string | null;
+  isDraftExpanded: boolean;
+  expandedDayMap: Record<string, boolean>;
+  onToggleDraftCard: () => void;
+  onToggleDayCard: (dateStr: string) => void;
   onSelectTransaction: (tx: TransactionItem) => void;
   onQuickAdd?: () => void;
   onResetFilter?: () => void;
@@ -37,6 +46,10 @@ export const TransactionList: React.FC<TransactionListProps> = ({
   isAdmin,
   hasActiveFilter,
   ensureVisibleTxId,
+  isDraftExpanded,
+  expandedDayMap,
+  onToggleDraftCard,
+  onToggleDayCard,
   onSelectTransaction,
   onQuickAdd,
   onResetFilter,
@@ -303,62 +316,118 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           aria-label="Daftar transaksi draft"
           className="rounded-2xl border border-[#1e2329] bg-[#111316] overflow-hidden"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#15181c] border-b border-[#1e2329]">
-            <span className="inline-flex items-center rounded-full border border-[#64748b]/45 bg-[#334155]/40 px-2.5 py-0.5 text-xs font-semibold text-[#cbd5e1]">
-              Draft
+          <button
+            type="button"
+            onClick={onToggleDraftCard}
+            aria-expanded={isDraftExpanded}
+            aria-controls="draft-transactions-panel"
+            className="w-full text-left flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#15181c] hover:bg-[#191d22] active:bg-[#1d2228] transition-colors focus-visible:outline-none focus-visible:bg-[#191d22]"
+          >
+            <span className="inline-flex items-center gap-2 min-w-0 shrink-0">
+              <ChevronRightIcon
+                className={`w-4 h-4 shrink-0 transition-transform duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                  isDraftExpanded ? 'rotate-90 text-[#cbd5e1]' : 'rotate-0 text-[#9ca3af]'
+                }`}
+              />
+              <span className="inline-flex items-center rounded-full border border-[#64748b]/45 bg-[#334155]/40 px-2.5 py-0.5 text-xs font-semibold text-[#cbd5e1]">
+                Draft
+              </span>
             </span>
             {(draftIncome > 0 || draftExpense > 0) && (
-              <div className="flex items-center gap-3 text-[13px] font-medium tabular-nums">
+              <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 text-[13px] font-medium tabular-nums min-w-0">
                 {draftIncome > 0 && (
-                  <span className="text-emerald-400">
+                  <span className="text-emerald-400 whitespace-nowrap">
                     +{formatRupiah(draftIncome).replace('Rp ', '')}
                   </span>
                 )}
                 {draftExpense > 0 && (
-                  <span className="text-rose-400">
+                  <span className="text-rose-400 whitespace-nowrap">
                     -{formatRupiah(draftExpense).replace('Rp ', '')}
                   </span>
                 )}
-              </div>
+              </span>
             )}
-          </div>
+          </button>
 
-          <div className="divide-y divide-[#1e2329]">
-            {draftItems.map((tx) => renderTransactionRow(tx))}
+          <div
+            id="draft-transactions-panel"
+            aria-hidden={!isDraftExpanded}
+            className={`grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              isDraftExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+            }`}
+          >
+            <div
+              inert={!isDraftExpanded}
+              className={`min-w-0 min-h-0 overflow-hidden ${
+                isDraftExpanded ? '' : 'pointer-events-none'
+              }`}
+            >
+              <div className="border-t border-[#1e2329] divide-y divide-[#1e2329]">
+                {draftItems.map((tx) => renderTransactionRow(tx))}
+              </div>
+            </div>
           </div>
         </section>
       )}
 
-      {groupedDays.map((group) => (
-        <section
-          key={group.dateStr}
-          className="rounded-2xl border border-[#1e2329] bg-[#111316] overflow-hidden"
-        >
-          {/* Daily Group Header */}
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#15181c] border-b border-[#1e2329]">
-            <h2 className="text-[13px] sm:text-sm font-semibold text-[#d1d5db] tabular-nums">
-              {group.headerLabel}
-            </h2>
-            <div className="flex items-center gap-3 text-[13px] font-medium tabular-nums">
-              {group.dayIncome > 0 && (
-                <span className="text-emerald-400">
-                  +{formatRupiah(group.dayIncome).replace('Rp ', '')}
-                </span>
-              )}
-              {group.dayExpense > 0 && (
-                <span className="text-rose-400">
-                  -{formatRupiah(group.dayExpense).replace('Rp ', '')}
-                </span>
-              )}
-            </div>
-          </div>
+      {groupedDays.map((group) => {
+        const isDayExpanded = expandedDayMap[group.dateStr] ?? true;
+        const dayPanelId = `day-transactions-panel-${group.dateStr}`;
 
-          {/* Daily Items */}
-          <div className="divide-y divide-[#1e2329]">
-            {group.items.map((tx) => renderTransactionRow(tx))}
-          </div>
-        </section>
-      ))}
+        return (
+          <section
+            key={group.dateStr}
+            className="rounded-2xl border border-[#1e2329] bg-[#111316] overflow-hidden"
+          >
+            {/* Daily Group Header (tap seluruh baris header untuk buka/tutup ala blinder) */}
+            <button
+              type="button"
+              onClick={() => onToggleDayCard(group.dateStr)}
+              aria-expanded={isDayExpanded}
+              aria-controls={dayPanelId}
+              className="w-full text-left flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#15181c] hover:bg-[#191d22] active:bg-[#1d2228] transition-colors focus-visible:outline-none focus-visible:bg-[#191d22]"
+            >
+              <span className="text-[13px] sm:text-sm font-semibold text-[#d1d5db] tabular-nums">
+                {group.headerLabel}
+              </span>
+              {(group.dayIncome > 0 || group.dayExpense > 0) && (
+                <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5 text-[13px] font-medium tabular-nums min-w-0">
+                  {group.dayIncome > 0 && (
+                    <span className="text-emerald-400 whitespace-nowrap">
+                      +{formatRupiah(group.dayIncome).replace('Rp ', '')}
+                    </span>
+                  )}
+                  {group.dayExpense > 0 && (
+                    <span className="text-rose-400 whitespace-nowrap">
+                      -{formatRupiah(group.dayExpense).replace('Rp ', '')}
+                    </span>
+                  )}
+                </span>
+              )}
+            </button>
+
+            {/* Daily Items (Blinder Jendela 0fr <-> 1fr) */}
+            <div
+              id={dayPanelId}
+              aria-hidden={!isDayExpanded}
+              className={`grid grid-cols-[minmax(0,1fr)] transition-[grid-template-rows] duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+                isDayExpanded ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
+              }`}
+            >
+              <div
+                inert={!isDayExpanded}
+                className={`min-w-0 min-h-0 overflow-hidden ${
+                  isDayExpanded ? '' : 'pointer-events-none'
+                }`}
+              >
+                <div className="border-t border-[#1e2329] divide-y divide-[#1e2329]">
+                  {group.items.map((tx) => renderTransactionRow(tx))}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })}
 
       {hasMore && (
         <div ref={loadMoreRef} className="flex justify-center pt-1 pb-2">

@@ -1,15 +1,14 @@
 {
-  "version": "1.4.4",
-  "latestVersion": "1.4.4",
+  "version": "1.5.0",
+  "latestVersion": "1.5.0",
   "minRequiredVersion": "1.0.0",
   "updateMode": "forced",
-  "updateType": "Patch",
-  "releasedAt": "2026-12-10T12:00:00+07:00",
-  "notes": "Pembaruan Patch v1.4.4: penghapusan balok hitam dan penyeimbangan posisi tengah semua modal di iOS PWA, total pemasukan/pengeluaran di header kartu Draft, ikon SVG biru pada kartu Kecualikan dari laporan, serta pembaruan tanggal/waktu finalisasi Draft ke WIB saat disimpan.",
+  "updateType": "Minor",
+  "releasedAt": "2026-12-12T15:53:00+07:00",
+  "notes": "Pembaruan Minor v1.5.0: kartu grup transaksi collapsible ala blinder jendela (Draft dan seluruh grup tanggal), ikon chevron berotasi khusus di header kartu Draft, serta memori sesi aktif status buka-tutup yang bertahan saat pindah bulan dan reset saat refresh.",
   "changes": [
-    "Penghapusan balok hitam di bagian bawah overlay dan penyeimbangan posisi tengah vertikal semua pop-up modal (Transaksi, PIN Admin, Pilih Bulan, dan Riwayat Pembaruan) di iOS PWA melalui portal document.body, safe-area padding simetris, penguncian scroll latar aman tanpa body position fixed, serta adaptasi keyboard berbasis padding.",
-    "Penambahan total nominal pemasukan (+ hijau) dan/atau pengeluaran (- merah) di sisi kanan header kartu Draft sejajar dengan pill Draft tanpa menampilkan nominal 0 serta tanpa memengaruhi perhitungan laporan, saldo lalu, saldo akhir, maupun rekap filter.",
-    "Pengubahan warna ikon SVG lingkaran tercoret pada kartu ke-4 Kecualikan dari laporan di modal transaksi menjadi biru (text-sky-300) agar selaras dengan ikon form lainnya, sambil mempertahankan ikon abu-abu pada daftar riwayat, pencarian, dan kartu detail.",
-    "Pembaruan tanggal dan waktu finalisasi Draft agar otomatis mengikuti tanggal dan waktu WIB aktif saat difinalkan melalui Simpan Transaksi (atau tanggal yang dipilih saat finalisasi), bukan tanggal lama saat draft pertama kali dibuat."
+    "Penerapan fitur buka-tutup (collapsible) pada seluruh kartu grup transaksi (Draft maupun grup tanggal normal) dengan transisi grid-template-rows 0fr <-> 1fr yang halus dan kalem ala blinder jendela serta seluruh baris header sebagai touch area tanpa aturan single-open.",
+    "Penyematan ikon SVG chevron berotasi halus di sebelah kiri pill Draft pada header kartu Draft sejajar dengan ringkasan + / -, sedangkan header grup tanggal normal tetap bersih tanpa chevron.",
+    "Pengaturan status default cold start: kartu Draft tertutup (closed) dan kartu grup tanggal normal terbuka (open), disimpan hanya di memori sesi aktif agar bertahan saat pindah bulan namun otomatis reset saat refresh."
   ]
 }
