@@ -1,4 +1,4 @@
-# Kas Grup C (`v1.5.1`)
+# Kas Grup C (`v1.6.0`)
 
 Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan **Kas Grup C** bernuansa *native app* untuk iOS Safari dan desktop, menggunakan tema gelap **Carbon** (`#090a0b`) dengan aksen **Electric Cyan** (`#38bdf8`) yang terukur serta tipografi angka sejajar (`tabular-nums`).
 
@@ -6,7 +6,7 @@ Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan
 
 - **Real-time Firebase Firestore (`urea1b-project-database`)**:
   - Akses publik *read-only* tanpa login untuk seluruh anggota grup.
-  - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header dan **Custom Numeric Keypad 6 digit** di layar (tanpa memunculkan *soft keyboard*, dengan *peek* angka singkat dan *masking* ikon SVG) untuk verifikasi PIN (`SHA-256 adminHash`). Setelah berhasil, status *unlocked* disimpan **permanen** di `localStorage` perangkat (ala Developer Mode Android) dan pemicu tap 5x judul dinonaktifkan secara permanen.
+  - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` lalu **PIN 8 digit** di keypad layar. PIN adalah password akun Admin di Firebase Authentication, diverifikasi server, dan tidak pernah disimpan di kode. Sesi login tersimpan permanen di perangkat.
   - Operasi tulis aman (*create*, *update*, *soft-delete* `isDeleted: true`), penambahan kategori baru, **edit cepat kategori kustom** (nama, ikon, warna + sinkronisasi batch transaksi), serta **hapus kategori kustom** dengan migrasi otomatis seluruh transaksi terkait ke `Lainnya`.
   - **Windowed Firestore Subscription, Cursor Search & Status Sinkronisasi**: Listener realtime aktif hanya berlangganan rentang 3 bulan terbaru (dilengkapi indikator non-intrusif `hasPendingWrites` saat menunggu konfirmasi server) disertai agregasi `Saldo Lalu` di sisi server (`getAggregateFromServer`), pemuatan bulan lawas *on-demand*, serta paginasi kursor (`limit` + `startAfter`) pada Pencarian Lintas Riwayat.
 - **Kategori Bawaan**:
@@ -39,7 +39,6 @@ Project Firebase: `urea1b-project-database` (terisolasi dari koleksi `diloc_mast
    - `isDeleted`: boolean (`true` untuk *soft-delete*)
    - `deletedAt`: string | null
    - `createdAt`, `updatedAt`: string ISO
-   - `adminHash`: string SHA-256
 
 2. **`kas_grup_c_categories`**
    - `id`: string (`cat-kas`, `cat-konsumsi`, dst.)
@@ -49,18 +48,20 @@ Project Firebase: `urea1b-project-database` (terisolasi dari koleksi `diloc_mast
    - `isDefault`: boolean
    - `isDeleted`: boolean
    - `order`: number
-   - `adminHash`: string SHA-256
 
-## Setup Firestore & Rules
+## Setup Akun Admin & Firestore Rules
 
-Tambahkan aturan berikut pada Firestore Rules project `urea1b-project-database` **tanpa menyentuh atau mengubah aturan koleksi `diloc_master_parameter`**:
+1. Firebase Console > **Authentication** > **Sign-in method**: aktifkan **Email/Password**.
+2. **Authentication** > **Users** > **Add user**: email `admin-kas-grup-c@example.com`, password = PIN baru **tepat 8 digit angka**. Jangan memakai ulang PIN lama dan jangan menulis PIN di repo.
+3. Salin **User UID** akun tersebut ke `UID_ADMIN` pada rules berikut.
+4. **Firestore Database** > **Rules**: ganti hanya fungsi `isValidKasAdmin` dan dua blok `kas_grup_c_*`, **tanpa mengubah aturan `diloc_master_parameter`**. Pastikan tidak ada aturan lain yang membuka seluruh koleksi (mis. `match /{document=**}` dengan `allow write`), karena rules bersifat saling menambah izin.
 
 ```javascript
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function isValidKasAdmin() {
-      return request.resource.data.adminHash == 'd4fdc4eb5d38f2f92a899bc433a9686716ed8ce3b6fe224eafed9c693c81cbd6';
+      return request.auth != null && request.auth.uid == 'UID_ADMIN';
     }
 
     match /kas_grup_c_transactions/{docId} {
@@ -77,6 +78,8 @@ service cloud.firestore {
   }
 }
 ```
+
+Untuk mengganti PIN atau mencabut akses perangkat yang hilang, hapus akun lama, buat akun baru dengan email yang sama, lalu perbarui UID di rules.
 
 ### Konfigurasi Kredensial Web Firebase
 

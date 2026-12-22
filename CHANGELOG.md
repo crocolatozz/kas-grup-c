@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
+## [1.6.0] — 22/12/2026 (`Minor`)
+
+### Keamanan
+- Mode Admin kini memakai akun Firebase Authentication: alur tetap ketuk judul 5x lalu PIN, tetapi PIN diverifikasi server dan tidak lagi tersimpan di kode aplikasi.
+- PIN Admin menjadi 8 digit dan sesi tersimpan permanen di perangkat; Admin perlu login ulang satu kali.
+- Izin tulis database dibatasi ke akun Admin melalui Firestore Rules; anggota lain tetap dapat melihat tanpa login.
+
 ## [1.5.1] — 22/12/2026 (`Patch`)
 
 ### Diperbaiki
@@ -77,7 +84,7 @@ Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan for
 ### Diperbaiki & Diperbarui
 - **Odometer Rolling Number `Saldo Akhir` & Cold-Start Readiness Gate**: Menambahkan animasi per digit berdurasi `250ms` (`cubic-bezier(0.22, 1, 0.36, 1)`) dengan tinggi baris terkunci agar bebas jitter di iOS Safari, dukungan `prefers-reduced-motion`, serta menahan render/roll hingga snapshot window realtime dan `Saldo Lalu` selesai dimuat (dan mempertahankan nilai terakhir saat berpindah bulan tanpa reset ke `0`).
 - **Spacing Modal Transaksi & Input Nominal Bebas Autofill**: Memperlebar jarak antar baris di modal Tambah/Edit Transaksi (`space-y-3.5`) agar terasa lega namun tetap muat 1 halaman HP tanpa scroll, serta menonaktifkan saran history/autofill browser pada input Nominal (`autoComplete="off"`, `autoCorrect="off"`, `spellCheck={false}`).
-- **Toast Cold-Start Pasca-Update & Penegakan `adminHash`**: Menambahkan deteksi pembaruan versi saat *cold start* untuk menampilkan toast `"Diperbarui ke v1.2.6"` tepat satu kali per rilis, sekaligus memisahkan verifikasi PIN `170057` (`ADMIN_PIN_HASH`) dari payload tulis Firestore (`ADMIN_HASH`) di seluruh mutasi dan migrasi batch dengan rollback aman.
+- **Toast Cold-Start Pasca-Update & Penegakan `adminHash`**: Menambahkan deteksi pembaruan versi saat *cold start* untuk menampilkan toast `"Diperbarui ke v1.2.6"` tepat satu kali per rilis, sekaligus memisahkan verifikasi PIN (`ADMIN_PIN_HASH`) dari payload tulis Firestore (`ADMIN_HASH`) di seluruh mutasi dan migrasi batch dengan rollback aman.
 - **Preservasi Scroll, Indikator `hasPendingWrites` & Paginasi Kursor Search**: Menjaga posisi `scrollY` daftar transaksi saat membuka/menutup modal atau sub-halaman Pencarian/Filter, menampilkan indikator non-intrusif ketika `snapshot.metadata.hasPendingWrites` aktif, serta menerapkan paginasi kursor `limit` + `startAfter` pada Pencarian Lintas Riwayat.
 
 ## [1.2.5] — 2026-12-01 (`Bug Fix`)
@@ -110,7 +117,7 @@ Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan for
 
 ### Diperbaiki & Diperbarui
 - **Resolusi `ERESOLVE` & Workflow GitHub Actions**: Menyelaraskan `esbuild` ke `^0.27.0` agar cocok dengan `vite@8.4.0` dan menambahkan `--legacy-peer-deps` pada `npm install` di `.github/workflows/deploy.yml`.
-- **Unlock Admin Permanen ala Developer Mode Android**: Menyimpan status admin *unlocked* di `localStorage` perangkat setelah PIN `170057` terverifikasi, menghapus ikon gembok di header, serta menonaktifkan trigger tap 5x judul secara permanen setelah terbuka.
+- **Unlock Admin Permanen ala Developer Mode Android**: Menyimpan status admin *unlocked* di `localStorage` perangkat setelah PIN terverifikasi, menghapus ikon gembok di header, serta menonaktifkan trigger tap 5x judul secara permanen setelah terbuka.
 - **Floating `+` Biru Solid & Pembersihan Navigasi**: Mengubah FAB `+` menjadi biru solid kontras tinggi, menghapus tombol loncat bulan (`>>`), dan menghapus titik biru pada Month Picker (cukup outline biru).
 - **Penghapusan Jam UI & Standarisasi Tanggal**: Menghapus seluruh tampilan jam di UI (kartu transaksi, pencarian, detail, serta field Jam & teks *Waktu tercatat* di modal transaksi) dengan tetap menyimpan timestamp penuh di balik layar, menyeragamkan format tanggal singkat ke `DD/MM/YYYY`, dan memakai format tanggal panjang pada field tanggal di modal Tambah Transaksi.
 
@@ -118,7 +125,7 @@ Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan for
 
 ### Diperbaiki & Diperbarui
 - **GitHub Actions Workflow (`.github/workflows/deploy.yml`)**: Menghapus `cache: 'npm'` dan mengganti `npm ci` menjadi `npm install` agar deploy ke GitHub Pages berhasil tanpa mewajibkan `package-lock.json`.
-- **PIN Admin 6 Digit & Alur Lock/Unlock Header**: Memperbarui PIN Admin menjadi 6 digit (`170057` / `77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da`), menonaktifkan tap 5x judul setelah unlock pertama, menghapus strip Mode Admin Aktif di bawah header (menyisakan FAB `+` kanan bawah), serta menambahkan ikon gembok SVG persisten di kanan judul header untuk mengunci/membuka mode admin dengan transisi halus.
+- **PIN Admin 6 Digit & Alur Lock/Unlock Header**: Memperbarui PIN Admin menjadi 6 digit (nilai dihapus), menonaktifkan tap 5x judul setelah unlock pertama, menghapus strip Mode Admin Aktif di bawah header (menyisakan FAB `+` kanan bawah), serta menambahkan ikon gembok SVG persisten di kanan judul header untuk mengunci/membuka mode admin dengan transisi halus.
 - **Form Transaksi & Pratinjau Warna Kategori**: Memindahkan input `Tanggal` & `Jam (24 Jam)` ke atas `Nominal (Rp)`, menghapus kolom input `Keterangan`, serta menambahkan pratinjau ikon & warna kategori baru secara *real-time*.
 - **Keseimbangan Visual & Scrollbar Native**: Menyelaraskan ikon SVG Toast secara vertikal, merapikan posisi chevron input tanggal, menyelaraskan pil bulat bulan berjalan tepat di bawah panah navigasi, dan menyembunyikan scrollbar sambil mempertahankan scroll mulus.
 

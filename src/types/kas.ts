@@ -35,7 +35,6 @@ export interface CategoryItem {
   isDeleted?: boolean;
   order?: number;
   createdAt?: string;
-  adminHash?: string;
 }
 
 export interface TransactionItem {
@@ -52,7 +51,6 @@ export interface TransactionItem {
   deletedAt?: string | null;
   createdAt: string;
   updatedAt: string;
-  adminHash?: string;
   source?: string;
   seedVersion?: string;
   manuallyEdited?: boolean;

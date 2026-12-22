@@ -1,13 +1,14 @@
 {
-  "version": "1.5.1",
-  "latestVersion": "1.5.1",
+  "version": "1.6.0",
+  "latestVersion": "1.6.0",
   "minRequiredVersion": "1.0.0",
   "updateMode": "forced",
-  "updateType": "Patch",
-  "releasedAt": "2026-12-22T12:00:00+07:00",
-  "notes": "Pembaruan Patch v1.5.1: penghapusan auto-seed dan penanganan saldo saat offline.",
+  "updateType": "Minor",
+  "releasedAt": "2026-12-22T19:00:00+07:00",
+  "notes": "Pembaruan Minor v1.6.0: mode Admin memakai Firebase Authentication.",
   "changes": [
-    "Penghapusan auto-seed data awal dari aplikasi agar pengunjung dengan koneksi terputus tidak lagi menimpa hasil edit admin atau memunculkan kembali transaksi yang sudah dihapus.",
-    "Saldo tetap berstatus memuat (bukan Rp 0) saat server belum terjangkau, lalu dimuat otomatis setelah tersambung; perangkat yang pernah tersambung memakai Saldo Lalu terakhir dari server."
+    "Mode Admin kini memakai akun Firebase Authentication: alur tetap ketuk judul 5x lalu PIN, tetapi PIN diverifikasi server dan tidak lagi tersimpan di kode aplikasi.",
+    "PIN Admin menjadi 8 digit dan sesi tersimpan permanen di perangkat; Admin perlu login ulang satu kali.",
+    "Izin tulis database dibatasi ke akun Admin melalui Firestore Rules; anggota lain tetap dapat melihat tanpa login."
   ]
 }

@@ -1,6 +1,6 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.5.1';
-export const APP_UPDATE_TYPE = 'Patch';
+export const APP_VERSION = '1.6.0';
+export const APP_UPDATE_TYPE = 'Minor';
 
 export interface ChangelogRelease {
   version: string;
@@ -10,6 +10,16 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.6.0',
+    type: 'Minor',
+    date: '22/12/2026',
+    items: [
+      'Mode Admin kini memakai akun Firebase Authentication: alur tetap ketuk judul 5x lalu PIN, tetapi PIN diverifikasi server dan tidak lagi tersimpan di kode aplikasi.',
+      'PIN Admin menjadi 8 digit dan sesi tersimpan permanen di perangkat; Admin perlu login ulang satu kali.',
+      'Izin tulis database dibatasi ke akun Admin melalui Firestore Rules; anggota lain tetap dapat melihat tanpa login.',
+    ],
+  },
   {
     version: '1.5.1',
     type: 'Patch',
@@ -115,7 +125,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     items: [
       'Efek Odometer (rolling number) 250ms berpresisi tinggi per digit pada Saldo Akhir dengan tinggi baris terkunci (anti-jitter iOS Safari), dukungan prefers-reduced-motion, serta cold-start readiness gate hingga Saldo Lalu dan snapshot aktif siap tanpa kedipan nilai 0.',
       'Pelebaran jarak antar baris (space-y-3.5) pada modal Tambah/Edit Transaksi agar terasa lega dan nyaman disentuh sambil tetap muat 1 halaman HP tanpa scroll, serta penonaktifan saran autofill/history browser pada input Nominal.',
-      'Toast notifikasi otomatis satu kali pasca-update saat cold start ("Diperbarui ke v1.2.6") beserta pemisahan bersih ADMIN_PIN_HASH (PIN 170057) dan ADMIN_HASH wajib pada seluruh operasi tulis/hapus/migrasi batch Firestore.',
+      'Toast notifikasi otomatis satu kali pasca-update saat cold start ("Diperbarui ke v1.2.6") beserta pemisahan bersih ADMIN_PIN_HASH (PIN) dan ADMIN_HASH wajib pada seluruh operasi tulis/hapus/migrasi batch Firestore.',
       'Preservasi posisi scroll daftar transaksi saat membuka/menutup modal atau halaman Pencarian/Filter, indikator non-intrusif hasPendingWrites saat perubahan menunggu konfirmasi server, serta paginasi kursor (limit + startAfter) pada Pencarian Lintas Riwayat.',
       'Rotasi cache Service Worker ke kas-grup-c-v1.2.6 dan sinkronisasi versi serentak di seluruh manifest rilis.',
     ],
@@ -163,7 +173,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     date: '01 Des 2026',
     items: [
       'Penyelarasan versi esbuild (^0.27.0) dengan vite@8.4.0 pada package.json serta penambahan --legacy-peer-deps pada workflow GitHub Actions agar bebas konflik ERESOLVE.',
-      'Mode Admin kini berstatus unlocked permanen di localStorage setelah PIN 6 digit (170057) benar (ala Developer Mode Android), menghapus ikon gembok di header dan menonaktifkan trigger tap 5x judul secara permanen.',
+      'Mode Admin kini berstatus unlocked permanen di localStorage setelah PIN 6 digit benar (ala Developer Mode Android), menghapus ikon gembok di header dan menonaktifkan trigger tap 5x judul secara permanen.',
       'Pembaruan UI: tombol floating + menjadi biru solid kontras tinggi, penghapusan tombol loncat bulan (>>), dan penghapusan titik biru pada Month Picker (cukup outline biru).',
       'Penghapusan seluruh tampilan jam di UI (kartu transaksi, pencarian, detail, dan form Tambah Transaksi termasuk field Jam & teks Waktu tercatat) sambil tetap menyimpan timestamp penuh di balik layar.',
       'Standarisasi seluruh format tanggal singkat ke DD/MM/YYYY serta penggunaan format tanggal panjang (Hari, DD Bulan YYYY) pada field tanggal di modal Tambah Transaksi.',
@@ -175,7 +185,7 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     date: '01 Des 2026',
     items: [
       'Perbaikan workflow GitHub Actions (.github/workflows/deploy.yml) agar dapat berjalan dengan npm install tanpa mewajibkan package-lock.json.',
-      'Pembaruan PIN Admin menjadi 6 digit (170057) dengan SHA-256 hash baru pada custom numeric keypad.',
+      'Pembaruan PIN Admin menjadi 6 digit dengan SHA-256 hash baru pada custom numeric keypad.',
       'Alur unlock/lock Admin via ikon gembok SVG persisten di kanan judul header setelah unlock pertama (tap 5x judul dinonaktifkan setelah unlock) serta pembersihan strip Mode Admin Aktif.',
       'Penyesuaian urutan form transaksi (Tanggal & Jam dipindah ke atas Nominal, kolom Keterangan dihapus) serta pratinjau ikon & warna kategori baru secara real-time.',
       'Penyempurnaan keseimbangan visual: perataan vertikal ikon Toast, posisi chevron input tanggal lebih proporsional, posisi pil bulan berjalan presisi di bawah panah, dan penyembunyian scrollbar untuk rasa native app.',

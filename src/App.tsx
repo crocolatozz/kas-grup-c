@@ -13,11 +13,11 @@ import {
   type TransactionModalMode,
 } from './components/TransactionModal';
 import { TransactionList } from './components/TransactionList';
-import { ADMIN_HASH, ADMIN_PIN_HASH } from './config/firebase';
 import { APP_VERSION } from './config/version';
 import { DEFAULT_CATEGORIES } from './data/defaultCategories';
 import { useAppUpdate } from './hooks/useAppUpdate';
 import { useToast } from './hooks/useToast';
+import { signInAdmin, subscribeAdminSession } from './services/authService';
 import {
   createCategory,
   createTransaction,
@@ -46,7 +46,6 @@ import type {
   TransactionItem,
   TransactionType,
 } from './types/kas';
-import { sha256Hex } from './utils/crypto';
 import {
   buildWIBTimestamp,
   getCurrentWIBMonthYear,
@@ -62,7 +61,8 @@ const DEFAULT_DATE_FILTER: DateFilterState = {
   endDate: '',
 };
 
-const ADMIN_UNLOCK_STORAGE_KEY = 'kas_grup_c_admin_unlocked_v1';
+// Penanda unlock lokal versi lama (sebelum Firebase Auth); hanya untuk dibersihkan
+const LEGACY_ADMIN_UNLOCK_KEY = 'kas_grup_c_admin_unlocked_v1';
 // Listener realtime aktif hanya berlangganan 3 bulan terakhir (hemat kuota baca Firestore)
 const REALTIME_PAST_MONTHS = 2;
 
@@ -85,17 +85,11 @@ function isSnapshotSynced(snap: TransactionItem, opt: TransactionItem): boolean 
   );
 }
 
-function readPersistedAdminState(): boolean {
-  try {
-    const stored = localStorage.getItem(ADMIN_UNLOCK_STORAGE_KEY);
-    if (stored === ADMIN_PIN_HASH || stored === ADMIN_HASH) return true;
-    if (stored !== null) {
-      localStorage.removeItem(ADMIN_UNLOCK_STORAGE_KEY);
-    }
-    return false;
-  } catch {
-    return false;
+function describeWriteError(err: unknown): string {
+  if ((err as { code?: string } | null)?.code === 'permission-denied') {
+    return 'Akses ditolak server. Periksa akun Admin dan Firestore Rules.';
   }
+  return err instanceof Error ? err.message : 'Terjadi gangguan koneksi ke server.';
 }
 
 function getWindowStartYearMonth(currentYear: number, currentMonthIndex: number) {
@@ -266,11 +260,17 @@ export default function App() {
   // Changelog accordion modal
   const [isChangelogOpen, setIsChangelogOpen] = useState(false);
 
-  // Admin state (permanent localStorage unlock ala Developer Mode Android)
-  const [isAdmin, setIsAdmin] = useState<boolean>(() => readPersistedAdminState());
-  const [verifiedAdminHash, setVerifiedAdminHash] = useState<string>(() =>
-    readPersistedAdminState() ? ADMIN_HASH : ''
-  );
+  // Status Admin mengikuti sesi Firebase Auth yang tersimpan permanen di perangkat
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.removeItem(LEGACY_ADMIN_UNLOCK_KEY);
+    } catch {
+      // Ignore privacy mode errors
+    }
+    return subscribeAdminSession(setIsAdmin);
+  }, []);
 
   // Helper: refresh server-side carry-over before windowStartMs
   const refreshWindowCarryOver = useCallback(async () => {
@@ -1309,26 +1309,16 @@ export default function App() {
     setIsPinModalOpen(true);
   };
 
-  const handleVerifyPin = async (pin: string): Promise<boolean> => {
-    const digest = await sha256Hex(pin);
-    if (digest === ADMIN_PIN_HASH || digest === ADMIN_HASH) {
-      try {
-        localStorage.setItem(ADMIN_UNLOCK_STORAGE_KEY, ADMIN_PIN_HASH);
-      } catch {
-        // Ignore storage quota / privacy mode errors
-      }
-      setIsAdmin(true);
-      setVerifiedAdminHash(ADMIN_HASH);
-      setIsPinModalOpen(false);
-      showToast(
-        'success',
-        'Mode Admin aktif permanen',
-        'Perangkat ini kini dapat menambah, mengubah, dan menghapus transaksi.'
-      );
-      return true;
-    }
-    showToast('error', 'PIN Admin salah', 'Silakan periksa kembali kode akses Anda.');
-    return false;
+  const handleVerifyPin = async (pin: string): Promise<string | null> => {
+    const error = await signInAdmin(pin);
+    if (error) return error;
+    setIsPinModalOpen(false);
+    showToast(
+      'success',
+      'Mode Admin aktif permanen',
+      'Perangkat ini kini dapat menambah, mengubah, dan menghapus transaksi.'
+    );
+    return null;
   };
 
   // Transaction CRUD handlers
@@ -1359,7 +1349,6 @@ export default function App() {
     excludeFromReport: boolean;
     isDraft: boolean;
   }) => {
-    const hash = verifiedAdminHash || ADMIN_HASH;
     const isEdit = txModalMode === 'edit' && Boolean(activeTransaction);
     const wasDraft = isEdit && activeTransaction?.isDraft === true;
     const targetId =
@@ -1386,7 +1375,6 @@ export default function App() {
       createdAt:
         isEdit && activeTransaction?.createdAt ? activeTransaction.createdAt : nowISO,
       updatedAt: nowISO,
-      adminHash: hash,
       manuallyEdited: isEdit ? true : undefined,
       excludeFromReport: payload.excludeFromReport,
       isDraft: payload.isDraft,
@@ -1399,9 +1387,9 @@ export default function App() {
 
     try {
       if (isEdit && activeTransaction) {
-        await updateTransaction(activeTransaction.id, payload, hash);
+        await updateTransaction(activeTransaction.id, payload);
       } else {
-        await createTransaction({ ...payload, clientId: targetId }, hash);
+        await createTransaction({ ...payload, clientId: targetId });
       }
 
       if (payload.isDraft) {
@@ -1468,13 +1456,12 @@ export default function App() {
       showToast(
         'error',
         'Gagal menyimpan transaksi',
-        err instanceof Error ? err.message : 'Terjadi gangguan koneksi ke server.'
+        describeWriteError(err)
       );
     }
   };
 
   const handleSoftDelete = async (id: string) => {
-    const hash = verifiedAdminHash || ADMIN_HASH;
     const target = mergedTransactions.find((tx) => tx.id === id);
     const nowISO = new Date().toISOString();
 
@@ -1489,7 +1476,7 @@ export default function App() {
     }
 
     try {
-      await softDeleteTransaction(id, hash);
+      await softDeleteTransaction(id);
       if (target && target.timestampMs < windowStartMs) {
         setArchiveTxById((prev) => {
           if (!(id in prev)) return prev;
@@ -1525,7 +1512,7 @@ export default function App() {
       showToast(
         'error',
         'Gagal menghapus transaksi',
-        err instanceof Error ? err.message : 'Terjadi gangguan koneksi ke server.'
+        describeWriteError(err)
       );
     }
   };
@@ -1543,9 +1530,8 @@ export default function App() {
       return existing;
     }
 
-    const hash = verifiedAdminHash || ADMIN_HASH;
     try {
-      const created = await createCategory(payload, hash, categories.length + 1);
+      const created = await createCategory(payload, categories.length + 1);
       setCategories((prev) =>
         prev.some((c) => c.id === created.id) ? prev : [...prev, created]
       );
@@ -1555,7 +1541,7 @@ export default function App() {
       showToast(
         'error',
         'Gagal menambah kategori',
-        err instanceof Error ? err.message : 'Terjadi gangguan koneksi ke server.'
+        describeWriteError(err)
       );
       return null;
     }
@@ -1578,9 +1564,8 @@ export default function App() {
       return null;
     }
 
-    const hash = verifiedAdminHash || ADMIN_HASH;
     try {
-      const updated = await updateCategory(existing, payload, hash);
+      const updated = await updateCategory(existing, payload);
       setCategories((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
       if (existing.name !== updated.name) {
         setWindowTransactions((prev) =>
@@ -1612,16 +1597,15 @@ export default function App() {
       showToast(
         'error',
         'Gagal mengubah kategori',
-        err instanceof Error ? err.message : 'Terjadi gangguan koneksi ke server.'
+        describeWriteError(err)
       );
       return null;
     }
   };
 
   const handleDeleteCategory = async (existing: CategoryItem): Promise<boolean> => {
-    const hash = verifiedAdminHash || ADMIN_HASH;
     try {
-      const { migratedCount } = await deleteCategoryAndMigrate(existing, hash);
+      const { migratedCount } = await deleteCategoryAndMigrate(existing);
 
       setCategories((prev) => prev.filter((c) => c.id !== existing.id));
       setWindowTransactions((prev) =>
@@ -1670,7 +1654,7 @@ export default function App() {
       showToast(
         'error',
         'Gagal menghapus kategori',
-        err instanceof Error ? err.message : 'Terjadi gangguan koneksi ke server.'
+        describeWriteError(err)
       );
       return false;
     }

@@ -10,10 +10,11 @@ import {
 interface AdminPinModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onVerifyPin: (pin: string) => Promise<boolean>;
+  /** Mengembalikan pesan error, atau null bila PIN benar */
+  onVerifyPin: (pin: string) => Promise<string | null>;
 }
 
-const PIN_SLOTS = 6;
+const PIN_SLOTS = 8;
 const KEYPAD_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 
 export const AdminPinModal: React.FC<AdminPinModalProps> = ({
@@ -62,15 +63,15 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
 
   const submitPin = useCallback(
     async (pinValue: string) => {
-      if (!pinValue || isVerifying) return;
+      if (pinValue.length !== PIN_SLOTS || isVerifying) return;
       clearTimers();
       setPeekIndex(null);
       setIsVerifying(true);
       setErrorMsg('');
-      const ok = await onVerifyPin(pinValue);
+      const error = await onVerifyPin(pinValue);
       setIsVerifying(false);
-      if (!ok) {
-        setErrorMsg('PIN tidak valid. Periksa kembali kode akses Admin.');
+      if (error) {
+        setErrorMsg(error);
         setPin('');
       }
     },
@@ -165,7 +166,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
               <h2 id="admin-pin-title" className="text-base font-semibold text-[#f4f6f8]">
                 Akses Mode Admin
               </h2>
-              <p className="text-[13px] text-[#9ca3af]">Ketuk PIN pada papan angka</p>
+              <p className="text-[13px] text-[#9ca3af]">Ketuk 8 digit PIN pada papan angka</p>
             </div>
           </div>
 
@@ -186,7 +187,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
           {/* PIN Indicator Slots (Brief Digit Peek -> * Mask) */}
           <div className="space-y-2">
             <div
-              className="grid grid-cols-6 gap-2"
+              className="grid grid-cols-8 gap-1.5"
               aria-label={`PIN terisi ${pin.length} dari ${PIN_SLOTS} digit`}
             >
               {Array.from({ length: PIN_SLOTS }).map((_, idx) => {
@@ -229,7 +230,10 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
             </div>
 
             {errorMsg && (
-              <p className="text-center text-[13px] text-rose-400 animate-fade-in">{errorMsg}</p>
+              <p
+                role="alert"
+                className="text-center text-[13px] text-rose-400 animate-fade-in"
+              >{errorMsg}</p>
             )}
           </div>
 
@@ -288,7 +292,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
             <button
               type="button"
               onClick={() => void submitPin(pin)}
-              disabled={!pin || isVerifying}
+              disabled={pin.length !== PIN_SLOTS || isVerifying}
               className="h-11 rounded-xl border border-sky-400/50 bg-sky-400/15 text-sm font-semibold text-sky-300 hover:bg-sky-400/20 disabled:opacity-40 transition-colors"
             >
               {isVerifying ? 'Memeriksa...' : 'Buka Admin'}

@@ -1,4 +1,4 @@
-import { initializeApp, getApps, getApp, type FirebaseApp } from 'firebase/app';
+import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import {
   getFirestore,
   initializeFirestore,
@@ -36,17 +36,14 @@ export const COLLECTIONS = {
 } as const;
 
 /**
- * SHA-256 hash untuk verifikasi PIN Admin rahasia (`170057`).
+ * Email akun Admin tunggal di Firebase Authentication; PIN menjadi password-nya.
+ * Bukan rahasia: izin tulis ditentukan UID akun ini di Firestore Rules (lihat README).
  */
-export const ADMIN_PIN_HASH =
-  '77b63095699fdda6c5090377b807e3e5e04cbc508c8bf371d91458112dc1b1da';
+export const ADMIN_EMAIL: string =
+  import.meta.env.VITE_ADMIN_EMAIL || 'admin-kas-grup-c@example.com';
 
-/**
- * Nilai `adminHash` wajib pada seluruh operasi tulis, update, soft-delete,
- * dan writeBatch migrasi di koleksi `kas_grup_c_transactions` & `kas_grup_c_categories`.
- */
-export const ADMIN_HASH =
-  'd4fdc4eb5d38f2f92a899bc433a9686716ed8ce3b6fe224eafed9c693c81cbd6';
+// Nama khusus agar sesi login tidak bercampur dengan app Firebase lain di origin yang sama
+const APP_INSTANCE_NAME = 'kas-grup-c';
 
 export function isFirebaseConfigured(): boolean {
   return Boolean(
@@ -62,7 +59,9 @@ let dbInstance: Firestore | null = null;
 
 export function getFirebaseApp(): FirebaseApp {
   if (!appInstance) {
-    appInstance = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    appInstance =
+      getApps().find((app) => app.name === APP_INSTANCE_NAME) ??
+      initializeApp(firebaseConfig, APP_INSTANCE_NAME);
   }
   return appInstance;
 }
