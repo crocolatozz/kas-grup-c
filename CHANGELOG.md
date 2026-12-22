@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
+## [1.6.1] — 22/12/2026 (`Patch`)
+
+### Diperbaiki
+- Nominal Saldo Lalu, Masuk, Keluar, dan Selisih tidak lagi terpotong: ringkasan otomatis menjadi baris saat layar sempit atau nominal panjang.
+- Simpan, edit, dan hapus transaksi saat offline tidak lagi macet; perubahan masuk antrean perangkat dan terkirim otomatis saat tersambung, dengan pemberitahuan bila ditolak server.
+- Edit dan hapus kategori kini mewajibkan koneksi internet agar perubahan transaksi terkait tidak berjalan sebagian.
+
 ## [1.6.0] — 22/12/2026 (`Minor`)
 
 ### Keamanan

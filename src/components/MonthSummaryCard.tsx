@@ -12,6 +12,54 @@ import {
 } from '../utils/formatters';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons/AppIcons';
 
+interface SummaryMetric {
+  label: string;
+  value: number;
+  valueClass: string;
+}
+
+/**
+ * 3 kolom bila seluruh nominal muat; menjadi baris label-nominal saat kartu sempit
+ * atau nominalnya panjang, agar angka tidak pernah terpotong.
+ */
+const SummaryMetrics: React.FC<{
+  metrics: SummaryMetric[];
+  isLoading?: boolean;
+  className?: string;
+}> = ({ metrics, isLoading = false, className = '' }) => {
+  const isLong = metrics.some((m) => formatRupiah(m.value).length > 13);
+  const gridClass = isLong
+    ? '@sm:grid-cols-3 @sm:gap-0 @sm:divide-x @sm:text-center'
+    : '@xs:grid-cols-3 @xs:gap-0 @xs:divide-x @xs:text-center';
+  const cellClass = isLong ? '@sm:block @sm:px-1' : '@xs:block @xs:px-1';
+  const valueSpacing = isLong ? '@sm:mt-1' : '@xs:mt-1';
+  const skeletonSpacing = isLong ? '@sm:mt-1.5 @sm:mx-auto' : '@xs:mt-1.5 @xs:mx-auto';
+
+  return (
+    <div className={`@container ${className}`}>
+      <div className={`grid grid-cols-1 gap-2 divide-[#1e2329] ${gridClass}`}>
+        {metrics.map((m) => (
+          <div
+            key={m.label}
+            className={`flex items-baseline justify-between gap-3 min-w-0 ${cellClass}`}
+          >
+            <p className="text-[13px] font-medium text-[#9ca3af]">{m.label}</p>
+            {isLoading ? (
+              <div className={`h-4 w-20 rounded bg-white/10 animate-pulse ${skeletonSpacing}`} />
+            ) : (
+              <p
+                className={`text-[13px] sm:text-sm font-semibold tabular-nums whitespace-nowrap ${valueSpacing} ${m.valueClass}`}
+              >
+                {formatRupiah(m.value)}
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 interface MonthSummaryCardProps {
   year: number;
   monthIndex: number;
@@ -269,38 +317,15 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-3 divide-x divide-[#1e2329] pt-4 text-center">
-              <div className="px-1.5 lg:px-2 min-w-0">
-                <p className="text-[13px] font-medium text-[#9ca3af]">Saldo Lalu</p>
-                {showColdStartSkeleton ? (
-                  <div className="mt-1.5 mx-auto h-4 w-20 rounded bg-white/10 animate-pulse" />
-                ) : (
-                  <p className="mt-1 text-[13px] sm:text-sm font-semibold text-[#d1d5db] tabular-nums truncate">
-                    {formatRupiah(activeSummary.carryOver)}
-                  </p>
-                )}
-              </div>
-              <div className="px-1.5 lg:px-2 min-w-0">
-                <p className="text-[13px] font-medium text-[#9ca3af]">Masuk</p>
-                {showColdStartSkeleton ? (
-                  <div className="mt-1.5 mx-auto h-4 w-20 rounded bg-white/10 animate-pulse" />
-                ) : (
-                  <p className="mt-1 text-[13px] sm:text-sm font-semibold text-emerald-400 tabular-nums truncate">
-                    {formatRupiah(activeSummary.income)}
-                  </p>
-                )}
-              </div>
-              <div className="px-1.5 lg:px-2 min-w-0">
-                <p className="text-[13px] font-medium text-[#9ca3af]">Keluar</p>
-                {showColdStartSkeleton ? (
-                  <div className="mt-1.5 mx-auto h-4 w-20 rounded bg-white/10 animate-pulse" />
-                ) : (
-                  <p className="mt-1 text-[13px] sm:text-sm font-semibold text-rose-400 tabular-nums truncate">
-                    {formatRupiah(activeSummary.expense)}
-                  </p>
-                )}
-              </div>
-            </div>
+            <SummaryMetrics
+              className="pt-4"
+              isLoading={showColdStartSkeleton}
+              metrics={[
+                { label: 'Saldo Lalu', value: activeSummary.carryOver, valueClass: 'text-[#d1d5db]' },
+                { label: 'Masuk', value: activeSummary.income, valueClass: 'text-emerald-400' },
+                { label: 'Keluar', value: activeSummary.expense, valueClass: 'text-rose-400' },
+              ]}
+            />
           </div>
         </>
       )}
@@ -326,30 +351,18 @@ export const MonthSummaryCard: React.FC<MonthSummaryCardProps> = ({
             </button>
           </div>
 
-          <div className="grid grid-cols-3 divide-x divide-[#1e2329] pt-3.5 text-center">
-            <div className="px-1.5 lg:px-2 min-w-0">
-              <p className="text-[13px] font-medium text-[#9ca3af]">Masuk</p>
-              <p className="mt-1 text-[13px] sm:text-sm font-semibold text-emerald-400 tabular-nums truncate">
-                {formatRupiah(filteredSummary.income)}
-              </p>
-            </div>
-            <div className="px-1.5 lg:px-2 min-w-0">
-              <p className="text-[13px] font-medium text-[#9ca3af]">Keluar</p>
-              <p className="mt-1 text-[13px] sm:text-sm font-semibold text-rose-400 tabular-nums truncate">
-                {formatRupiah(filteredSummary.expense)}
-              </p>
-            </div>
-            <div className="px-1.5 lg:px-2 min-w-0">
-              <p className="text-[13px] font-medium text-[#9ca3af]">Selisih</p>
-              <p
-                className={`mt-1 text-[13px] sm:text-sm font-semibold tabular-nums truncate ${
-                  filteredSummary.net < 0 ? 'text-rose-400' : 'text-[#f4f6f8]'
-                }`}
-              >
-                {formatRupiah(filteredSummary.net)}
-              </p>
-            </div>
-          </div>
+          <SummaryMetrics
+            className="pt-3.5"
+            metrics={[
+              { label: 'Masuk', value: filteredSummary.income, valueClass: 'text-emerald-400' },
+              { label: 'Keluar', value: filteredSummary.expense, valueClass: 'text-rose-400' },
+              {
+                label: 'Selisih',
+                value: filteredSummary.net,
+                valueClass: filteredSummary.net < 0 ? 'text-rose-400' : 'text-[#f4f6f8]',
+              },
+            ]}
+          />
         </div>
       )}
     </section>

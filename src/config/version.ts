@@ -1,6 +1,6 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.6.0';
-export const APP_UPDATE_TYPE = 'Minor';
+export const APP_VERSION = '1.6.1';
+export const APP_UPDATE_TYPE = 'Patch';
 
 export interface ChangelogRelease {
   version: string;
@@ -10,6 +10,16 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.6.1',
+    type: 'Patch',
+    date: '22/12/2026',
+    items: [
+      'Nominal Saldo Lalu, Masuk, Keluar, dan Selisih tidak lagi terpotong: ringkasan otomatis menjadi baris saat layar sempit atau nominal panjang.',
+      'Simpan, edit, dan hapus transaksi saat offline tidak lagi macet; perubahan masuk antrean perangkat dan terkirim otomatis saat tersambung, dengan pemberitahuan bila ditolak server.',
+      'Edit dan hapus kategori kini mewajibkan koneksi internet agar perubahan transaksi terkait tidak berjalan sebagian.',
+    ],
+  },
   {
     version: '1.6.0',
     type: 'Minor',

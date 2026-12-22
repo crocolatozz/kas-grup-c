@@ -54,6 +54,43 @@ export interface HistoricalPageResult {
   hasMore: boolean;
 }
 
+/** Batas tunggu konfirmasi server sebelum tulisan dianggap masuk antrean perangkat */
+const WRITE_ACK_TIMEOUT_MS = 5000;
+
+export interface WriteOutcome {
+  /** true bila belum dikonfirmasi server; Firestore mengirimnya otomatis saat tersambung */
+  queued: boolean;
+  /** Selesai saat server menerima tulisan, atau reject bila server menolaknya */
+  confirmed: Promise<void>;
+}
+
+/**
+ * Promise tulis Firestore baru selesai setelah server menjawab, sehingga menggantung saat offline.
+ * Padahal data sudah tersimpan di antrean perangkat, jadi UI cukup menunggu sebentar.
+ */
+async function commitOrQueue(write: Promise<void>): Promise<WriteOutcome> {
+  const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  let timer = 0;
+  const timeout = new Promise<true>((resolve) => {
+    timer = window.setTimeout(() => resolve(true), isOffline ? 0 : WRITE_ACK_TIMEOUT_MS);
+  });
+  try {
+    const queued = await Promise.race([write.then(() => false as const), timeout]);
+    return { queued, confirmed: write };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+const SAVED_LOCALLY: WriteOutcome = { queued: false, confirmed: Promise.resolve() };
+
+/** Untuk operasi banyak dokumen yang tidak aman bila hanya berjalan sebagian dari cache. */
+function assertOnline(): void {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    throw new Error('Butuh koneksi internet untuk mengubah atau menghapus kategori.');
+  }
+}
+
 function readLocalCache<T>(key: string): T[] | null {
   try {
     const raw = localStorage.getItem(key);
@@ -711,7 +748,7 @@ export interface TransactionInput {
 
 export async function createTransaction(
   input: TransactionInput
-): Promise<TransactionItem> {
+): Promise<WriteOutcome> {
   const { dateISO, timestampMs } = buildWIBTimestamp(input.dateStr, input.timeStr);
   const nowISO = new Date().toISOString();
   const id = input.clientId || generateTransactionId();
@@ -737,18 +774,17 @@ export async function createTransaction(
   if (!isFirebaseConfigured()) {
     const cached = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
     writeLocalCache(LOCAL_TX_CACHE_KEY, [payload, ...cached]);
-    return payload;
+    return SAVED_LOCALLY;
   }
 
   const db = getFirestoreDb();
-  await setDoc(doc(db, COLLECTIONS.TRANSACTIONS, id), payload);
-  return payload;
+  return commitOrQueue(setDoc(doc(db, COLLECTIONS.TRANSACTIONS, id), payload));
 }
 
 export async function updateTransaction(
   id: string,
   input: TransactionInput
-): Promise<void> {
+): Promise<WriteOutcome> {
   const { dateISO, timestampMs } = buildWIBTimestamp(input.dateStr, input.timeStr);
   const nowISO = new Date().toISOString();
 
@@ -771,14 +807,14 @@ export async function updateTransaction(
     const cached = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
     const next = cached.map((item) => (item.id === id ? { ...item, ...patch } : item));
     writeLocalCache(LOCAL_TX_CACHE_KEY, next);
-    return;
+    return SAVED_LOCALLY;
   }
 
   const db = getFirestoreDb();
-  await updateDoc(doc(db, COLLECTIONS.TRANSACTIONS, id), patch);
+  return commitOrQueue(updateDoc(doc(db, COLLECTIONS.TRANSACTIONS, id), patch));
 }
 
-export async function softDeleteTransaction(id: string): Promise<void> {
+export async function softDeleteTransaction(id: string): Promise<WriteOutcome> {
   const nowISO = new Date().toISOString();
   const patch = {
     isDeleted: true,
@@ -790,11 +826,11 @@ export async function softDeleteTransaction(id: string): Promise<void> {
     const cached = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
     const next = cached.map((item) => (item.id === id ? { ...item, ...patch } : item));
     writeLocalCache(LOCAL_TX_CACHE_KEY, next);
-    return;
+    return SAVED_LOCALLY;
   }
 
   const db = getFirestoreDb();
-  await updateDoc(doc(db, COLLECTIONS.TRANSACTIONS, id), patch);
+  return commitOrQueue(updateDoc(doc(db, COLLECTIONS.TRANSACTIONS, id), patch));
 }
 
 export async function createCategory(
@@ -831,7 +867,9 @@ export async function createCategory(
   }
 
   const db = getFirestoreDb();
-  await setDoc(doc(db, COLLECTIONS.CATEGORIES, id), item);
+  const outcome = await commitOrQueue(setDoc(doc(db, COLLECTIONS.CATEGORIES, id), item));
+  // Penolakan susulan otomatis dikembalikan Firestore lewat listener kategori
+  if (outcome.queued) outcome.confirmed.catch(() => undefined);
   return item;
 }
 
@@ -888,18 +926,23 @@ export async function updateCategory(
 
   const db = getFirestoreDb();
   const catRef = doc(db, COLLECTIONS.CATEGORIES, existing.id);
+  assertOnline();
+  // Ambil daftar transaksi dari server lebih dulu: cache perangkat hanya parsial
+  const matching = nameChanged
+    ? await getDocsFromServer(
+        query(collection(db, COLLECTIONS.TRANSACTIONS), where('category', '==', existing.name))
+      )
+    : null;
   await updateDoc(catRef, {
     name: nextName,
     icon: input.icon,
     color: input.color,
   });
 
-  if (nameChanged) {
+  if (matching) {
     const committedRefs: DocumentReference[] = [];
     try {
-      const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
-      const matchingQuery = query(txCol, where('category', '==', existing.name));
-      const snap = await getDocs(matchingQuery);
+      const snap = matching;
       if (!snap.empty) {
         const nowISO = new Date().toISOString();
         const CHUNK_SIZE = 450;
@@ -997,7 +1040,8 @@ export async function deleteCategoryAndMigrate(
   const db = getFirestoreDb();
   const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
   const matchingQuery = query(txCol, where('category', '==', existing.name));
-  const snap = await getDocs(matchingQuery);
+  assertOnline();
+  const snap = await getDocsFromServer(matchingQuery);
 
   let migratedCount = 0;
   const committedRefs: DocumentReference[] = [];

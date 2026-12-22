@@ -34,6 +34,7 @@ import {
   updateCategory,
   updateTransaction,
   type FirestoreCursor,
+  type WriteOutcome,
 } from './services/firestoreService';
 import type {
   AccountSource,
@@ -1337,6 +1338,36 @@ export default function App() {
     setTxModalOpen(true);
   };
 
+  // Tulisan yang masih di antrean perangkat: segarkan Saldo Lalu saat diterima, batalkan bila ditolak server
+  const trackQueuedWrite = (
+    outcome: WriteOutcome,
+    id: string,
+    previous: TransactionItem | undefined,
+    touchesArchive: boolean
+  ) => {
+    outcome.confirmed
+      .then(() => {
+        if (!touchesArchive) return;
+        setCarryOverByStartMs({});
+        void refreshWindowCarryOver();
+      })
+      .catch((err: unknown) => {
+        setOptimisticTxMap((prev) => {
+          if (!(id in prev)) return prev;
+          const next = { ...prev };
+          delete next[id];
+          return next;
+        });
+        setArchiveTxById((prev) => {
+          const next = { ...prev };
+          delete next[id];
+          if (previous && previous.timestampMs < windowStartMs) next[id] = previous;
+          return next;
+        });
+        showToast('error', 'Perubahan dibatalkan', describeWriteError(err));
+      });
+  };
+
   const handleSaveTransaction = async (payload: {
     type: TransactionType;
     amount: number;
@@ -1386,13 +1417,18 @@ export default function App() {
     }));
 
     try {
-      if (isEdit && activeTransaction) {
-        await updateTransaction(activeTransaction.id, payload);
-      } else {
-        await createTransaction({ ...payload, clientId: targetId });
-      }
+      const outcome =
+        isEdit && activeTransaction
+          ? await updateTransaction(activeTransaction.id, payload)
+          : await createTransaction({ ...payload, clientId: targetId });
 
-      if (payload.isDraft) {
+      if (outcome.queued) {
+        showToast(
+          'info',
+          'Tersimpan di perangkat',
+          'Dikirim otomatis saat app terbuka dan tersambung internet.'
+        );
+      } else if (payload.isDraft) {
         showToast('success', isEdit ? 'Draft diperbarui' : 'Draft tersimpan');
       } else if (wasDraft) {
         showToast('success', 'Draft difinalkan', 'Transaksi berhasil masuk ke laporan kas.');
@@ -1430,7 +1466,14 @@ export default function App() {
         });
       }
 
-      if (touchesArchive) {
+      if (outcome.queued) {
+        trackQueuedWrite(
+          outcome,
+          targetId,
+          isEdit && activeTransaction ? activeTransaction : undefined,
+          touchesArchive
+        );
+      } else if (touchesArchive) {
         setCarryOverByStartMs({});
         void refreshWindowCarryOver();
       }
@@ -1476,8 +1519,10 @@ export default function App() {
     }
 
     try {
-      await softDeleteTransaction(id);
-      if (target && target.timestampMs < windowStartMs) {
+      const outcome = await softDeleteTransaction(id);
+      const touchesArchive = Boolean(target && target.timestampMs < windowStartMs);
+      if (outcome.queued) trackQueuedWrite(outcome, id, target, touchesArchive);
+      if (touchesArchive) {
         setArchiveTxById((prev) => {
           if (!(id in prev)) return prev;
           const next = { ...prev };
@@ -1490,8 +1535,10 @@ export default function App() {
           delete next[id];
           return next;
         });
-        setCarryOverByStartMs({});
-        void refreshWindowCarryOver();
+        if (!outcome.queued) {
+          setCarryOverByStartMs({});
+          void refreshWindowCarryOver();
+        }
       } else {
         setOptimisticTxMap((prev) => {
           const current = prev[id];
@@ -1501,7 +1548,15 @@ export default function App() {
       }
       setTxModalOpen(false);
       setActiveTransaction(null);
-      showToast('success', 'Transaksi dihapus', 'Daftar transaksi dan saldo telah diperbarui.');
+      if (outcome.queued) {
+        showToast(
+          'info',
+          'Dihapus di perangkat',
+          'Dikirim otomatis saat app terbuka dan tersambung internet.'
+        );
+      } else {
+        showToast('success', 'Transaksi dihapus', 'Daftar transaksi dan saldo telah diperbarui.');
+      }
     } catch (err) {
       setOptimisticTxMap((prev) => {
         if (!(id in prev)) return prev;
@@ -1738,7 +1793,7 @@ export default function App() {
               <path d="M21 12a9 9 0 1 1-2.64-6.36" />
               <path d="M21 3v6h-6" />
             </svg>
-            <span>Menyimpan perubahan...</span>
+            <span>Menunggu sinkron ke server...</span>
           </div>
         )}
 
