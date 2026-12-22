@@ -251,6 +251,11 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const isDetail = mode === 'detail';
   const isSubmitting = submitTarget !== null;
   const formattedLongDate = dateStr ? formatLongDateWithDayID(dateStr) : 'Pilih Tanggal';
+  // Nominal panjang mengecil di layar kecil; minimal 16px agar iOS tidak auto-zoom saat fokus
+  const nominalSizeClass =
+    amountInput.length > 9
+      ? 'text-[clamp(16px,4.9vw,22px)] max-[374px]:text-base max-[374px]:tracking-tight max-[359px]:tracking-tighter'
+      : 'text-[clamp(16px,4.9vw,22px)]';
   const nominalAccentClass = type === 'income' ? 'text-emerald-400' : 'text-rose-400';
 
   const blurActiveField = () => {
@@ -718,9 +723,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     <BanknoteIcon className="w-5 h-5" />
                   </label>
 
-                  <div className="min-w-0 flex-1 h-12 flex items-center rounded-xl border border-[#1e2329] bg-[#090a0b] px-2.5 sm:px-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40 transition-colors">
+                  <div className="min-w-0 flex-1 h-12 flex items-center rounded-xl border border-[#1e2329] bg-[#090a0b] px-2.5 max-[359px]:px-1.5 sm:px-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40 transition-colors">
                     <span
-                      className={`text-[clamp(16px,4.9vw,22px)] font-bold leading-none select-none shrink-0 mr-1.5 ${nominalAccentClass}`}
+                      className={`${nominalSizeClass} max-[359px]:text-xs font-bold leading-none select-none shrink-0 mr-1.5 max-[359px]:mr-1 ${nominalAccentClass}`}
                     >
                       Rp
                     </span>
@@ -743,7 +748,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         setAmountInput(formatThousandInput(digits));
                         if (formError) setFormError('');
                       }}
-                      className={`min-w-0 flex-1 w-full bg-transparent text-[clamp(16px,4.9vw,22px)] font-bold leading-none tabular-nums placeholder:text-[#8a92a0] focus:outline-none ${nominalAccentClass}`}
+                      className={`min-w-0 flex-1 w-full bg-transparent ${nominalSizeClass} font-bold leading-none tabular-nums placeholder:text-[#8a92a0] focus:outline-none ${nominalAccentClass}`}
                     />
                   </div>
 
@@ -758,7 +763,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       aria-label="Bank"
                       aria-pressed={account === 'Bank'}
                       title="Bank"
-                      className={`inline-flex h-12 w-11 items-center justify-center rounded-xl border transition-colors ${
+                      className={`inline-flex h-12 w-11 max-[359px]:w-9 items-center justify-center rounded-xl border transition-colors ${
                         account === 'Bank'
                           ? 'border-sky-400/60 bg-sky-400/15 text-sky-300'
                           : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-sky-300'
@@ -772,7 +777,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       aria-label="Tunai"
                       aria-pressed={account === 'Tunai'}
                       title="Tunai"
-                      className={`inline-flex h-12 w-11 items-center justify-center rounded-xl border transition-colors ${
+                      className={`inline-flex h-12 w-11 max-[359px]:w-9 items-center justify-center rounded-xl border transition-colors ${
                         account === 'Tunai'
                           ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-300'
                           : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-emerald-300'

@@ -5,6 +5,7 @@ Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan for
 ## [Belum Dirilis]
 
 - Tombol sumber dana Bank dan Tunai kembali berada di samping kolom nominal pada form transaksi.
+- Huruf nominal mengecil otomatis di layar kecil agar nominal hingga 9 digit tampil utuh.
 
 ## [1.6.3] — 22/12/2026 (`Patch`)
 
