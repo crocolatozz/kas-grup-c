@@ -1,4 +1,4 @@
-# Kas Grup C (`v1.3.0`)
+# Kas Grup C (`v1.5.1`)
 
 Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan **Kas Grup C** bernuansa *native app* untuk iOS Safari dan desktop, menggunakan tema gelap **Carbon** (`#090a0b`) dengan aksen **Electric Cyan** (`#38bdf8`) yang terukur serta tipografi angka sejajar (`tabular-nums`).
 
@@ -9,10 +9,8 @@ Aplikasi web **Progressive Web App (PWA)** pencatatan kas dan transaksi keuangan
   - Mode Admin dibuka melalui **secret tap 5 kali** pada judul `Kas Grup C` di header dan **Custom Numeric Keypad 6 digit** di layar (tanpa memunculkan *soft keyboard*, dengan *peek* angka singkat dan *masking* ikon SVG) untuk verifikasi PIN (`SHA-256 adminHash`). Setelah berhasil, status *unlocked* disimpan **permanen** di `localStorage` perangkat (ala Developer Mode Android) dan pemicu tap 5x judul dinonaktifkan secara permanen.
   - Operasi tulis aman (*create*, *update*, *soft-delete* `isDeleted: true`), penambahan kategori baru, **edit cepat kategori kustom** (nama, ikon, warna + sinkronisasi batch transaksi), serta **hapus kategori kustom** dengan migrasi otomatis seluruh transaksi terkait ke `Lainnya`.
   - **Windowed Firestore Subscription, Cursor Search & Status Sinkronisasi**: Listener realtime aktif hanya berlangganan rentang 3 bulan terbaru (dilengkapi indikator non-intrusif `hasPendingWrites` saat menunggu konfirmasi server) disertai agregasi `Saldo Lalu` di sisi server (`getAggregateFromServer`), pemuatan bulan lawas *on-demand*, serta paginasi kursor (`limit` + `startAfter`) pada Pencarian Lintas Riwayat.
-- **Auto-Seed & Upsert Idempoten 132 Transaksi Asli**:
-  - Dokumen deterministik `mm-001` s/d `mm-132` (sumber `2026-12-01.xlsx` Money Manager) pada `kas_grup_c_transactions` dengan total pemasukan `Rp 81.768.801`, pengeluaran `Rp 62.138.801`, dan saldo akhir terverifikasi **`Rp 19.630.000`**.
+- **Kategori Bawaan**:
   - 5 kategori bawaan dengan palet warna & ikon SVG khusus (`Kas` Hijau, `Konsumsi` Kuning, `Rekreasi` Ungu, `Transportasi` Biru, `Lainnya` Slate) pada `kas_grup_c_categories`.
-  - Mengecek keberadaan dan status dokumen (`isDeleted`) sebelum menulis agar tidak duplikat dan tidak mengembalikan data yang sudah dihapus.
 - **Navigasi Bulan, Month Picker & Standar Tanggal `DD/MM/YYYY`**:
   - Label bulan/tahun rata tengah berukuran tegas membuka **Month Picker** dengan penanda outline biru untuk memilih bulan dan tahun secara langsung.
   - Format tanggal singkat diseragamkan ke `DD/MM/YYYY` tanpa tampilan jam di UI (timestamp lengkap tetap tersimpan di balik layar untuk akurasi urutan), dan field tanggal di form transaksi memakai format tanggal panjang dengan stepper `<` / `>`.
@@ -92,11 +90,6 @@ VITE_FIREBASE_STORAGE_BUCKET="urea1b-project-database.firebasestorage.app"
 VITE_FIREBASE_MESSAGING_SENDER_ID="..."
 VITE_FIREBASE_APP_ID="..."
 ```
-
-### Verifikasi & Auto-Seed 132 Data
-
-- Helper `verifySeedIntegrity()` pada `src/data/seedData.ts` memvalidasi jumlah tepat **132 baris** (`mm-001`..`mm-132`), pemasukan `Rp 81.768.801`, pengeluaran `Rp 62.138.801`, dan saldo akhir bersih **`Rp 19.630.000`**.
-- Fungsi `ensureSeededData()` otomatis memeriksa ID `mm-001`..`mm-132` secara idempoten saat aplikasi dijalankan.
 
 ## Pengembangan Lokal & Deploy GitHub Pages
 

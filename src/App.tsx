@@ -15,14 +15,13 @@ import {
 import { TransactionList } from './components/TransactionList';
 import { ADMIN_HASH, ADMIN_PIN_HASH } from './config/firebase';
 import { APP_VERSION } from './config/version';
-import { DEFAULT_CATEGORIES } from './data/seedData';
+import { DEFAULT_CATEGORIES } from './data/defaultCategories';
 import { useAppUpdate } from './hooks/useAppUpdate';
 import { useToast } from './hooks/useToast';
 import {
   createCategory,
   createTransaction,
   deleteCategoryAndMigrate,
-  ensureSeededData,
   fetchCarryOverBefore,
   fetchHistoricalTransactionsPage,
   fetchTransactionsBefore,
@@ -377,58 +376,69 @@ export default function App() {
     setHistoryError(null);
   }, []);
 
-  // Auto-seed + Windowed Firestore real-time listener + Draft listener + initial carry-over
+  // Windowed Firestore real-time listener + Draft listener + initial carry-over
   useEffect(() => {
     let active = true;
     let unsubTx: (() => void) | null = null;
     let unsubDraft: (() => void) | null = null;
     let unsubCat: (() => void) | null = null;
 
-    async function init() {
-      const seedResult = await ensureSeededData();
-      if (!active) return;
+    let isCarryFresh = false;
+    let isCarryLoading = false;
+    let hasServerSnapshot = false;
+    let hasWarnedOffline = false;
 
-      if (seedResult.seededCount > 0 && !seedResult.usingLocalFallback) {
-        showToast(
-          'success',
-          'Data awal kas siap',
-          'Data kas awal berhasil disimpan ke server.'
-        );
-      } else if (seedResult.errorMessage) {
-        showToast(
-          'warning',
-          'Menggunakan data tersimpan',
-          'Koneksi ke server belum tersedia.'
-        );
-      }
+    const warnOffline = () => {
+      if (hasWarnedOffline) return;
+      hasWarnedOffline = true;
+      showToast(
+        'warning',
+        'Koneksi ke server belum tersedia',
+        'Data terbaru akan tampil otomatis setelah tersambung.'
+      );
+    };
 
-      void (async () => {
-        try {
-          const carryRes = await fetchCarryOverBefore(windowStartMs);
-          if (!active) return;
-          setWindowBaseCarryOver(carryRes.carryOver);
-          if (carryRes.fallbackItemsBefore) {
-            const mapped: Record<string, TransactionItem> = {};
-            for (const tx of carryRes.fallbackItemsBefore) {
-              if (tx.isDeleted !== true) mapped[tx.id] = tx;
-            }
-            setArchiveTxById((prev) => ({ ...mapped, ...prev }));
-            setFullHistoryLoaded(true);
-            setHasMoreHistory(false);
+    // Bila gagal, saldo tetap berstatus memuat (bukan Rp 0) dan dicoba lagi saat server terjangkau
+    const loadCarryOver = async () => {
+      if (isCarryFresh || isCarryLoading) return;
+      isCarryLoading = true;
+      try {
+        const carryRes = await fetchCarryOverBefore(windowStartMs);
+        if (!active) return;
+        isCarryFresh = carryRes.isStale !== true;
+        setWindowBaseCarryOver(carryRes.carryOver);
+        if (carryRes.fallbackItemsBefore) {
+          const mapped: Record<string, TransactionItem> = {};
+          for (const tx of carryRes.fallbackItemsBefore) {
+            if (tx.isDeleted !== true) mapped[tx.id] = tx;
           }
-        } catch {
-          // Carry-over fallback ditangani dari data cache lokal jika tersedia
-        } finally {
-          if (active) {
-            setHasWindowCarryOver(true);
-          }
+          setArchiveTxById((prev) => ({ ...mapped, ...prev }));
+          setFullHistoryLoaded(true);
+          setHasMoreHistory(false);
         }
-      })();
+        setHasWindowCarryOver(true);
+      } catch {
+        if (active) warnOffline();
+      } finally {
+        isCarryLoading = false;
+      }
+    };
+
+    function init() {
+      void loadCarryOver();
 
       unsubTx = subscribeTransactionsWindow(
         windowStartMs,
         (items, meta) => {
           if (!active) return;
+          if (!meta.fromCache) {
+            hasServerSnapshot = true;
+            void loadCarryOver();
+          } else if (!hasServerSnapshot && items.length === 0) {
+            // Cache kosong bukan berarti tidak ada transaksi: tunggu jawaban server
+            warnOffline();
+            return;
+          }
           setWindowTransactions(items);
           setHasWindowPendingWrites(meta.hasPendingWrites);
           setHasWindowSnapshot(true);
@@ -525,7 +535,7 @@ export default function App() {
       );
     }
 
-    void init();
+    init();
 
     return () => {
       active = false;
@@ -593,7 +603,13 @@ export default function App() {
           }
         }
       } catch {
-        // Tetap aman menggunakan data cache yang tersedia
+        if (!cancelled) {
+          showToast(
+            'warning',
+            'Data bulan ini belum lengkap',
+            'Saldo mungkin belum akurat. Periksa koneksi internet Anda.'
+          );
+        }
       } finally {
         if (!cancelled) {
           setSettledOlderMonthKeys((prev) =>
@@ -608,7 +624,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [selectedYear, selectedMonth, windowStartMs, fullHistoryLoaded, carryOverByStartMs]);
+  }, [selectedYear, selectedMonth, windowStartMs, fullHistoryLoaded, carryOverByStartMs, showToast]);
 
   // Saat Pencarian dibuka pertama kali, muat hanya 1 batch kursor (60 dokumen) terlebih dahulu
   useEffect(() => {

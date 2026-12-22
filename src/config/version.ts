@@ -1,6 +1,6 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.5.0';
-export const APP_UPDATE_TYPE = 'Minor';
+export const APP_VERSION = '1.5.1';
+export const APP_UPDATE_TYPE = 'Patch';
 
 export interface ChangelogRelease {
   version: string;
@@ -10,6 +10,15 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.5.1',
+    type: 'Patch',
+    date: '22/12/2026',
+    items: [
+      'Penghapusan auto-seed data awal dari aplikasi agar pengunjung dengan koneksi terputus tidak lagi menimpa hasil edit admin atau memunculkan kembali transaksi yang sudah dihapus.',
+      'Saldo tetap berstatus memuat (bukan Rp 0) saat server belum terjangkau, lalu dimuat otomatis setelah tersambung; perangkat yang pernah tersambung memakai Saldo Lalu terakhir dari server.',
+    ],
+  },
   {
     version: '1.5.0',
     type: 'Minor',
