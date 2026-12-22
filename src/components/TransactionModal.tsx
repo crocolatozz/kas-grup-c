@@ -10,6 +10,7 @@ import type {
   TransactionType,
 } from '../types/kas';
 import {
+  formatDayHeaderID,
   formatLongDateWithDayID,
   formatRupiah,
   formatThousandInput,
@@ -213,6 +214,38 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, mode, transactionId]);
 
+  // Esc menutup lapisan teratas lebih dulu: konfirmasi hapus, panel kategori, lalu modal
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+      if (submitTarget !== null || isDeleting || isSavingCategory || isDeletingCategory) return;
+      e.preventDefault();
+      if (confirmDeleteOpen) {
+        setConfirmDeleteOpen(false);
+      } else if (confirmDeleteCat) {
+        setConfirmDeleteCat(false);
+      } else if (categoryEditorMode !== 'closed') {
+        setCategoryEditorMode('closed');
+        setEditingCategory(null);
+      } else {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    isOpen,
+    submitTarget,
+    isDeleting,
+    isSavingCategory,
+    isDeletingCategory,
+    confirmDeleteOpen,
+    confirmDeleteCat,
+    categoryEditorMode,
+    onClose,
+  ]);
+
   if (!isOpen || typeof document === 'undefined') return null;
 
   const isDetail = mode === 'detail';
@@ -409,9 +442,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       aria-modal="true"
       aria-labelledby="tx-modal-title"
     >
-      <div className="w-full max-w-md max-h-[min(100%,46rem)] flex flex-col rounded-2xl border border-[#1e2329] bg-[#090a0b] shadow-2xl overflow-hidden">
+      <div className="w-full max-w-md max-h-[min(100%,50rem)] flex flex-col rounded-2xl border border-[#1e2329] bg-[#090a0b] shadow-2xl overflow-hidden">
         {/* Modal Header Ringkas */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#1e2329] bg-[#111316] shrink-0">
+        <div className="flex items-center justify-between px-4 py-1.5 border-b border-[#1e2329] bg-[#111316] shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             {mode === 'detail' ? (
               <FileTextIcon className="w-4.5 h-4.5 text-sky-300 shrink-0" />
@@ -430,7 +463,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
             type="button"
             onClick={handleRequestClose}
             aria-label="Tutup modal"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
+            className="-mr-1.5 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
           >
             <CloseIcon className="w-5 h-5" />
           </button>
@@ -623,23 +656,27 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   >
                     <CalendarIcon className="w-5 h-5" />
                   </label>
-                  <div className="min-w-0 flex-1 flex items-center h-10 rounded-xl border border-[#1e2329] bg-[#090a0b] px-1 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
+                  <div className="min-w-0 flex-1 flex items-center h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
                     <button
                       type="button"
                       onClick={(e) => handleStepDate(e, -1)}
                       aria-label="Tanggal sebelumnya"
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
+                      className="inline-flex h-full w-10 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
                     >
                       <ChevronLeftIcon className="w-5 h-5" />
                     </button>
 
-                    <div className="relative flex-1 h-full flex items-center justify-center px-1.5 min-w-0">
+                    <div className="@container relative flex-1 h-full flex items-center justify-center min-w-0">
                       <span
                         className={`text-sm font-medium text-center truncate ${
                           dateStr ? 'text-[#f4f6f8]' : 'text-[#8a92a0]'
                         }`}
                       >
-                        {formattedLongDate}
+                        {/* Format ringkas saat ruang sempit agar tanggal tidak terpotong */}
+                        <span className="text-xs @[9.5rem]:text-sm @[12rem]:hidden">
+                          {dateStr ? formatDayHeaderID(dateStr) : formattedLongDate}
+                        </span>
+                        <span className="hidden @[12rem]:inline">{formattedLongDate}</span>
                       </span>
                       <input
                         id="tx-date"
@@ -664,14 +701,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       type="button"
                       onClick={(e) => handleStepDate(e, 1)}
                       aria-label="Tanggal berikutnya"
-                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
+                      className="inline-flex h-full w-10 shrink-0 items-center justify-center rounded-lg text-[#9ca3af] hover:text-[#f4f6f8] hover:bg-white/5 active:scale-95 transition-all"
                     >
                       <ChevronRightIcon className="w-5 h-5" />
                     </button>
                   </div>
                 </div>
 
-                {/* Nominal & Sumber Dana sejajar: font besar adaptif (16px-22px) + Tunai & Bank sama tinggi (h-12) */}
+                {/* Nominal: font besar adaptif (16px-22px) */}
                 <div className="flex items-center gap-2 min-w-0">
                   <label
                     htmlFor="tx-amount"
@@ -709,40 +746,30 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       className={`min-w-0 flex-1 w-full bg-transparent text-[clamp(16px,4.9vw,22px)] font-bold leading-none tabular-nums placeholder:text-[#8a92a0] focus:outline-none ${nominalAccentClass}`}
                     />
                   </div>
+                </div>
 
-                  <div
-                    role="group"
-                    aria-label="Sumber dana"
-                    className="flex items-center gap-1.5 shrink-0"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setAccount('Bank')}
-                      aria-label="Bank"
-                      aria-pressed={account === 'Bank'}
-                      title="Bank"
-                      className={`inline-flex h-12 w-11 items-center justify-center rounded-xl border transition-colors ${
-                        account === 'Bank'
-                          ? 'border-sky-400/60 bg-sky-400/15 text-sky-300'
-                          : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-sky-300'
-                      }`}
-                    >
-                      <AccountIcon account="Bank" className="w-5 h-5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAccount('Tunai')}
-                      aria-label="Tunai"
-                      aria-pressed={account === 'Tunai'}
-                      title="Tunai"
-                      className={`inline-flex h-12 w-11 items-center justify-center rounded-xl border transition-colors ${
-                        account === 'Tunai'
-                          ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-300'
-                          : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-emerald-300'
-                      }`}
-                    >
-                      <AccountIcon account="Tunai" className="w-5 h-5" />
-                    </button>
+                {/* Sumber Dana: ikon + teks agar jelas tanpa menebak arti ikon */}
+                <div className="flex items-center gap-2 min-w-0">
+                  <span aria-hidden="true" className="w-5 shrink-0" />
+                  <div role="group" aria-label="Sumber dana" className="flex-1 grid grid-cols-2 gap-2">
+                    {(['Bank', 'Tunai'] as const).map((source) => (
+                      <button
+                        key={source}
+                        type="button"
+                        onClick={() => setAccount(source)}
+                        aria-pressed={account === source}
+                        className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors ${
+                          account !== source
+                            ? 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-[#f4f6f8]'
+                            : source === 'Bank'
+                              ? 'border-sky-400/60 bg-sky-400/15 text-sky-300'
+                              : 'border-emerald-400/60 bg-emerald-400/15 text-emerald-300'
+                        }`}
+                      >
+                        <AccountIcon account={source} className="w-5 h-5 shrink-0" />
+                        <span>{source}</span>
+                      </button>
+                    ))}
                   </div>
                 </div>
               </section>

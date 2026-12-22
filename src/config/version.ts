@@ -1,5 +1,5 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.6.2';
+export const APP_VERSION = '1.6.3';
 export const APP_UPDATE_TYPE = 'Patch';
 
 export interface ChangelogRelease {
@@ -10,6 +10,16 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.6.3',
+    type: 'Patch',
+    date: '22/12/2026',
+    items: [
+      'Pilihan sumber dana di form transaksi kini menampilkan teks Bank dan Tunai pada baris sendiri, sehingga kolom nominal lebih lega.',
+      'Tombol panah tanggal dan tombol tutup diperbesar agar mudah disentuh, serta tanggal tidak lagi terpotong di layar kecil.',
+      'Tombol Esc di keyboard kini menutup konfirmasi, panel kategori, lalu form transaksi secara berurutan.',
+    ],
+  },
   {
     version: '1.6.2',
     type: 'Patch',

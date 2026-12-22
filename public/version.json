@@ -1,14 +1,14 @@
 {
-  "version": "1.6.2",
-  "latestVersion": "1.6.2",
+  "version": "1.6.3",
+  "latestVersion": "1.6.3",
   "minRequiredVersion": "1.0.0",
   "updateMode": "forced",
   "updateType": "Patch",
-  "releasedAt": "2026-12-22T22:00:00+07:00",
-  "notes": "Pembaruan Patch v1.6.2: perbaikan kategori, keterbacaan teks, dan pembaruan paket.",
+  "releasedAt": "2026-12-22T23:00:00+07:00",
+  "notes": "Pembaruan Patch v1.6.3: form transaksi lebih jelas dan mudah disentuh.",
   "changes": [
-    "Kategori baru dengan nama mirip (misalnya A&B dan A-B) tidak lagi saling menimpa.",
-    "Teks abu-abu sekunder dibuat lebih terang agar mudah dibaca, dan kerangka loading tidak lagi keluar dari kartu.",
-    "Penghapusan paket yang tidak dipakai serta pembaruan paket yang memiliki celah keamanan."
+    "Pilihan sumber dana di form transaksi kini menampilkan teks Bank dan Tunai pada baris sendiri, sehingga kolom nominal lebih lega.",
+    "Tombol panah tanggal dan tombol tutup diperbesar agar mudah disentuh, serta tanggal tidak lagi terpotong di layar kecil.",
+    "Tombol Esc di keyboard kini menutup konfirmasi, panel kategori, lalu form transaksi secara berurutan."
   ]
 }

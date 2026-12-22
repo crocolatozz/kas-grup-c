@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
+## [1.6.3] — 22/12/2026 (`Patch`)
+
+### Diperbarui
+- Pilihan sumber dana di form transaksi kini menampilkan teks Bank dan Tunai pada baris sendiri, sehingga kolom nominal lebih lega.
+- Tombol panah tanggal dan tombol tutup diperbesar agar mudah disentuh, serta tanggal tidak lagi terpotong di layar kecil.
+- Tombol Esc di keyboard kini menutup konfirmasi, panel kategori, lalu form transaksi secara berurutan.
+
 ## [1.6.2] — 22/12/2026 (`Patch`)
 
 ### Diperbaiki
