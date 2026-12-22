@@ -1,14 +1,13 @@
 {
-  "version": "1.5.0",
-  "latestVersion": "1.5.0",
+  "version": "1.5.1",
+  "latestVersion": "1.5.1",
   "minRequiredVersion": "1.0.0",
   "updateMode": "forced",
-  "updateType": "Minor",
-  "releasedAt": "2026-12-12T15:53:00+07:00",
-  "notes": "Pembaruan Minor v1.5.0: kartu grup transaksi collapsible ala blinder jendela (Draft dan seluruh grup tanggal), ikon chevron berotasi khusus di header kartu Draft, serta memori sesi aktif status buka-tutup yang bertahan saat pindah bulan dan reset saat refresh.",
+  "updateType": "Patch",
+  "releasedAt": "2026-12-22T12:00:00+07:00",
+  "notes": "Pembaruan Patch v1.5.1: penghapusan auto-seed dan penanganan saldo saat offline.",
   "changes": [
-    "Penerapan fitur buka-tutup (collapsible) pada seluruh kartu grup transaksi (Draft maupun grup tanggal normal) dengan transisi grid-template-rows 0fr <-> 1fr yang halus dan kalem ala blinder jendela serta seluruh baris header sebagai touch area tanpa aturan single-open.",
-    "Penyematan ikon SVG chevron berotasi halus di sebelah kiri pill Draft pada header kartu Draft sejajar dengan ringkasan + / -, sedangkan header grup tanggal normal tetap bersih tanpa chevron.",
-    "Pengaturan status default cold start: kartu Draft tertutup (closed) dan kartu grup tanggal normal terbuka (open), disimpan hanya di memori sesi aktif agar bertahan saat pindah bulan namun otomatis reset saat refresh."
+    "Penghapusan auto-seed data awal dari aplikasi agar pengunjung dengan koneksi terputus tidak lagi menimpa hasil edit admin atau memunculkan kembali transaksi yang sudah dihapus.",
+    "Saldo tetap berstatus memuat (bukan Rp 0) saat server belum terjangkau, lalu dimuat otomatis setelah tersambung; perangkat yang pernah tersambung memakai Saldo Lalu terakhir dari server."
   ]
 }

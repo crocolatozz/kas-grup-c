@@ -2,6 +2,12 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
+## [1.5.1] — 22/12/2026 (`Patch`)
+
+### Diperbaiki
+- **Hapus Auto-Seed**: Penghapusan auto-seed data awal dari aplikasi agar pengunjung dengan koneksi terputus tidak lagi menimpa hasil edit admin atau memunculkan kembali transaksi yang sudah dihapus.
+- **Saldo Saat Offline**: Saldo tetap berstatus memuat (bukan Rp 0) saat server belum terjangkau, lalu dimuat otomatis setelah tersambung; perangkat yang pernah tersambung memakai Saldo Lalu terakhir dari server.
+
 ## [1.5.0] — 12/12/2026 (`Minor`)
 
 ### Ditambahkan & Diperbarui

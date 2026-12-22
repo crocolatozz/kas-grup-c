@@ -1,7 +1,6 @@
 import {
   collection,
   doc,
-  documentId,
   getAggregateFromServer,
   getDocs,
   getDocsFromServer,
@@ -27,12 +26,7 @@ import {
   getFirestoreDb,
   isFirebaseConfigured,
 } from '../config/firebase';
-import {
-  buildSeedTransactions,
-  DEFAULT_CATEGORIES,
-  SEED_VERSION,
-  verifySeedIntegrity,
-} from '../data/seedData';
+import { DEFAULT_CATEGORIES } from '../data/defaultCategories';
 import type {
   AccountSource,
   CategoryColorKey,
@@ -45,11 +39,14 @@ import { buildWIBTimestamp } from '../utils/formatters';
 
 const LOCAL_TX_CACHE_KEY = 'kas_grup_c_tx_cache_v1';
 const LOCAL_CAT_CACHE_KEY = 'kas_grup_c_cat_cache_v1';
+const LOCAL_CARRY_CACHE_KEY = 'kas_grup_c_carry_cache_v1';
 
 export type FirestoreCursor = QueryDocumentSnapshot<DocumentData> | number | null;
 
 export interface WindowSnapshotMeta {
   hasPendingWrites: boolean;
+  /** true bila data berasal dari cache perangkat dan belum dikonfirmasi server */
+  fromCache: boolean;
 }
 
 export interface HistoricalPageResult {
@@ -144,40 +141,6 @@ function normalizeCategory(id: string, data: Record<string, unknown>): CategoryI
   };
 }
 
-export interface SeedExecutionResult {
-  seededCount: number;
-  skippedDeletedCount: number;
-  alreadySeeded: boolean;
-  usingLocalFallback: boolean;
-  errorMessage?: string;
-}
-
-function mergeSeedIntoLocalCache(): number {
-  const existing = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
-  const existingMap = new Map(existing.map((item) => [item.id, item]));
-  const seedTransactions = buildSeedTransactions(ADMIN_HASH);
-  let changed = 0;
-
-  for (const tx of seedTransactions) {
-    const prev = existingMap.get(tx.id);
-    if (prev?.isDeleted === true) continue;
-    if (!prev || (!prev.manuallyEdited && prev.seedVersion !== SEED_VERSION)) {
-      existingMap.set(tx.id, tx);
-      changed += 1;
-    }
-  }
-
-  writeLocalCache(LOCAL_TX_CACHE_KEY, Array.from(existingMap.values()));
-
-  const existingCats = readLocalCache<CategoryItem>(LOCAL_CAT_CACHE_KEY) ?? [];
-  const catMap = new Map(existingCats.map((c) => [c.id, c]));
-  for (const cat of DEFAULT_CATEGORIES) {
-    catMap.set(cat.id, { ...cat, adminHash: ADMIN_HASH });
-  }
-  writeLocalCache(LOCAL_CAT_CACHE_KEY, Array.from(catMap.values()));
-  return changed;
-}
-
 function mergeWindowIntoLocalCache(
   windowStartMs: number,
   activeWindowItems: TransactionItem[]
@@ -231,131 +194,6 @@ function upsertItemsIntoLocalCache(items: TransactionItem[]): void {
 }
 
 /**
- * Auto-seed & upsert idempoten untuk 132 transaksi asli (mm-001 s/d mm-132)
- * dan 5 kategori bawaan. Mengecek dokumen mentah (termasuk isDeleted === true)
- * agar tidak menduplikasi maupun mengembalikan transaksi yang sudah di-soft-delete.
- */
-export async function ensureSeededData(): Promise<SeedExecutionResult> {
-  const integrity = verifySeedIntegrity();
-  if (!integrity.ok) {
-    return {
-      seededCount: 0,
-      skippedDeletedCount: 0,
-      alreadySeeded: false,
-      usingLocalFallback: false,
-      errorMessage: integrity.errors[0] || 'Verifikasi seed gagal.',
-    };
-  }
-
-  if (!isFirebaseConfigured()) {
-    const changed = mergeSeedIntoLocalCache();
-    return {
-      seededCount: changed,
-      skippedDeletedCount: 0,
-      alreadySeeded: changed === 0,
-      usingLocalFallback: true,
-    };
-  }
-
-  try {
-    const db = getFirestoreDb();
-    const txCol = collection(db, COLLECTIONS.TRANSACTIONS);
-    const catCol = collection(db, COLLECTIONS.CATEGORIES);
-
-    const txSeedQuery = query(
-      txCol,
-      where(documentId(), '>=', 'mm-001'),
-      where(documentId(), '<=', 'mm-132')
-    );
-    const [txSnap, catSnap] = await Promise.all([getDocs(txSeedQuery), getDocs(catCol)]);
-
-    const existingTxMap = new Map<string, Record<string, unknown>>();
-    txSnap.docs.forEach((d) => {
-      existingTxMap.set(d.id, d.data() as Record<string, unknown>);
-    });
-    const existingCatMap = new Map<string, Record<string, unknown>>();
-    catSnap.docs.forEach((d) => {
-      existingCatMap.set(d.id, d.data() as Record<string, unknown>);
-    });
-
-    const seedTransactions = buildSeedTransactions(ADMIN_HASH);
-    let skippedDeletedCount = 0;
-
-    const txToUpsert = seedTransactions.filter((item) => {
-      const existing = existingTxMap.get(item.id);
-      if (!existing) return true;
-      if (existing.isDeleted === true) {
-        skippedDeletedCount += 1;
-        return false;
-      }
-      if (existing.manuallyEdited === true) return false;
-      return existing.seedVersion !== SEED_VERSION;
-    });
-
-    const catsToUpsert = DEFAULT_CATEGORIES.filter((cat) => {
-      const existing = existingCatMap.get(cat.id);
-      if (!existing) return true;
-      return existing.color !== cat.color || existing.icon !== cat.icon;
-    });
-
-    if (txToUpsert.length === 0 && catsToUpsert.length === 0) {
-      mergeSeedIntoLocalCache();
-      return {
-        seededCount: 0,
-        skippedDeletedCount,
-        alreadySeeded: true,
-        usingLocalFallback: false,
-      };
-    }
-
-    const batch = writeBatch(db);
-    const nowISO = new Date().toISOString();
-
-    for (const cat of catsToUpsert) {
-      batch.set(
-        doc(catCol, cat.id),
-        {
-          ...cat,
-          createdAt: (existingCatMap.get(cat.id)?.createdAt as string) || nowISO,
-          adminHash: ADMIN_HASH,
-        },
-        { merge: true }
-      );
-    }
-
-    for (const tx of txToUpsert) {
-      batch.set(
-        doc(txCol, tx.id),
-        {
-          ...tx,
-          adminHash: ADMIN_HASH,
-        },
-        { merge: true }
-      );
-    }
-
-    await batch.commit();
-    mergeSeedIntoLocalCache();
-
-    return {
-      seededCount: txToUpsert.length,
-      skippedDeletedCount,
-      alreadySeeded: false,
-      usingLocalFallback: false,
-    };
-  } catch (err) {
-    mergeSeedIntoLocalCache();
-    return {
-      seededCount: 0,
-      skippedDeletedCount: 0,
-      alreadySeeded: false,
-      usingLocalFallback: true,
-      errorMessage: err instanceof Error ? err.message : 'Gagal terhubung ke Firestore.',
-    };
-  }
-}
-
-/**
  * Windowed real-time subscription: mendengarkan transaksi dari `windowStartMs` ke depan
  * beserta `snapshot.metadata.hasPendingWrites` untuk indikator sinkronisasi non-intrusif.
  */
@@ -366,13 +204,13 @@ export function subscribeTransactionsWindow(
 ): Unsubscribe {
   if (!isFirebaseConfigured()) {
     const cached =
-      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
+      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
     writeLocalCache(LOCAL_TX_CACHE_KEY, cached);
     onData(
       cached
         .filter((t) => t.isDeleted !== true && t.timestampMs >= windowStartMs)
         .sort((a, b) => b.timestampMs - a.timestampMs),
-      { hasPendingWrites: false }
+      { hasPendingWrites: false, fromCache: true }
     );
     return () => undefined;
   }
@@ -405,8 +243,10 @@ export function subscribeTransactionsWindow(
           .filter((t) => t.isDeleted !== true)
           .sort((a, b) => b.timestampMs - a.timestampMs);
 
-        mergeWindowIntoLocalCache(windowStartMs, active);
-        onData(active, { hasPendingWrites: snapshot.metadata.hasPendingWrites });
+        const { hasPendingWrites, fromCache } = snapshot.metadata;
+        // Snapshot cache yang belum dikonfirmasi server bisa kosong/parsial: jangan timpa cache lokal
+        if (!fromCache) mergeWindowIntoLocalCache(windowStartMs, active);
+        onData(active, { hasPendingWrites, fromCache });
       },
       (error) => {
         if (disposed) return;
@@ -422,7 +262,7 @@ export function subscribeTransactionsWindow(
             cached
               .filter((t) => t.isDeleted !== true && t.timestampMs >= windowStartMs)
               .sort((a, b) => b.timestampMs - a.timestampMs),
-            { hasPendingWrites: false }
+            { hasPendingWrites: false, fromCache: true }
           );
         }
         onError(error);
@@ -452,7 +292,7 @@ export function subscribeDraftTransactions(
       cached
         .filter((t) => t.isDeleted !== true && t.isDraft === true)
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-      { hasPendingWrites: false }
+      { hasPendingWrites: false, fromCache: true }
     );
     return () => undefined;
   }
@@ -471,7 +311,10 @@ export function subscribeDraftTransactions(
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
       upsertItemsIntoLocalCache(drafts);
-      onData(drafts, { hasPendingWrites: snapshot.metadata.hasPendingWrites });
+      onData(drafts, {
+        hasPendingWrites: snapshot.metadata.hasPendingWrites,
+        fromCache: snapshot.metadata.fromCache,
+      });
     },
     (error) => {
       const cached = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY);
@@ -480,7 +323,7 @@ export function subscribeDraftTransactions(
           cached
             .filter((t) => t.isDeleted !== true && t.isDraft === true)
             .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-          { hasPendingWrites: false }
+          { hasPendingWrites: false, fromCache: true }
         );
       }
       onError(error);
@@ -505,7 +348,7 @@ export async function fetchTransactionsInRange(
       throw new Error('Koneksi server belum tersedia.');
     }
     const cached =
-      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
+      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
     return cached
       .filter(
         (t) =>
@@ -578,7 +421,7 @@ export async function fetchHistoricalTransactionsPage(
 ): Promise<HistoricalPageResult> {
   if (!isFirebaseConfigured()) {
     const cached =
-      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
+      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
     const sorted = cached
       .filter((t) => t.isDeleted !== true && t.timestampMs < beforeMs)
       .sort((a, b) => b.timestampMs - a.timestampMs);
@@ -645,7 +488,7 @@ export async function fetchTransactionsBefore(
 ): Promise<TransactionItem[]> {
   if (!isFirebaseConfigured()) {
     const cached =
-      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
+      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
     return cached
       .filter((t) => t.isDeleted !== true && t.timestampMs < beforeMs)
       .sort((a, b) => b.timestampMs - a.timestampMs);
@@ -684,7 +527,29 @@ export async function fetchTransactionsBefore(
 
 export interface CarryOverResult {
   carryOver: number;
+  /** true bila memakai Saldo Lalu terakhir yang tersimpan di perangkat (server tidak terjangkau) */
+  isStale?: boolean;
   fallbackItemsBefore?: TransactionItem[];
+}
+
+function readCarryCache(): Record<string, number> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(LOCAL_CARRY_CACHE_KEY) ?? '{}');
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, number>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function rememberCarryOver(targetMs: number, carryOver: number): void {
+  try {
+    localStorage.setItem(
+      LOCAL_CARRY_CACHE_KEY,
+      JSON.stringify({ ...readCarryCache(), [targetMs]: carryOver })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
 /**
@@ -704,7 +569,7 @@ export async function fetchCarryOverBefore(
       throw new Error('Koneksi server belum tersedia.');
     }
     const cached =
-      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? buildSeedTransactions(ADMIN_HASH);
+      readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY) ?? [];
     let carryOver = 0;
     for (const tx of cached) {
       if (
@@ -762,26 +627,18 @@ export async function fetchCarryOverBefore(
 
     const totalIncome = Number(incomeSnap.data().total ?? 0);
     const totalExpense = Number(expenseSnap.data().total ?? 0);
-    return { carryOver: Math.round(totalIncome - totalExpense + adjustment) };
+    const carryOver = Math.round(totalIncome - totalExpense + adjustment);
+    rememberCarryOver(targetMs, carryOver);
+    return { carryOver };
   } catch (err) {
     if (!isMissingIndexError(err)) {
       if (strictServer) {
         throw err;
       }
-      const cached = readLocalCache<TransactionItem>(LOCAL_TX_CACHE_KEY);
-      if (cached && cached.length > 0) {
-        let carryOver = 0;
-        for (const tx of cached) {
-          if (
-            tx.isDeleted !== true &&
-            tx.isDraft !== true &&
-            tx.excludeFromReport !== true &&
-            tx.timestampMs < targetMs
-          ) {
-            carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
-          }
-        }
-        return { carryOver };
+      // Cache transaksi lokal hanya parsial, jadi pakai nilai server terakhir alih-alih menghitung ulang
+      const remembered = readCarryCache()[targetMs];
+      if (typeof remembered === 'number') {
+        return { carryOver: remembered, isStale: true };
       }
       throw err;
     }
@@ -793,6 +650,7 @@ export async function fetchCarryOverBefore(
       if (tx.isDraft === true || tx.excludeFromReport === true) continue;
       carryOver += tx.type === 'income' ? tx.amount : -tx.amount;
     }
+    rememberCarryOver(targetMs, carryOver);
     return { carryOver, fallbackItemsBefore: itemsBefore };
   }
 }
@@ -821,7 +679,9 @@ export function subscribeCategories(
       const list = snapshot.docs.map((d) =>
         normalizeCategory(d.id, d.data() as Record<string, unknown>)
       );
-      const merged = list.length > 0 ? list : DEFAULT_CATEGORIES;
+      // Kategori bawaan selalu tersedia meski dokumennya belum ada di server
+      const existingIds = new Set(list.map((c) => c.id));
+      const merged = [...DEFAULT_CATEGORIES.filter((c) => !existingIds.has(c.id)), ...list];
       writeLocalCache(LOCAL_CAT_CACHE_KEY, merged);
       onData(
         merged
