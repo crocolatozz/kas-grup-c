@@ -96,7 +96,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
               type="button"
               onClick={() => onDismiss(toast.id)}
               aria-label="Tutup notifikasi"
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#6b7280] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#8a92a0] hover:text-[#f4f6f8] hover:bg-white/5 transition-colors"
             >
               <CloseIcon className="w-4 h-4" />
             </button>

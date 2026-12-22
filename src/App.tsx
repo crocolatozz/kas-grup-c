@@ -1844,7 +1844,7 @@ export default function App() {
           style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px) * 0.55)' }}
         >
           <div className="mx-auto max-w-5xl flex flex-col items-center gap-1 text-center">
-            <p className="text-xs text-[#6b7280] tracking-tight">
+            <p className="text-xs text-[#8a92a0] tracking-tight">
               © 2026 — Developed by FIKRI
             </p>
             <button

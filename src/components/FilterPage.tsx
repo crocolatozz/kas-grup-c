@@ -341,7 +341,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                 <div className="relative flex items-center justify-between h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3.5 pr-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
                   <span
                     className={`text-sm tabular-nums ${
-                      draftSingleDate ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
+                      draftSingleDate ? 'text-[#f4f6f8]' : 'text-[#8a92a0]'
                     }`}
                   >
                     {draftSingleDate ? formatShortDateID(draftSingleDate) : 'DD/MM/YYYY'}
@@ -377,7 +377,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                   <div className="relative flex items-center justify-between h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
                     <span
                       className={`text-[13px] sm:text-sm tabular-nums truncate ${
-                        draftStartDate ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
+                        draftStartDate ? 'text-[#f4f6f8]' : 'text-[#8a92a0]'
                       }`}
                     >
                       {draftStartDate ? formatShortDateID(draftStartDate) : 'DD/MM/YYYY'}
@@ -409,7 +409,7 @@ export const FilterPage: React.FC<FilterPageProps> = ({
                   <div className="relative flex items-center justify-between h-11 rounded-xl border border-[#1e2329] bg-[#090a0b] pl-3 pr-3 focus-within:border-sky-400/60 focus-within:ring-1 focus-within:ring-sky-400/40">
                     <span
                       className={`text-[13px] sm:text-sm tabular-nums truncate ${
-                        draftEndDate ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
+                        draftEndDate ? 'text-[#f4f6f8]' : 'text-[#8a92a0]'
                       }`}
                     >
                       {draftEndDate ? formatShortDateID(draftEndDate) : 'DD/MM/YYYY'}

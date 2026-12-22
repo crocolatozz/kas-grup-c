@@ -180,9 +180,9 @@ export const TransactionList: React.FC<TransactionListProps> = ({
             </div>
             <div className="mt-3 flex items-center gap-3">
               <div className="h-10 w-10 rounded-xl bg-white/10 shrink-0" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3.5 w-28 rounded bg-white/10" />
-                <div className="h-3 w-44 rounded bg-white/5" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="h-3.5 w-full max-w-28 rounded bg-white/10" />
+                <div className="h-3 w-full max-w-44 rounded bg-white/5" />
               </div>
               <div className="h-4 w-24 rounded bg-white/10 shrink-0" />
             </div>
@@ -274,12 +274,12 @@ export const TransactionList: React.FC<TransactionListProps> = ({
           )}
 
           {tx.description && (
-            <p className="mt-0.5 text-xs sm:text-[13px] text-[#6b7280] truncate">
+            <p className="mt-0.5 text-xs sm:text-[13px] text-[#8a92a0] truncate">
               {tx.description}
             </p>
           )}
 
-          <div className="mt-1 flex items-center gap-1.5 text-xs sm:text-[13px] text-[#6b7280]">
+          <div className="mt-1 flex items-center gap-1.5 text-xs sm:text-[13px] text-[#8a92a0]">
             <AccountIcon account={tx.account} className="w-3.5 h-3.5 shrink-0" />
             <span>{tx.account}</span>
           </div>

@@ -205,7 +205,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
               onChange={(e) => onQueryChange(e.target.value)}
               placeholder="Cari catatan, keterangan, kategori, atau nominal..."
               aria-label="Kata kunci pencarian transaksi"
-              className="w-full h-12 rounded-xl border border-[#1e2329] bg-[#111316] pl-10 pr-11 text-base text-[#f4f6f8] placeholder-[#6b7280] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40 transition-colors"
+              className="w-full h-12 rounded-xl border border-[#1e2329] bg-[#111316] pl-10 pr-11 text-base text-[#f4f6f8] placeholder-[#8a92a0] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40 transition-colors"
             />
             {query.length > 0 && (
               <button
@@ -313,12 +313,12 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                         )}
 
                         {tx.description && (
-                          <p className="mt-0.5 text-xs sm:text-[13px] text-[#6b7280] truncate">
+                          <p className="mt-0.5 text-xs sm:text-[13px] text-[#8a92a0] truncate">
                             {tx.description}
                           </p>
                         )}
 
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs sm:text-[13px] text-[#6b7280]">
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs sm:text-[13px] text-[#8a92a0]">
                           {isDraft ? (
                             <span className="inline-flex items-center rounded-full border border-[#64748b]/45 bg-[#334155]/40 px-2 py-0.5 text-[11px] font-semibold text-[#cbd5e1]">
                               Draft

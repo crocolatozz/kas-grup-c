@@ -1,5 +1,5 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.6.1';
+export const APP_VERSION = '1.6.2';
 export const APP_UPDATE_TYPE = 'Patch';
 
 export interface ChangelogRelease {
@@ -10,6 +10,16 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.6.2',
+    type: 'Patch',
+    date: '22/12/2026',
+    items: [
+      'Kategori baru dengan nama mirip (misalnya A&B dan A-B) tidak lagi saling menimpa.',
+      'Teks abu-abu sekunder dibuat lebih terang agar mudah dibaca, dan kerangka loading tidak lagi keluar dari kartu.',
+      'Penghapusan paket yang tidak dipakai serta pembaruan paket yang memiliki celah keamanan.',
+    ],
+  },
   {
     version: '1.6.1',
     type: 'Patch',

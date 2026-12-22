@@ -636,7 +636,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     <div className="relative flex-1 h-full flex items-center justify-center px-1.5 min-w-0">
                       <span
                         className={`text-sm font-medium text-center truncate ${
-                          dateStr ? 'text-[#f4f6f8]' : 'text-[#6b7280]'
+                          dateStr ? 'text-[#f4f6f8]' : 'text-[#8a92a0]'
                         }`}
                       >
                         {formattedLongDate}
@@ -706,7 +706,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                         setAmountInput(formatThousandInput(digits));
                         if (formError) setFormError('');
                       }}
-                      className={`min-w-0 flex-1 w-full bg-transparent text-[clamp(16px,4.9vw,22px)] font-bold leading-none tabular-nums placeholder:text-[#6b7280] focus:outline-none ${nominalAccentClass}`}
+                      className={`min-w-0 flex-1 w-full bg-transparent text-[clamp(16px,4.9vw,22px)] font-bold leading-none tabular-nums placeholder:text-[#8a92a0] focus:outline-none ${nominalAccentClass}`}
                     />
                   </div>
 
@@ -846,7 +846,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                               >
                                 {categoryEditorMode === 'edit' ? 'Nama Kategori' : 'Nama Kategori Baru'}
                               </label>
-                              <span className="text-xs text-[#6b7280] tabular-nums">
+                              <span className="text-xs text-[#8a92a0] tabular-nums">
                                 {catNameInput.length}/15
                               </span>
                             </div>
@@ -1002,7 +1002,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       placeholder="Catatan"
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3 text-base text-[#f4f6f8] placeholder:text-[#6b7280] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+                      className="w-full h-10 rounded-xl border border-[#1e2329] bg-[#090a0b] px-3 text-base text-[#f4f6f8] placeholder:text-[#8a92a0] focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
                     />
                   </div>
                 </div>

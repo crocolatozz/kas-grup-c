@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
+## [1.6.2] — 22/12/2026 (`Patch`)
+
+### Diperbaiki
+- Kategori baru dengan nama mirip (misalnya A&B dan A-B) tidak lagi saling menimpa.
+- Teks abu-abu sekunder dibuat lebih terang agar mudah dibaca, dan kerangka loading tidak lagi keluar dari kartu.
+- Penghapusan paket yang tidak dipakai serta pembaruan paket yang memiliki celah keamanan.
+
 ## [1.6.1] — 22/12/2026 (`Patch`)
 
 ### Diperbaiki

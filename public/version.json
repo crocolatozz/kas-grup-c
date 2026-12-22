@@ -1,14 +1,14 @@
 {
-  "version": "1.6.1",
-  "latestVersion": "1.6.1",
+  "version": "1.6.2",
+  "latestVersion": "1.6.2",
   "minRequiredVersion": "1.0.0",
   "updateMode": "forced",
   "updateType": "Patch",
-  "releasedAt": "2026-12-22T21:00:00+07:00",
-  "notes": "Pembaruan Patch v1.6.1: nominal tidak terpotong dan simpan transaksi saat offline.",
+  "releasedAt": "2026-12-22T22:00:00+07:00",
+  "notes": "Pembaruan Patch v1.6.2: perbaikan kategori, keterbacaan teks, dan pembaruan paket.",
   "changes": [
-    "Nominal Saldo Lalu, Masuk, Keluar, dan Selisih tidak lagi terpotong: ringkasan otomatis menjadi baris saat layar sempit atau nominal panjang.",
-    "Simpan, edit, dan hapus transaksi saat offline tidak lagi macet; perubahan masuk antrean perangkat dan terkirim otomatis saat tersambung, dengan pemberitahuan bila ditolak server.",
-    "Edit dan hapus kategori kini mewajibkan koneksi internet agar perubahan transaksi terkait tidak berjalan sebagian."
+    "Kategori baru dengan nama mirip (misalnya A&B dan A-B) tidak lagi saling menimpa.",
+    "Teks abu-abu sekunder dibuat lebih terang agar mudah dibaca, dan kerangka loading tidak lagi keluar dari kartu.",
+    "Penghapusan paket yang tidak dipakai serta pembaruan paket yang memiliki celah keamanan."
   ]
 }

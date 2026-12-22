@@ -842,7 +842,9 @@ export async function createCategory(
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  const id = `cat-${slug || Date.now()}`;
+  // Sufiks unik: nama mirip (mis. "A&B" dan "A-B") menghasilkan slug sama dan bisa saling menimpa
+  const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  const id = `cat-${slug ? `${slug}-` : ''}${suffix}`;
   const nowISO = new Date().toISOString();
 
   const item: CategoryItem = {

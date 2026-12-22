@@ -87,7 +87,7 @@ export const ChangelogModal: React.FC<ChangelogModalProps> = ({ isOpen, onClose 
                       v{release.version}
                     </span>
                     <span className="text-xs text-sky-300">{release.type}</span>
-                    <span className="text-xs text-[#6b7280] tabular-nums">
+                    <span className="text-xs text-[#8a92a0] tabular-nums">
                       {release.date}
                     </span>
                   </div>
