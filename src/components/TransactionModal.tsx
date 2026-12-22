@@ -708,7 +708,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                   </div>
                 </div>
 
-                {/* Nominal: font besar adaptif (16px-22px) */}
+                {/* Nominal & Sumber Dana sejajar: font besar adaptif (16px-22px) + Tunai & Bank sama tinggi (h-12) */}
                 <div className="flex items-center gap-2 min-w-0">
                   <label
                     htmlFor="tx-amount"
@@ -746,30 +746,40 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                       className={`min-w-0 flex-1 w-full bg-transparent text-[clamp(16px,4.9vw,22px)] font-bold leading-none tabular-nums placeholder:text-[#8a92a0] focus:outline-none ${nominalAccentClass}`}
                     />
                   </div>
-                </div>
 
-                {/* Sumber Dana: ikon + teks agar jelas tanpa menebak arti ikon */}
-                <div className="flex items-center gap-2 min-w-0">
-                  <span aria-hidden="true" className="w-5 shrink-0" />
-                  <div role="group" aria-label="Sumber dana" className="flex-1 grid grid-cols-2 gap-2">
-                    {(['Bank', 'Tunai'] as const).map((source) => (
-                      <button
-                        key={source}
-                        type="button"
-                        onClick={() => setAccount(source)}
-                        aria-pressed={account === source}
-                        className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors ${
-                          account !== source
-                            ? 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-[#f4f6f8]'
-                            : source === 'Bank'
-                              ? 'border-sky-400/60 bg-sky-400/15 text-sky-300'
-                              : 'border-emerald-400/60 bg-emerald-400/15 text-emerald-300'
-                        }`}
-                      >
-                        <AccountIcon account={source} className="w-5 h-5 shrink-0" />
-                        <span>{source}</span>
-                      </button>
-                    ))}
+                  <div
+                    role="group"
+                    aria-label="Sumber dana"
+                    className="flex items-center gap-1.5 shrink-0"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setAccount('Bank')}
+                      aria-label="Bank"
+                      aria-pressed={account === 'Bank'}
+                      title="Bank"
+                      className={`inline-flex h-12 w-11 items-center justify-center rounded-xl border transition-colors ${
+                        account === 'Bank'
+                          ? 'border-sky-400/60 bg-sky-400/15 text-sky-300'
+                          : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-sky-300'
+                      }`}
+                    >
+                      <AccountIcon account="Bank" className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAccount('Tunai')}
+                      aria-label="Tunai"
+                      aria-pressed={account === 'Tunai'}
+                      title="Tunai"
+                      className={`inline-flex h-12 w-11 items-center justify-center rounded-xl border transition-colors ${
+                        account === 'Tunai'
+                          ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-300'
+                          : 'border-[#1e2329] bg-[#090a0b] text-[#9ca3af] hover:text-emerald-300'
+                      }`}
+                    >
+                      <AccountIcon account="Tunai" className="w-5 h-5" />
+                    </button>
                   </div>
                 </div>
               </section>

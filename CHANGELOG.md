@@ -2,6 +2,10 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
+## [Belum Dirilis]
+
+- Tombol sumber dana Bank dan Tunai kembali berada di samping kolom nominal pada form transaksi.
+
 ## [1.6.3] — 22/12/2026 (`Patch`)
 
 ### Diperbarui
