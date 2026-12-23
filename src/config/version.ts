@@ -1,5 +1,5 @@
 export const APP_NAME = 'Kas Grup C';
-export const APP_VERSION = '1.6.3';
+export const APP_VERSION = '1.6.4';
 export const APP_UPDATE_TYPE = 'Patch';
 
 export interface ChangelogRelease {
@@ -10,6 +10,17 @@ export interface ChangelogRelease {
 }
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
+  {
+    version: '1.6.4',
+    type: 'Patch',
+    date: '23/12/2026',
+    items: [
+      'Tombol sumber dana Bank dan Tunai kembali berada di samping kolom nominal pada form transaksi.',
+      'Huruf nominal mengecil otomatis di layar kecil agar nominal hingga 9 digit tampil utuh.',
+      'Tanda Dikecualikan kini juga muncul pada transaksi draft di daftar, pencarian, dan detail.',
+      'Ringkasan Saldo Lalu, Masuk, dan Keluar kini tampil 3 kolom juga di layar selebar 384px.',
+    ],
+  },
   {
     version: '1.6.3',
     type: 'Patch',

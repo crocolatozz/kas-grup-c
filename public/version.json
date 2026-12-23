@@ -1,14 +1,15 @@
 {
-  "version": "1.6.3",
-  "latestVersion": "1.6.3",
+  "version": "1.6.4",
+  "latestVersion": "1.6.4",
   "minRequiredVersion": "1.0.0",
   "updateMode": "forced",
   "updateType": "Patch",
-  "releasedAt": "2026-12-22T23:00:00+07:00",
-  "notes": "Pembaruan Patch v1.6.3: form transaksi lebih jelas dan mudah disentuh.",
+  "releasedAt": "2026-12-23T12:52:31+07:00",
+  "notes": "Pembaruan Patch v1.6.4: perapian form, tanda draft, dan ringkasan saldo.",
   "changes": [
-    "Pilihan sumber dana di form transaksi kini menampilkan teks Bank dan Tunai pada baris sendiri, sehingga kolom nominal lebih lega.",
-    "Tombol panah tanggal dan tombol tutup diperbesar agar mudah disentuh, serta tanggal tidak lagi terpotong di layar kecil.",
-    "Tombol Esc di keyboard kini menutup konfirmasi, panel kategori, lalu form transaksi secara berurutan."
+    "Tombol sumber dana Bank dan Tunai kembali berada di samping kolom nominal pada form transaksi.",
+    "Huruf nominal mengecil otomatis di layar kecil agar nominal hingga 9 digit tampil utuh.",
+    "Tanda Dikecualikan kini juga muncul pada transaksi draft di daftar, pencarian, dan detail.",
+    "Ringkasan Saldo Lalu, Masuk, dan Keluar kini tampil 3 kolom juga di layar selebar 384px."
   ]
 }

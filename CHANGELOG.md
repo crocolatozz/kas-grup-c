@@ -2,8 +2,9 @@
 
 Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan format **Major / Minor / Patch / Bug Fix** (`1.x.x`).
 
-## [Belum Dirilis]
+## [1.6.4] — 23/12/2026 (`Patch`)
 
+### Diperbarui
 - Tombol sumber dana Bank dan Tunai kembali berada di samping kolom nominal pada form transaksi.
 - Huruf nominal mengecil otomatis di layar kecil agar nominal hingga 9 digit tampil utuh.
 - Tanda `Dikecualikan` kini juga muncul pada transaksi draft di daftar, pencarian, dan detail.
