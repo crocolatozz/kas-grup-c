@@ -7,6 +7,7 @@ Semua perubahan penting pada proyek ini dicatat dalam berkas ini menggunakan for
 - Tombol sumber dana Bank dan Tunai kembali berada di samping kolom nominal pada form transaksi.
 - Huruf nominal mengecil otomatis di layar kecil agar nominal hingga 9 digit tampil utuh.
 - Tanda `Dikecualikan` kini juga muncul pada transaksi draft di daftar, pencarian, dan detail.
+- Ringkasan Saldo Lalu, Masuk, dan Keluar kini tampil 3 kolom juga di layar selebar 384px.
 
 ## [1.6.3] — 22/12/2026 (`Patch`)
 

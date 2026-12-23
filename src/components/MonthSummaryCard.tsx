@@ -21,6 +21,7 @@ interface SummaryMetric {
 /**
  * 3 kolom bila seluruh nominal muat; menjadi baris label-nominal saat kartu sempit
  * atau nominalnya panjang, agar angka tidak pernah terpotong.
+ * Batas 19.5rem (312px) memuat 3 nominal 8 digit pada layar 384px.
  */
 const SummaryMetrics: React.FC<{
   metrics: SummaryMetric[];
@@ -30,10 +31,10 @@ const SummaryMetrics: React.FC<{
   const isLong = metrics.some((m) => formatRupiah(m.value).length > 13);
   const gridClass = isLong
     ? '@sm:grid-cols-3 @sm:gap-0 @sm:divide-x @sm:text-center'
-    : '@xs:grid-cols-3 @xs:gap-0 @xs:divide-x @xs:text-center';
-  const cellClass = isLong ? '@sm:block @sm:px-1' : '@xs:block @xs:px-1';
-  const valueSpacing = isLong ? '@sm:mt-1' : '@xs:mt-1';
-  const skeletonSpacing = isLong ? '@sm:mt-1.5 @sm:mx-auto' : '@xs:mt-1.5 @xs:mx-auto';
+    : '@[19.5rem]:grid-cols-3 @[19.5rem]:gap-0 @[19.5rem]:divide-x @[19.5rem]:text-center';
+  const cellClass = isLong ? '@sm:block @sm:px-1' : '@[19.5rem]:block @[19.5rem]:px-1';
+  const valueSpacing = isLong ? '@sm:mt-1' : '@[19.5rem]:mt-1';
+  const skeletonSpacing = isLong ? '@sm:mt-1.5 @sm:mx-auto' : '@[19.5rem]:mt-1.5 @[19.5rem]:mx-auto';
 
   return (
     <div className={`@container ${className}`}>
