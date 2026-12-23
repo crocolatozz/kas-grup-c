@@ -248,7 +248,7 @@ export const TransactionList: React.FC<TransactionListProps> = ({
       : inferCategoryAppearance(tx.category);
 
     const isDraft = tx.isDraft === true;
-    const isExcluded = !isDraft && tx.excludeFromReport === true;
+    const isExcluded = tx.excludeFromReport === true;
 
     return (
       <button

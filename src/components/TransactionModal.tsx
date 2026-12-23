@@ -501,6 +501,12 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 >
                   {formatRupiah(transaction.amount, transaction.type)}
                 </p>
+                {transaction.excludeFromReport && (
+                  <div className="mt-1 flex items-center justify-center gap-1 text-xs font-medium text-[#9ca3af]">
+                    <BanIcon className="w-3.5 h-3.5 text-[#9ca3af] shrink-0" />
+                    <span>Dikecualikan</span>
+                  </div>
+                )}
                 {transaction.isDraft ? (
                   <div className="mt-2 flex justify-center">
                     <span className="inline-flex items-center rounded-full border border-[#64748b]/45 bg-[#334155]/40 px-2.5 py-0.5 text-xs font-semibold text-[#cbd5e1]">
@@ -508,15 +514,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                     </span>
                   </div>
                 ) : (
-                  <>
-                    {transaction.excludeFromReport && (
-                      <div className="mt-1 flex items-center justify-center gap-1 text-xs font-medium text-[#9ca3af]">
-                        <BanIcon className="w-3.5 h-3.5 text-[#9ca3af] shrink-0" />
-                        <span>Dikecualikan</span>
-                      </div>
-                    )}
-                    <p className="mt-1.5 text-[13px] text-[#9ca3af]">{formattedLongDate}</p>
-                  </>
+                  <p className="mt-1.5 text-[13px] text-[#9ca3af]">{formattedLongDate}</p>
                 )}
               </div>
 

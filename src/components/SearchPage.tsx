@@ -288,7 +288,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                     ? { icon: catMeta.icon, color: catMeta.color }
                     : inferCategoryAppearance(tx.category);
                   const isDraft = tx.isDraft === true;
-                  const isExcluded = !isDraft && tx.excludeFromReport === true;
+                  const isExcluded = tx.excludeFromReport === true;
 
                   return (
                     <button
